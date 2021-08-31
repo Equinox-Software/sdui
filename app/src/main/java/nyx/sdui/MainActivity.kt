@@ -10,6 +10,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.Button
 import androidx.compose.material.Divider
 import androidx.compose.material.Text
@@ -23,12 +24,16 @@ import coil.compose.LocalImageLoader
 import coil.compose.rememberImagePainter
 import coil.transform.CircleCropTransformation
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import nyx.felix.screens.ErrorScreen
+import nyx.sdui.Status.*
 import nyx.sdui.components.base.Component
+import nyx.sdui.components.base.ComponentAction
+import nyx.sdui.components.base.ComponentActionType
 import nyx.sdui.components.base.ComponentType.*
 import nyx.sdui.screens.LoadingScreen
 import nyx.sdui.ui.theme.SduiTheme
-import nyx.sdui.Status.*
 
 
 class MainActivity : ComponentActivity() {
@@ -79,15 +84,30 @@ class MainActivity : ComponentActivity() {
             BOX -> box(component.children!!)
             VERTICAL -> column(component.children!!)
             SCROLL_VERTICAL -> lazyColumn(component.children!!)
+            SELECTABLE_LIST -> selectableLazyColumn(component.children!!)
+            SELECTABLE_ROW -> selectableRow(component.data!!)
 
             //widgets
-            EDIT_TEXT -> textField(component.id, component.data)
-            TEXT -> text(component.data!!)
-            IMAGE -> image(component.data!!)
-            BUTTON -> textButton(component.data!!) {
-                viewModel.performClick(component.id)
+            EDIT_TEXT -> textField(component.id, component.data!!["defaultText"].toString())
+            TEXT -> text(component.data!!["text"].toString())
+            IMAGE -> image(component.data!!["url"].toString())
+      //      BUTTON -> textButton(component.data!!["text"].toString(),component.actions!![ComponentActionType.CLICK])
+            DIVIDER -> divider()
+        }
+    }
+
+    @Composable
+    fun ResolveAction(actionType: ComponentActionType, action:Any) {
+
+        when (actionType) {
+            ComponentActionType.CLICK -> {
+when(action){
+    ComponentAction.OPEN_PAGE ->{}
+}
             }
-            DIVIDER -> Divider(Modifier.fillMaxWidth())
+            ComponentActionType.SELECT ->{
+
+            }
         }
     }
 
@@ -124,8 +144,10 @@ class MainActivity : ComponentActivity() {
 
     @SuppressLint("ComposableNaming")
     @Composable
-    fun textButton(text: String, onClick: () -> Unit) =
-        Button(onClick, Modifier.padding(top = 40.dp)) {
+    fun textButton(text: String, action:JsonElement) =
+        Button({
+             //  resolveAction()
+        }, Modifier.padding(top = 40.dp)) {
             Text(text)
         }
 
@@ -144,6 +166,36 @@ class MainActivity : ComponentActivity() {
             item {
                 ResolveComponent(child)
             }
+        }
+    }
+
+    @SuppressLint("ComposableNaming")
+    @Composable
+    fun selectableLazyColumn(children: List<Component>) = LazyColumn(Modifier.padding(16.dp)) {
+        for (child in children) {
+            item {
+                selectableRow(child.data!!)
+                divider()
+            }
+        }
+    }
+
+    @SuppressLint("ComposableNaming")
+    @Composable
+    fun selectableRow(data: Map<String, JsonElement>) {
+        var selected by remember {
+            mutableStateOf(false)
+        }
+
+        Row(Modifier.padding(10.dp).selectable(selected) {
+            selected = !selected
+        }) {
+            if(selected){
+                text("SELECTED")
+            }else{
+                text(text = data["Text"].toString())
+            }
+
         }
     }
 
@@ -172,4 +224,21 @@ class MainActivity : ComponentActivity() {
             ResolveComponent(child)
         }
     }
+
+    @SuppressLint("ComposableNaming")
+    @Composable
+    fun divider() = Divider(Modifier.fillMaxWidth())
+
+
+
+
+
+
+
+
+
+
 }
+
+
+
