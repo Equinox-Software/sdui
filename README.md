@@ -68,10 +68,34 @@ Connect, and with the "auto connect" checkbox the app skips the dialog on the ne
 - **Capabilities**: `NFC`, `BLUETOOTH`, `LOCATION`, `CAMERA`, `BARCODE_SCANNER` (Zebra DataWedge), `PAYMENT`.
   The client executes the request through `CapabilityManager` and stores the result in its page data
   under `resultKey` (or the request id), so the next request to the server carries it back.
-  Android engines live in `client/.../hardware/engines`; the payment engine accepts a provider
-  `PaymentGateway` adapter (for example a VR Payme SDK integration).
+  Android engines live in `client/.../hardware/engines`. Payments go through the Volksbank
+  VR Payme app ([VrPaymeGateway](client/app/src/main/java/nyx/sdui/hardware/engines/VrPaymeGateway.kt)):
+  VR Payme has no in-process SDK, so the Volksbank app must be installed and is started with an
+  Intent (the contract constants live in `VrPaymeContract`).
 - **Page data**: values entered in edit-text components are sent back with the next page request,
   optionally filtered by the `keys` of the navigation action.
+
+## Security and operations
+
+- JWTs are verified against the locally derived RSA public key (no JWKS round trip on the request
+  path), including issuer, audience and expiry checks; `/.well-known/jwks.json` serves the matching
+  JWKS generated from the actual key.
+- Login endpoints are rate limited per IP (`AUTH_RATE_LIMIT_PER_MIN`, default 20/min), passwords are
+  bcrypt-hashed, and responses carry hardened headers (`nosniff`, `DENY`, `no-referrer`).
+- Every request is logged with a request id (propagated from `X-Request-ID` or generated), status,
+  method, path and duration; logging runs through an async appender so I/O never blocks requests.
+- Responses are gzip/deflate compressed and static SDUI pages are built once and pre-serialized.
+
+Measured on this host (50 connections, 8 s, Ktor 3 on JDK 21, G1):
+
+| endpoint | before | after |
+|---|---|---|
+| `/` | 32,248 req/s | 42,724 req/s |
+| `/content/a` | 29,146 req/s | 47,488 req/s |
+| `/content/c` | 22,972 req/s | 42,848 req/s |
+| `/content/d` (57 KB) | 10,827 req/s | 27,720 req/s |
+
+Payload for `/content/d` dropped from 57,638 to 16,262 bytes (1,077 bytes gzipped).
 
 ## Deployment
 
