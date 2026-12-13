@@ -32,6 +32,33 @@ cd client && ./gradlew :app:testDebugUnitTest :app:assembleDebug
 
 The debug APK ends up in `client/app/build/outputs/apk/debug/`.
 
+## Writing pages (server)
+
+Pages are written with a Compose-like DSL:
+
+```kotlin
+call.respond(
+    Column(Modifier.padding(16).fillMaxWidth()) {
+        Text("Hello")
+        TextField(key = "name")             // input flows back to the server under "name"
+        Text(bind = "name")                // live client-side preview of that value
+        Button("Send") { carry("name"); navigate("next") }
+        CapabilityButton(Capability.NFC)    // asks the client for hardware access
+        LazyColumn {
+            items(pages) { page -> Text(page.text) }
+        }
+    },
+)
+```
+
+Ids are generated automatically, `Modifier` mirrors Compose (`padding`, `fillMaxWidth`, `color`, ...),
+and nested layouts open their own scope just like composables.
+
+## Client start
+
+On launch the app asks for the server URL. Addresses are remembered in a history list when you tap
+Connect, and with the "auto connect" checkbox the app skips the dialog on the next start.
+
 ## Server-driven UI contract
 
 - **Pages**: the server answers `GET content/{route}` with an `AppComponent` tree
