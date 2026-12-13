@@ -58,7 +58,7 @@ fun AuthConfig.Companion.fromEnvironment(): AuthConfig {
         audience = System.getenv("JWT_AUDIENCE") ?: "$issuer/hello",
         realm = System.getenv("JWT_REALM") ?: "realmeeee",
         keyId = System.getenv("JWT_KEY_ID") ?: DEFAULT_KEY_ID,
-        users = (System.getenv("AUTH_USERS") ?: "admin:admin,shop:shop,warehouse:warehouse,user:user")
+        users = (System.getenv("AUTH_USERS") ?: "admin:admin,pos:pos,delivery:delivery,inhouse:inhouse,warehouse:warehouse,user:user")
             .split(',')
             .mapNotNull { entry -> entry.split(':').takeIf { it.size == 2 }?.let { it[0] to it[1] } }
             .toMap(),
