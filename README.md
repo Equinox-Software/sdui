@@ -71,6 +71,21 @@ and nested layouts open their own scope just like composables.
 
 On launch the app asks for the server URL. Addresses are remembered in a history list when you tap
 Connect, and with the "auto connect" checkbox the app skips the dialog on the next start.
+The URL can also be scanned from a QR code.
+
+After signing in, the index page shows only the apps allowed for the user's roles. The demo users
+(all with `password = username`) are `admin` (everything), `shop`, `warehouse` and `user`.
+The settings button at the bottom shows the signed-in user, lets you switch the content language
+(English/German), export the app logs and log out.
+
+## Roles and authentication
+
+- The backend puts the user's roles into the JWT (`roles` claim).
+- The server reads the roles from the token the client sends with every content request and filters
+  the app list (`server/.../pages/Apps.kt`).
+- Without a `BACKEND_HOST` environment variable the server authenticates logins itself against the
+  mock users (this is how the Vercel deployment runs). With `BACKEND_HOST` set it proxies to the
+  backend instead.
 
 ## Server-driven UI contract
 
