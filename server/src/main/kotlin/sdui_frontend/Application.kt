@@ -9,6 +9,9 @@ import io.ktor.server.plugins.compression.Compression
 import io.ktor.server.plugins.compression.deflate
 import io.ktor.server.plugins.compression.gzip
 import io.ktor.server.plugins.compression.minimumSize
+import io.ktor.server.plugins.cors.routing.CORS
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import sdui_frontend.config.ServerDependencies
 import sdui_frontend.plugins.configureMonitoring
 import sdui_frontend.plugins.configureRouting
@@ -26,6 +29,18 @@ fun Application.module(dependencies: ServerDependencies) {
     configureSerialization()
     configureMonitoring()
     install(AutoHeadResponse)
+    // The KMP web client runs on a different origin; auth is a Bearer header (no cookies), so any host is fine.
+    install(CORS) {
+        allowMethod(HttpMethod.Get)
+        allowMethod(HttpMethod.Post)
+        allowMethod(HttpMethod.Options)
+        allowHeader(HttpHeaders.Authorization)
+        allowHeader(HttpHeaders.ContentType)
+        allowHeader(HttpHeaders.AcceptLanguage)
+        allowHeader(sdui_frontend.plugins.SduiVersion.CLIENT_VERSION_HEADER)
+        exposeHeader("X-Request-Id")
+        anyHost()
+    }
     install(Compression) {
         gzip {
             priority = 1.0

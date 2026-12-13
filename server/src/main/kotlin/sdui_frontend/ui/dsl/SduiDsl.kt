@@ -94,12 +94,14 @@ class UiScope internal constructor(
         key: String,
         value: String = "",
         modifier: SduiModifier = Modifier,
+        label: String? = null,
     ) {
         parent.children?.add(
             TopLevelWidget.editText(
                 id = key,
                 text = value,
                 style = modifier.toCStyle(),
+                label = label,
             ),
         )
     }

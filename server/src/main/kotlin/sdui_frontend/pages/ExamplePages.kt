@@ -6,19 +6,134 @@ import sdui_frontend.domain.PickingStatus
 import sdui_frontend.domain.toEuro
 import sdui_frontend.i18n.Messages
 import sdui_frontend.plugins.ServerInfo
+import sdui_frontend.ui.action.CAction
 import sdui_frontend.ui.capability.Capability
 import sdui_frontend.ui.component.AppComponent
+import sdui_frontend.ui.dsl.Box
 import sdui_frontend.ui.dsl.Column
+import sdui_frontend.ui.dsl.LazyColumn
 import sdui_frontend.ui.dsl.LazyRow
 import sdui_frontend.ui.dsl.Modifier
+import sdui_frontend.ui.dsl.Row
 import sdui_frontend.ui.dsl.Text
+import sdui_frontend.ui.dsl.UiScope
 import sdui_frontend.ui.dsl.carry
 import sdui_frontend.ui.dsl.download
 import sdui_frontend.ui.dsl.live
-import sdui_frontend.ui.dsl.requestCapability
 import sdui_frontend.ui.dsl.navigate
 import sdui_frontend.ui.dsl.requestCapability
-import sdui_frontend.ui.style.FILL
+
+// --- design tokens (mirrors of the theme.json palette, so pages look branded
+//     even before the client has fetched /theme) ---
+
+private val C_PRIMARY = 0xFF6650A4
+private val C_PRIMARY_DARK = 0xFF381E72
+private val C_LAVENDER = 0xFFEADDFF
+private val C_WHITE = 0xFFFFFFFF
+private val C_WHITE_SOFT = 0xD9FFFFFF
+private val C_INK = 0xFF1C1B1F
+private val C_MUTED = 0xFF625B71
+private val C_CARD = 0xFFF4EFFA
+private val C_GHOST = 0xFFE8DEF8
+private val C_SUCCESS = 0xFF2E7D32
+private val C_SUCCESS_BG = 0xFFE4F2E7
+private val C_TEAL = 0xFF00696D
+private val C_BLUE = 0xFF1565C0
+private val C_AMBER = 0xFF8A5A00
+private val C_ROSE = 0xFF7D5260
+private val C_GREEN = 0xFF2E5E4E
+private val C_SLATE = 0xFF455A64
+private val C_BROWN = 0xFF6D4C41
+
+private data class AppStyle(val icon: String, val color: Long, val descKey: String)
+
+private val appStyles = mapOf(
+    "pos" to AppStyle("🛒", C_PRIMARY, "index.pos.desc"),
+    "delivery" to AppStyle("🚚", C_TEAL, "index.delivery.desc"),
+    "inhouse" to AppStyle("👥", C_ROSE, "index.inhouse.desc"),
+    "warehouse" to AppStyle("📦", C_AMBER, "index.warehouse.desc"),
+    "contract" to AppStyle("✍️", C_GREEN, "index.contract.desc"),
+    "images" to AppStyle("🖼️", C_SLATE, "index.images.desc"),
+    "capabilities" to AppStyle("📟", C_PRIMARY_DARK, "index.capabilities.desc"),
+    "b" to AppStyle("🧩", C_BROWN, "index.basics.desc"),
+)
+
+// --- shared building blocks ---
+
+private fun UiScope.hero(
+    title: String,
+    subtitle: String? = null,
+    badge: String? = null,
+    color: Long = C_PRIMARY,
+) {
+    Box(Modifier.fillMaxWidth().color(color).corner(24).padding(24)) {
+        Column(Modifier.spacing(4)) {
+            Text(title, Modifier.color(C_WHITE).fontSize(27).bold())
+            subtitle?.let { Text(it, Modifier.color(C_WHITE_SOFT).fontSize(14)) }
+            badge?.let {
+                Text(it, Modifier.color(C_WHITE).fontSize(13).bold().padding(top = 10))
+            }
+        }
+    }
+}
+
+private fun UiScope.sectionTitle(text: String) {
+    Text(text, Modifier.color(C_INK).fontSize(19).bold().padding(top = 14, bottom = 4))
+}
+
+private fun UiScope.card(
+    background: Long = C_CARD,
+    content: UiScope.() -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().color(background).corner(20).padding(16).spacing(8),
+    ) {
+        content()
+    }
+}
+
+private fun UiScope.primaryButton(text: String, onClick: CAction.() -> Unit) {
+    Button(
+        text,
+        Modifier.fillMaxWidth().color(C_PRIMARY).corner(16).fontSize(16).bold(),
+        onClick,
+    )
+}
+
+private fun UiScope.ghostButton(text: String, onClick: CAction.() -> Unit) {
+    Button(
+        text,
+        Modifier.fillMaxWidth().color(C_GHOST).corner(16).fontSize(15).bold(),
+        onClick,
+    )
+}
+
+private fun UiScope.totalCard(label: String, totalCents: Int) {
+    Column(
+        Modifier.fillMaxWidth().color(C_PRIMARY).corner(20).padding(18).spacing(2),
+    ) {
+        Text(label, Modifier.color(C_LAVENDER).fontSize(13).bold())
+        Text(totalCents.toEuro(), Modifier.color(C_WHITE).fontSize(28).bold())
+    }
+}
+
+/** App tile on the index page: icon tile, title + description, chevron. Whole tile tappable. */
+private fun UiScope.appCard(app: SduiApp, messages: Messages) {
+    val style = appStyles[app.route] ?: AppStyle("✨", C_PRIMARY, app.titleKey)
+    Row(
+        Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16),
+        action = { navigate(app.route) },
+    ) {
+        Box(Modifier.width(54).height(54).color(style.color).corner(18).center()) {
+            Text(style.icon, Modifier.fontSize(24))
+        }
+        Column(Modifier.padding(start = 16).weight(1f).spacing(2)) {
+            Text(messages[app.titleKey], Modifier.color(C_INK).fontSize(17).bold())
+            Text(messages[style.descKey], Modifier.color(C_MUTED).fontSize(13))
+        }
+        Text("›", Modifier.padding(start = 10, top = 6).color(C_MUTED).fontSize(28).bold())
+    }
+}
 
 /** Home page linking to the apps the signed-in user may open. */
 fun indexPage(
@@ -26,54 +141,163 @@ fun indexPage(
     apps: List<SduiApp>,
     username: String?,
     info: ServerInfo,
-) = Column {
-    Text(messages["index.title"])
-    Text(messages["index.subtitle"])
-    username?.let { Text(messages.format("index.signedIn", it)) }
-    Text(messages.format("index.server", info.serverVersion, info.apiVersion))
-    Text(messages.format("index.runningSince", info.startedAt, info.uptime))
-    Text(messages.format("index.deployed", info.builtAt))
-    if (info.demoData) Text(messages["index.demoData"])
-    apps.forEach { app ->
-        Button(messages[app.titleKey]) { navigate(app.route) }
+) = LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+    hero(
+        title = messages["index.title"],
+        subtitle = messages["index.subtitle"],
+        badge = username?.let { messages.format("index.signedIn", it) },
+    )
+    card {
+        Row(Modifier.spacing(8)) {
+            Text("🖥", Modifier.fontSize(15))
+            Text(
+                messages.format("index.server", info.serverVersion, info.apiVersion),
+                Modifier.color(C_INK).fontSize(14).bold(),
+            )
+        }
+        Text(messages.format("index.runningSince", info.startedAt, info.uptime),
+            Modifier.color(C_MUTED).fontSize(13))
+        Text(messages.format("index.deployed", info.builtAt),
+            Modifier.color(C_MUTED).fontSize(13))
+        Text(messages["index.tagline"], Modifier.color(C_MUTED).fontSize(13))
+        if (info.demoData) {
+            Row(Modifier.spacing(8)) {
+                Text("🧪", Modifier.fontSize(13))
+                Text(
+                    messages["index.demoData"],
+                    Modifier.color(C_AMBER).fontSize(13).bold(),
+                )
+            }
+        }
     }
+    sectionTitle(messages["index.apps"])
+    apps.forEach { app -> appCard(app, messages) }
 }
 
 /** Shows images in different sizes to exercise loading and caching. */
-fun imagesPage(messages: Messages) = Column {
-    Text(messages["index.images"])
-    LazyRow(Modifier.fillMaxWidth()) {
+fun imagesPage(messages: Messages) = LazyColumn(
+    Modifier.fillMaxWidth().padding(16).spacing(14),
+) {
+    hero(messages["index.images"], messages["images.subtitle"], color = C_SLATE)
+    sectionTitle(messages["images.strip"])
+    LazyRow(Modifier.fillMaxWidth().spacing(12)) {
         items(1..8) { index ->
-            Image("https://picsum.photos/seed/sdui-$index/300/200", Modifier.width(160).height(90))
+            Column(Modifier.spacing(4)) {
+                Image(
+                    "https://picsum.photos/seed/sdui-$index/300/200",
+                    Modifier.width(180).height(110).corner(16),
+                )
+                Text("seed $index", Modifier.color(C_MUTED).fontSize(12))
+            }
         }
     }
-    Text("Small icon:")
-    Image("https://picsum.photos/seed/icon/48/48", Modifier.width(48).height(48))
-    Text("Large image:")
-    Image("https://picsum.photos/seed/large/800/400", Modifier.fillMaxWidth())
+    card {
+        Text(messages["images.small"], Modifier.color(C_INK).fontSize(15).bold())
+        Image("https://picsum.photos/seed/icon/48/48", Modifier.width(48).height(48).corner(12))
+    }
+    card {
+        Text(messages["images.large"], Modifier.color(C_INK).fontSize(15).bold())
+        Image(
+            "https://picsum.photos/seed/large/800/400",
+            Modifier.fillMaxWidth().height(200).corner(16),
+        )
+    }
 }
 
-fun capabilitiesPage(messages: Messages) = Column {
-    Text(messages["capabilities.title"])
+private fun capabilityStyle(capability: Capability): Pair<String, Long> = when (capability) {
+    Capability.NFC -> "📶" to C_TEAL
+    Capability.BLUETOOTH -> "🔵" to C_BLUE
+    Capability.LOCATION -> "📍" to C_ROSE
+    Capability.CAMERA -> "📷" to C_SLATE
+    Capability.BARCODE_SCANNER -> "🔲" to C_PRIMARY
+    Capability.PAYMENT -> "💳" to C_GREEN
+}
+
+fun capabilitiesPage(messages: Messages) = LazyColumn(
+    Modifier.fillMaxWidth().padding(16).spacing(12),
+) {
+    hero(messages["capabilities.title"], messages["capabilities.subtitle"], color = C_PRIMARY_DARK)
     Capability.entries.forEach { capability ->
-        CapabilityButton(capability)
+        val (icon, color) = capabilityStyle(capability)
+        Row(
+            Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16),
+            action = { requestCapability(capability) },
+        ) {
+            Box(Modifier.width(52).height(52).color(color).corner(16).center()) {
+                Text(icon, Modifier.fontSize(24))
+            }
+            Column(Modifier.padding(start = 16).weight(1f).spacing(2)) {
+                Text(capability.name, Modifier.color(C_INK).fontSize(17).bold())
+                Text(
+                    messages["capabilities.desc." + capability.name.lowercase()],
+                    Modifier.color(C_MUTED).fontSize(13),
+                )
+            }
+            Text("›", Modifier.padding(start = 10, top = 6).color(C_MUTED).fontSize(28).bold())
+        }
     }
 }
 
 // --- POS ---
 
+/** Deliberate emoji tile per product - the mock image URLs are random stock photos, a bear is not gnocchi. */
+private fun UiScope.productTile(productId: String, size: Int) {
+    val (emoji, tint) = when {
+        "espresso" in productId || "cappuccino" in productId || "latte" in productId -> "☕" to 0xFFEFDECD
+        "gnocchi" in productId || "lasagna" in productId || "pasta" in productId -> "🍝" to 0xFFFFF1DC
+        "cake" in productId || "tiramisu" in productId || "dessert" in productId -> "🍰" to 0xFFFCE7F3
+        "salad" in productId -> "🥗" to 0xFFE4F3E3
+        "burger" in productId -> "🍔" to 0xFFFFEFC2
+        "pizza" in productId -> "🍕" to 0xFFFFE3D3
+        "soup" in productId -> "🍲" to 0xFFE3F2FD
+        else -> "🍽️" to C_CARD
+    }
+    Box(Modifier.width(size).height(size).color(tint).corner(16).center()) {
+        Text(emoji, Modifier.fontSize(size / 2))
+    }
+}
+
 suspend fun posPage(messages: Messages, api: BackendApi): AppComponent {
     val products = api.products()
-    val cartSize = api.cart().sumOf { it.quantity }
-    return Column {
-        Text(messages["shop.title"])
-        Button("${messages["shop.cart"]} ($cartSize)") { navigate("pos/cart") }
+    val cart = api.cart()
+    val cartSize = cart.sumOf { it.quantity }
+    val cartTotal = cart.sumOf { it.subtotalCents }
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+        hero(
+            title = messages["shop.title"],
+            subtitle = messages["shop.subtitle"],
+            badge = if (cartSize > 0) messages.format("shop.cartBadge", cartSize, cartTotal.toEuro()) else null,
+        )
+        Row(
+            Modifier.fillMaxWidth().color(C_PRIMARY_DARK).corner(20).padding(16),
+            action = { navigate("pos/cart") },
+        ) {
+            Text("🛒", Modifier.fontSize(24))
+            Column(Modifier.padding(start = 14).weight(1f).spacing(2)) {
+                Text(messages["shop.cart"], Modifier.color(C_WHITE).fontSize(17).bold())
+                Text(
+                    if (cartSize == 0) messages["shop.cartEmptyHint"] else messages["shop.tapToCart"],
+                    Modifier.color(C_LAVENDER).fontSize(13),
+                )
+            }
+            Text("›", Modifier.padding(start = 10, top = 4).color(C_WHITE).fontSize(28).bold())
+        }
+        sectionTitle(messages["shop.menu"])
         products.forEach { product ->
-            Column {
-                Text(product.name)
-                Image(product.imageUrl, Modifier.width(64).height(64))
-                Text(product.price)
-                Button(messages["shop.add"]) {
+            Column(
+                Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(14).spacing(12),
+            ) {
+                Row(Modifier.spacing(14)) {
+                    productTile(product.id, 88)
+                    Column(Modifier.spacing(4)) {
+                        Text(product.name, Modifier.color(C_INK).fontSize(19).bold())
+                        Text(product.price, Modifier.color(C_PRIMARY).fontSize(18).bold())
+                    }
+                }
+                Button(
+                    messages["shop.add"],
+                    Modifier.fillMaxWidth().color(C_PRIMARY).corner(14).fontSize(15).bold(),
+                ) {
                     navigate("pos/cart", "add" to product.id)
                 }
             }
@@ -86,91 +310,191 @@ suspend fun cartPage(messages: Messages, api: BackendApi, add: String?, remove: 
     remove?.let { api.removeFromCart(it) }
     val lines = api.cart()
     val total = lines.sumOf { it.subtotalCents }
-    return Column {
-        Text(messages["shop.cart"])
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+        hero(
+            title = messages["shop.cart"],
+            subtitle = if (lines.isEmpty()) messages["shop.empty"] else messages["shop.cartSubtitle"],
+        )
         if (lines.isEmpty()) {
-            Text(messages["shop.empty"])
+            card {
+                Text("🛒", Modifier.padding(start = 4).fontSize(36))
+                Text(messages["shop.empty"], Modifier.color(C_INK).fontSize(16))
+                primaryButton(messages["shop.continue"]) { navigate("pos") }
+            }
         } else {
             lines.forEach { line ->
-                Column {
-                    Text("${line.product.name} x${line.quantity}")
-                    Text(line.subtotalCents.toEuro())
-                    Button(messages["shop.remove"]) {
+                Column(
+                    Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(14).spacing(10),
+                ) {
+                    Row(Modifier.spacing(12)) {
+                        productTile(line.product.id, 60)
+                        Column(Modifier.spacing(2)) {
+                            Text(
+                                "${line.product.name} x${line.quantity}",
+                                Modifier.color(C_INK).fontSize(17).bold(),
+                            )
+                            Text(
+                                "${line.product.price} " + messages["shop.each"],
+                                Modifier.color(C_MUTED).fontSize(13),
+                            )
+                        }
+                    }
+                    Row(Modifier.spacing(8)) {
+                        Text(messages["shop.quantity"] + ": " + line.quantity,
+                            Modifier.color(C_MUTED).fontSize(14))
+                        Text(line.subtotalCents.toEuro(), Modifier.color(C_PRIMARY).fontSize(17).bold())
+                    }
+                    Button(
+                        messages["shop.remove"],
+                        Modifier.color(0xFFF6DDDA).corner(12).fontSize(14).bold(),
+                    ) {
                         navigate("pos/cart", "remove" to line.product.id)
                     }
                 }
             }
-            Text("${messages["shop.total"]}: ${total.toEuro()}")
-            Button(messages["shop.checkout"]) { navigate("pos/checkout") }
+            totalCard(messages["shop.total"], total)
+            primaryButton(messages["shop.checkout"]) { navigate("pos/checkout") }
         }
-        Button(messages["common.back"]) { navigate("pos") }
+        ghostButton(messages["common.back"]) { navigate("pos") }
     }
 }
 
 suspend fun checkoutPage(messages: Messages, api: BackendApi): AppComponent {
     val total = api.cart().sumOf { it.subtotalCents }
-    return Column {
-        Text(messages["checkout.title"])
-        Text("${messages["shop.total"]}: ${total.toEuro()}")
-        TextField("address", value = "")
-        Text(messages["checkout.payment"])
-        Button(messages["checkout.payOnDelivery"]) {
-            carry("address")
-            navigate("pos/order", "payment" to "on-delivery")
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+        hero(messages["checkout.title"], messages["checkout.subtitle"], color = C_PRIMARY_DARK)
+        totalCard(messages["shop.total"], total)
+        sectionTitle(messages["checkout.address"])
+        Text(messages["checkout.addressHint"], Modifier.color(C_MUTED).fontSize(13))
+        TextField(
+            "address",
+            value = "",
+            modifier = Modifier.fillMaxWidth(),
+            label = messages["checkout.address"],
+        )
+        sectionTitle(messages["checkout.payment"])
+        Row(
+            Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16),
+            action = {
+                carry("address")
+                navigate("pos/order", "payment" to "on-delivery")
+            },
+        ) {
+            Text("💵", Modifier.fontSize(26))
+            Column(Modifier.padding(start = 14).weight(1f).spacing(2)) {
+                Text(messages["checkout.payOnDelivery"], Modifier.color(C_INK).fontSize(17).bold())
+                Text(
+                    messages["checkout.payOnDelivery.desc"],
+                    Modifier.color(C_MUTED).fontSize(13),
+                )
+            }
+            Text("›", Modifier.padding(start = 10, top = 4).color(C_MUTED).fontSize(26).bold())
         }
-        Button(messages["checkout.payNow"]) {
-            requestCapability(Capability.PAYMENT, parameters = mapOf("amount" to total.toEuro()))
+        Row(
+            Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16),
+            action = {
+                requestCapability(Capability.PAYMENT, parameters = mapOf("amount" to total.toEuro()))
+            },
+        ) {
+            Text("💳", Modifier.fontSize(26))
+            Column(Modifier.padding(start = 14).weight(1f).spacing(2)) {
+                Text(messages["checkout.payNow"], Modifier.color(C_INK).fontSize(17).bold())
+                Text(messages["checkout.payNow.desc"], Modifier.color(C_MUTED).fontSize(13))
+            }
+            Text("›", Modifier.padding(start = 10, top = 4).color(C_MUTED).fontSize(26).bold())
         }
-        Button(messages["common.back"]) { navigate("pos/cart") }
+        ghostButton(messages["common.back"]) { navigate("pos/cart") }
     }
 }
 
 suspend fun orderPage(messages: Messages, api: BackendApi, payment: String): AppComponent {
     val order = api.checkout(payment)
-    return Column {
-        Text(messages["order.title"])
-        Text("${messages["order.number"]}: ${order.id}")
-        order.lines.forEach { line ->
-            Text("${line.product.name} x${line.quantity}")
+    val totalCents = order.lines.sumOf { it.subtotalCents }
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+        Column(
+            Modifier.fillMaxWidth().color(C_SUCCESS).corner(24).padding(24).spacing(4),
+        ) {
+            Text("🎉", Modifier.fontSize(34))
+            Text(messages["order.title"], Modifier.color(C_WHITE).fontSize(26).bold())
+            Text(messages["order.thanks"], Modifier.color(C_WHITE).fontSize(14))
         }
-        Text("${messages["shop.total"]}: ${order.total}")
-        Text(
-            "${messages["order.payment"]}: " +
-                if (payment == "on-delivery") messages["order.onDelivery"] else payment,
-        )
-        Text(messages["order.thanks"])
-        Button(messages["index.pos"]) { navigate("pos") }
+        card {
+            Text(
+                "${messages["order.number"]}: ${order.id}",
+                Modifier.color(C_INK).fontSize(17).bold(),
+            )
+            order.lines.forEach { line ->
+                Text("${line.product.name} x${line.quantity}", Modifier.color(C_INK).fontSize(14))
+            }
+            Divider()
+            Row(Modifier.spacing(8)) {
+                Text("${messages["shop.total"]}:", Modifier.color(C_INK).fontSize(15).bold())
+                Text(totalCents.toEuro(), Modifier.color(C_PRIMARY).fontSize(17).bold())
+            }
+            Text(
+                "${messages["order.payment"]}: " +
+                    if (payment == "on-delivery") messages["order.onDelivery"] else payment,
+                Modifier.color(C_MUTED).fontSize(14),
+            )
+        }
+        primaryButton(messages["index.pos"]) { navigate("pos") }
     }
 }
 
 // --- Contract ---
 
-fun contractPage(messages: Messages) = Column {
-    Text(messages["contract.title"])
-    Text(messages["contract.text"])
-    TextField("name", value = "")
-    Text(messages["contract.signature"])
-    Signature("signature")
-    Button(messages["contract.finish"]) {
+fun contractPage(messages: Messages) = LazyColumn(
+    Modifier.fillMaxWidth().padding(16).spacing(14),
+) {
+    hero(messages["contract.title"], messages["contract.subtitle"], color = C_GREEN)
+    card {
+        Text(messages["contract.text"], Modifier.color(C_INK).fontSize(14))
+    }
+    TextField(
+        "name",
+        value = "",
+        modifier = Modifier.fillMaxWidth(),
+        label = messages["contract.name"],
+    )
+    sectionTitle(messages["contract.signature"])
+    Signature("signature", modifier = Modifier.fillMaxWidth())
+    primaryButton(messages["contract.finish"]) {
         carry("name", "signature")
         download("content/contract/pdf")
     }
-    Button(messages["common.back"]) { navigate("index") }
+    ghostButton(messages["common.back"]) { navigate("index") }
 }
 
 // --- Delivery ---
 
+private fun deliveryStatusColor(status: DeliveryStatus): Long = when (status) {
+    DeliveryStatus.OPEN -> C_AMBER
+    DeliveryStatus.ON_THE_WAY -> C_BLUE
+    DeliveryStatus.DELIVERED -> C_SUCCESS
+}
+
 suspend fun deliveryPage(messages: Messages, api: BackendApi): AppComponent {
     val deliveries = api.deliveries()
-    return Column {
-        Text(messages["delivery.title"])
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+        hero(messages["delivery.title"], messages["delivery.subtitle"], color = C_TEAL)
         deliveries.forEach { delivery ->
-            Column {
-                Text("${delivery.id} - ${delivery.customer}")
-                Text(delivery.address)
-                Text(messages["delivery.status." + delivery.status.name.lowercase()])
+            Column(
+                Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16).spacing(6),
+            ) {
+                Text(
+                    "${delivery.id} - ${delivery.customer}",
+                    Modifier.color(C_INK).fontSize(17).bold(),
+                )
+                Text(delivery.address, Modifier.color(C_MUTED).fontSize(13))
+                Text(
+                    messages["delivery.status." + delivery.status.name.lowercase()],
+                    Modifier.color(deliveryStatusColor(delivery.status)).fontSize(14).bold(),
+                )
                 if (delivery.status != DeliveryStatus.DELIVERED) {
-                    Button(messages["delivery.advance"]) {
+                    Button(
+                        messages["delivery.advance"],
+                        Modifier.fillMaxWidth().color(C_TEAL).corner(14).fontSize(15).bold().padding(top = 6),
+                    ) {
                         navigate("delivery", "advance" to delivery.id)
                     }
                 }
@@ -181,21 +505,47 @@ suspend fun deliveryPage(messages: Messages, api: BackendApi): AppComponent {
 
 // --- Inhouse ---
 
+private fun initials(name: String): String =
+    name.split(" ").mapNotNull { it.firstOrNull() }.take(2).joinToString("").uppercase()
+
 suspend fun inhousePage(messages: Messages, api: BackendApi): AppComponent {
     val employees = api.employees()
     val tasks = api.tasks()
-    return Column {
-        Text(messages["inhouse.title"])
-        Text(messages["inhouse.team"])
-        employees.forEach { employee ->
-            Text("${employee.name} (${employee.role})")
+    val palette = listOf(C_PRIMARY, C_TEAL, C_ROSE, C_AMBER, C_SLATE, C_GREEN)
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(12)) {
+        hero(messages["inhouse.title"], messages["inhouse.subtitle"], color = C_ROSE)
+        sectionTitle(messages["inhouse.team"])
+        employees.forEachIndexed { index, employee ->
+            Row(
+                Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(12),
+            ) {
+                Box(Modifier.width(46).height(46).color(palette[index % palette.size]).corner(23).center()) {
+                    Text(
+                        initials(employee.name),
+                        Modifier.color(C_WHITE).fontSize(15).bold(),
+                    )
+                }
+                Column(Modifier.spacing(2)) {
+                    Text(employee.name, Modifier.color(C_INK).fontSize(16).bold())
+                    Text(employee.role, Modifier.color(C_MUTED).fontSize(13))
+                }
+            }
         }
-        Text(messages["inhouse.tasks"])
+        sectionTitle(messages["inhouse.tasks"])
         tasks.forEach { task ->
-            Column {
-                Text((if (task.done) "[x] " else "[ ] ") + task.title + (task.assignee?.let { " - $it" } ?: ""))
+            Column(
+                Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(8),
+            ) {
+                Text(
+                    (if (task.done) "[x] " else "[ ] ") + task.title +
+                        (task.assignee?.let { " - $it" } ?: ""),
+                    Modifier.color(C_INK).fontSize(15).bold(),
+                )
                 if (!task.done) {
-                    Button(messages["inhouse.done"]) {
+                    Button(
+                        messages["inhouse.done"],
+                        Modifier.fillMaxWidth().color(C_ROSE).corner(14).fontSize(15).bold(),
+                    ) {
                         navigate("inhouse", "done" to task.id)
                     }
                 }
@@ -205,6 +555,18 @@ suspend fun inhousePage(messages: Messages, api: BackendApi): AppComponent {
 }
 
 // --- Warehouse ---
+
+private fun pickingStatusColor(status: PickingStatus): Long = when (status) {
+    PickingStatus.OPEN -> C_AMBER
+    PickingStatus.CLAIMED -> C_BLUE
+    PickingStatus.DONE -> C_SUCCESS
+}
+
+private fun pickingStatusIcon(status: PickingStatus): String = when (status) {
+    PickingStatus.OPEN -> "📋"
+    PickingStatus.CLAIMED -> "🙋"
+    PickingStatus.DONE -> "✅"
+}
 
 suspend fun warehousePage(
     messages: Messages,
@@ -218,31 +580,83 @@ suspend fun warehousePage(
     val locations = api.locations()
     val orders = api.pickingOrders(warehouse)
     val warehouses = api.warehouseNames()
-    return Column {
-        Text("${messages["warehouse.title"]} - $warehouse")
-        Row {
+    val openOrders = orders.count { it.status == PickingStatus.OPEN }
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(12)) {
+        hero(
+            title = "${messages["warehouse.title"]} — $warehouse",
+            subtitle = messages["warehouse.subtitle"],
+            badge = if (openOrders > 0) messages.format("warehouse.openOrders", openOrders) else null,
+            color = C_AMBER,
+        )
+        Row(Modifier.spacing(8)) {
             warehouses.forEach { name ->
-                Button(name) { navigate("warehouse", "warehouse" to name) }
+                Button(
+                    name,
+                    Modifier
+                        .color(if (name == warehouse) C_AMBER else C_CARD)
+                        .corner(14)
+                        .fontSize(15)
+                        .bold(),
+                ) {
+                    navigate("warehouse", "warehouse" to name)
+                }
             }
         }
 
-        notice?.let { Text(it) }
+        notice?.let { message ->
+            Column(
+                Modifier.fillMaxWidth().color(C_SUCCESS_BG).corner(16).padding(14),
+            ) {
+                Text(message, Modifier.color(C_INK).fontSize(14).bold())
+            }
+        }
 
-        Text(messages["warehouse.picking"])
-        Button(messages["warehouse.create"]) { navigate("warehouse", "create" to "1") }
+        sectionTitle(messages["warehouse.picking"])
+        primaryButton(messages["warehouse.create"]) { navigate("warehouse", "create" to "1") }
+        if (orders.isEmpty()) {
+            card { Text(messages["warehouse.status.done"], Modifier.color(C_MUTED).fontSize(14)) }
+        }
         orders.forEach { order ->
-            Column {
-                Text("${order.id}: ${order.sku} x${order.quantity} @ ${order.location} - ${order.status} ${order.assignee ?: ""}")
+            Column(
+                Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16).spacing(8),
+            ) {
+                Row(Modifier.spacing(12)) {
+                    Text(pickingStatusIcon(order.status), Modifier.fontSize(24))
+                    Column(Modifier.spacing(2)) {
+                        Text(
+                            "${order.id}: ${order.sku} x${order.quantity} @ ${order.location}",
+                            Modifier.color(C_INK).fontSize(17).bold(),
+                        )
+                        Text(
+                            messages["warehouse.status." + order.status.name.lowercase()] +
+                                (order.assignee?.let { " · $it" } ?: ""),
+                            Modifier.color(pickingStatusColor(order.status)).fontSize(13).bold(),
+                        )
+                    }
+                }
                 when {
-                    order.status == PickingStatus.OPEN -> Button(messages["warehouse.claim"]) {
+                    order.status == PickingStatus.OPEN -> Button(
+                        messages["warehouse.claim"],
+                        Modifier.fillMaxWidth().color(C_AMBER).corner(14).fontSize(15).bold(),
+                    ) {
                         navigate("warehouse", "claim" to order.id)
                     }
                     order.status == PickingStatus.CLAIMED && order.assignee == username -> {
-                        Button(messages["warehouse.scan"]) {
+                        Button(
+                            messages["warehouse.scan"],
+                            Modifier.fillMaxWidth().color(C_PRIMARY).corner(14).fontSize(15).bold(),
+                        ) {
                             requestCapability(Capability.BARCODE_SCANNER, resultKey = "scan")
                         }
-                        Text(bind = "scan")
-                        Button(messages["warehouse.confirmScan"]) {
+                        Text(
+                            messages["warehouse.lastScan"],
+                            Modifier.color(C_MUTED).fontSize(12).bold(),
+                        )
+                        Text(
+                            bind = "scan",
+                            modifier = Modifier.color(C_PRIMARY).fontSize(15).bold(),
+                        )
+                        primaryButton(messages["warehouse.confirmScan"]) {
                             carry("scan")
                             navigate("warehouse", "complete" to order.id)
                         }
@@ -252,32 +666,75 @@ suspend fun warehousePage(
             }
         }
 
-        Text(messages["warehouse.stock"])
-        if (stock.isEmpty()) Text("-") else stock.forEach { (sku, quantity) -> Text("$sku: $quantity") }
-
-        Text(messages["warehouse.pallets"])
-        pallets.forEach { pallet ->
-            Text("${pallet.id} - ${pallet.sku} x${pallet.quantity} -> ${pallet.location ?: "-"}")
+        sectionTitle(messages["warehouse.stock"])
+        card {
+            if (stock.isEmpty()) {
+                Text("-", Modifier.color(C_MUTED).fontSize(14))
+            } else {
+                stock.forEach { (sku, quantity) ->
+                    Text("$sku: $quantity", Modifier.color(C_INK).fontSize(15))
+                }
+            }
         }
 
-        Text(messages["warehouse.locations"])
+        sectionTitle(messages["warehouse.pallets"])
+        card {
+            pallets.forEach { pallet ->
+                Text(
+                    "${pallet.id} — ${pallet.sku} x${pallet.quantity} → ${pallet.location ?: "-"}",
+                    Modifier.color(C_INK).fontSize(14),
+                )
+            }
+        }
+
+        sectionTitle(messages["warehouse.locations"])
         locations.forEach { location ->
-            Text("${location.code}: ${location.pallets.size}/${location.capacity}")
+            val trackWidth = 240
+            val filled = if (location.capacity > 0) {
+                (trackWidth * location.pallets.size / location.capacity).coerceIn(12, trackWidth)
+            } else {
+                0
+            }
+            Column(
+                Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(8),
+            ) {
+                Text(
+                    "${location.code}: ${location.pallets.size}/${location.capacity}",
+                    Modifier.color(C_INK).fontSize(15).bold(),
+                )
+                Box(Modifier.width(trackWidth).height(10).color(0xFFE3DDF0).corner(5)) {
+                    if (filled > 0) {
+                        Box(Modifier.width(filled).height(10).color(C_AMBER).corner(5)) {}
+                    }
+                }
+            }
         }
 
-        Button(messages["warehouse.receive"]) { navigate("warehouse/receive") }
+        primaryButton(messages["warehouse.receive"]) { navigate("warehouse/receive") }
     }.live("/events/warehouse?warehouse=$warehouse")
 }
 
-fun receivePage(messages: Messages) = Column {
-    Text(messages["warehouse.receive"])
-    TextField("sku", value = "")
-    TextField("quantity", value = "1")
-    Button(messages["warehouse.receive"]) {
+fun receivePage(messages: Messages) = LazyColumn(
+    Modifier.fillMaxWidth().padding(16).spacing(14),
+) {
+    hero(messages["warehouse.receive"], messages["warehouse.subtitle"], color = C_AMBER)
+    TextField(
+        "sku",
+        value = "",
+        modifier = Modifier.fillMaxWidth(),
+        label = messages["warehouse.article.sku"],
+    )
+    TextField(
+        "quantity",
+        value = "1",
+        modifier = Modifier.fillMaxWidth(),
+        label = messages["warehouse.quantity"],
+    )
+    primaryButton(messages["warehouse.receive"]) {
         carry("sku", "quantity")
         navigate("warehouse/pallet")
     }
-    Button(messages["common.back"]) { navigate("warehouse") }
+    ghostButton(messages["common.back"]) { navigate("warehouse") }
 }
 
 suspend fun palletPage(
@@ -292,22 +749,44 @@ suspend fun palletPage(
     } else {
         api.receive(sku, quantity)
     }
-    return Column {
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (pallet == null) {
-            Text(messages["warehouse.invalid"])
-        } else {
-            Text("${messages["warehouse.pallet"]} ${pallet.id}: ${pallet.sku} x${pallet.quantity}")
-            Text(messages["warehouse.locations"])
-            locations.forEach { location ->
-                Text("${location.code}: ${messages["warehouse.free"]} ${location.free}")
+            Column(
+                Modifier.fillMaxWidth().color(0xFFF6DDDA).corner(20).padding(16),
+            ) {
+                Text(
+                    messages["warehouse.invalid"],
+                    Modifier.color(C_INK).fontSize(15).bold(),
+                )
             }
-            TextField("stellplatz", value = "")
-            Button(messages["warehouse.putAway"]) {
+        } else {
+            card {
+                Text(
+                    "${messages["warehouse.pallet"]} ${pallet.id}: ${pallet.sku} x${pallet.quantity}",
+                    Modifier.color(C_INK).fontSize(17).bold(),
+                )
+            }
+            sectionTitle(messages["warehouse.locations"])
+            locations.forEach { location ->
+                card {
+                    Text(
+                        "${location.code}: ${messages["warehouse.free"]} ${location.free}",
+                        Modifier.color(C_INK).fontSize(15),
+                    )
+                }
+            }
+            TextField(
+                "stellplatz",
+                value = "",
+                modifier = Modifier.fillMaxWidth(),
+                label = messages["warehouse.location"],
+            )
+            primaryButton(messages["warehouse.putAway"]) {
                 carry("stellplatz")
                 navigate("warehouse/storage", "pallet" to pallet.id)
             }
         }
-        Button(messages["common.back"]) { navigate("warehouse") }
+        ghostButton(messages["common.back"]) { navigate("warehouse") }
     }
 }
 
@@ -319,18 +798,30 @@ suspend fun storagePage(
 ): AppComponent {
     val result = palletId?.let { api.putAway(it, stellplatz.orEmpty()) }
     val locations = api.locations()
-    return Column {
-        when {
-            palletId == null -> Text(messages["warehouse.unknownPallet"])
-            result == null -> Text(messages["warehouse.unknownPallet"])
-            result.isSuccess -> Text(
-                "${messages["warehouse.pallet"]} $palletId -> ${messages["warehouse.location"]} ${result.getOrThrow().code}",
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(12)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .color(if (result?.isSuccess == true) C_SUCCESS_BG else 0xFFF6DDDA)
+                .corner(20)
+                .padding(16),
+        ) {
+            Text(
+                when {
+                    palletId == null -> messages["warehouse.unknownPallet"]
+                    result == null -> messages["warehouse.unknownPallet"]
+                    result.isSuccess ->
+                        "${messages["warehouse.pallet"]} $palletId -> ${messages["warehouse.location"]} ${result.getOrThrow().code}"
+                    else -> result.exceptionOrNull()?.message ?: messages["warehouse.locationFull"]
+                },
+                Modifier.color(C_INK).fontSize(16).bold(),
             )
-            else -> Text(result.exceptionOrNull()?.message ?: messages["warehouse.locationFull"])
         }
         locations.forEach { location ->
-            Text("${location.code}: ${location.pallets.size}/${location.capacity}")
+            Text(
+                "${location.code}: ${location.pallets.size}/${location.capacity}",
+                Modifier.color(C_INK).fontSize(15).bold().padding(top = 4),
+            )
         }
-        Button(messages["common.back"]) { navigate("warehouse") }
+        ghostButton(messages["common.back"]) { navigate("warehouse") }
     }
 }

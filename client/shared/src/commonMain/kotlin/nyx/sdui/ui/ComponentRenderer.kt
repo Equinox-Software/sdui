@@ -1,6 +1,14 @@
 package nyx.sdui.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import nyx.sdui.util.onColor
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import coil3.compose.LocalPlatformContext
@@ -70,25 +79,54 @@ fun ComponentRenderer(
 ) {
     val style = component.style
     when (component.type) {
-        ComponentType.BOX -> Box(modifier.applyStyle(style)) {
+        ComponentType.BOX -> Box(
+            modifier.applyStyle(style).clickableAction(component, actions),
+            contentAlignment = if (style?.center == true) Alignment.Center else Alignment.TopStart,
+        ) {
             component.renderChildren(actions)
         }
 
-        ComponentType.VERTICAL -> Column(modifier.applyStyle(style)) {
-            component.renderChildren(actions)
+        ComponentType.VERTICAL -> Column(
+            modifier.applyStyle(style).clickableAction(component, actions),
+            verticalArrangement = Arrangement.spacedBy(style?.spacing?.dp ?: 0.dp),
+        ) {
+            component.children.orEmpty().forEach { child ->
+                val weight = child.style?.weight
+                if (weight != null) {
+                    ComponentRenderer(child, actions, Modifier.weight(weight))
+                } else {
+                    ComponentRenderer(child, actions)
+                }
+            }
         }
 
-        ComponentType.HORIZONTAL -> Row(modifier.applyStyle(style)) {
-            component.renderChildren(actions)
+        ComponentType.HORIZONTAL -> Row(
+            modifier.applyStyle(style).clickableAction(component, actions),
+            horizontalArrangement = Arrangement.spacedBy(style?.spacing?.dp ?: 0.dp),
+        ) {
+            component.children.orEmpty().forEach { child ->
+                val weight = child.style?.weight
+                if (weight != null) {
+                    ComponentRenderer(child, actions, Modifier.weight(weight))
+                } else {
+                    ComponentRenderer(child, actions)
+                }
+            }
         }
 
-        ComponentType.SCROLL_VERTICAL -> LazyColumn(modifier.applyStyle(style)) {
+        ComponentType.SCROLL_VERTICAL -> LazyColumn(
+            modifier.applyStyle(style),
+            verticalArrangement = Arrangement.spacedBy(style?.spacing?.dp ?: 0.dp),
+        ) {
             items(component.children.orEmpty()) { child ->
                 ComponentRenderer(child, actions)
             }
         }
 
-        ComponentType.SCROLL_HORIZONTAL -> LazyRow(modifier.applyStyle(style)) {
+        ComponentType.SCROLL_HORIZONTAL -> LazyRow(
+            modifier.applyStyle(style),
+            horizontalArrangement = Arrangement.spacedBy(style?.spacing?.dp ?: 0.dp),
+        ) {
             items(component.children.orEmpty()) { child ->
                 ComponentRenderer(child, actions)
             }
@@ -96,26 +134,45 @@ fun ComponentRenderer(
 
         ComponentType.TEXT -> Text(
             text = component.dataKey?.let(actions::pageValue) ?: component.stringData(),
-            modifier = modifier.applyStyle(style),
+            modifier = modifier.applyStyle(style, useBackground = false),
             color = style?.color?.let(::Color) ?: Color.Unspecified,
+            fontSize = style?.fontSize?.sp ?: androidx.compose.ui.unit.TextUnit.Unspecified,
+            fontWeight = if (style?.bold == true) FontWeight.Bold else null,
         )
 
         ComponentType.EDIT_TEXT -> EditTextComponent(component, actions, modifier)
 
         ComponentType.IMAGE -> ImageComponent(component, modifier)
 
-        ComponentType.BUTTON -> Button(
-            onClick = { actions.onAction(component.action ?: CAction()) },
-            modifier = modifier.applyStyle(style),
-        ) {
-            Text(component.stringData())
+        ComponentType.BUTTON -> {
+            val container = style?.color?.let(::Color)
+            Button(
+                onClick = { actions.onAction(component.action ?: CAction()) },
+                modifier = modifier.applyStyle(style, useBackground = false),
+                colors = if (container != null) {
+                    ButtonDefaults.buttonColors(containerColor = container, contentColor = container.onColor())
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+                shape = style?.corner?.let { RoundedCornerShape(it.dp) } ?: ButtonDefaults.shape,
+            ) {
+                Text(
+                    component.stringData(),
+                    fontSize = style?.fontSize?.sp ?: androidx.compose.ui.unit.TextUnit.Unspecified,
+                    fontWeight = if (style?.bold == true) FontWeight.Bold else null,
+                )
+            }
         }
 
         ComponentType.SIGNATURE -> SignaturePad(component, actions, modifier)
 
-        ComponentType.DIVIDER -> HorizontalDivider(modifier.applyStyle(style))
+        ComponentType.DIVIDER -> HorizontalDivider(modifier.applyStyle(style, useBackground = false))
     }
 }
+
+/** Makes a whole container tappable when the server attached an action to it. */
+private fun Modifier.clickableAction(component: Component, actions: ComponentActions): Modifier =
+    component.action?.let { action -> clickable { actions.onAction(action) } } ?: this
 
 @Composable
 private fun Component.renderChildren(actions: ComponentActions) {
@@ -136,7 +193,7 @@ private fun EditTextComponent(component: Component, actions: ComponentActions, m
             actions.onPageDataChanged(component.id, it)
         },
         modifier = modifier.applyStyle(component.style),
-        label = { Text("what you enter here should appear on the next page (not yet)") },
+        label = { Text(component.label ?: component.id.replaceFirstChar { it.uppercase() }) },
     )
 }
 
@@ -223,6 +280,7 @@ private fun ImageComponent(component: Component, modifier: Modifier) {
             .build(),
         loading = { CircularProgressIndicator() },
         contentDescription = null,
+        contentScale = ContentScale.Crop,
         modifier = modifier.applyStyle(component.style),
     )
 }

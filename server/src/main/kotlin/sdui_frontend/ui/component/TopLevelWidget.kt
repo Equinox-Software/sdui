@@ -16,8 +16,9 @@ object TopLevelWidget {
             data = Json.encodeToJsonElement(text),
         )
 
-    fun editText(id: String, text: String, action: CAction? = null, style: CStyle? = null) =
+    fun editText(id: String, text: String, action: CAction? = null, style: CStyle? = null, label: String? = null) =
         AppComponent(
+            label = label,
             id = id,
             type = ComponentType.EDIT_TEXT,
             action = action,

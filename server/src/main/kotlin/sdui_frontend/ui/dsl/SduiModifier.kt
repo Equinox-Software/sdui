@@ -54,6 +54,41 @@ class SduiModifier internal constructor(private val style: CStyle = CStyle()) {
         style.color = value
     }
 
+    /** Text size in sp. */
+    fun fontSize(value: Int) = apply {
+        used = true
+        style.fontSize = value
+    }
+
+    fun bold() = apply {
+        used = true
+        style.bold = true
+    }
+
+    /** Corner radius in dp, applied to the background color (and buttons/images). */
+    fun corner(value: Int) = apply {
+        used = true
+        style.corner = value
+    }
+
+    /** Gap in dp between the children of a layout. */
+    fun spacing(value: Int) = apply {
+        used = true
+        style.spacing = value
+    }
+
+    /** Share of the parent ROW/COLUMN's remaining space, e.g. to push a trailing chevron to the right edge. */
+    fun weight(value: Float) = apply {
+        used = true
+        style.weight = value
+    }
+
+    /** Center the children inside a BOX instead of placing them at the top-start corner. */
+    fun center() = apply {
+        used = true
+        style.center = true
+    }
+
     internal fun toCStyle(): CStyle? = style.takeIf { used }
 }
 

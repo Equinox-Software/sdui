@@ -14,6 +14,7 @@ data class Component(
     val style: CStyle? = CStyle(),
     /** Page-data key this component's value is bound to, for live data streams. */
     val dataKey: String? = null,
+    val label: String? = null,
     /** Event-stream path this page listens to for live updates. */
     val live: String? = null,
 )

@@ -8,6 +8,18 @@ data class CStyle(
     var color: Long? = null,
     var width: Int? = null,
     var height: Int? = null,
+    /** Text size in sp (TEXT components). */
+    var fontSize: Int? = null,
+    /** Bold text (TEXT components). */
+    var bold: Boolean? = null,
+    /** Corner radius in dp for backgrounds/buttons/images. */
+    var corner: Int? = null,
+    /** Gap in dp between children (layout components). */
+    var spacing: Int? = null,
+    /** Share of the remaining space along the parent layout's main axis (ROW/COLUMN children). */
+    var weight: Float? = null,
+    /** Center children inside a BOX (icon tiles, avatars). */
+    var center: Boolean? = null,
 ) {
     fun padding(all: Int) {
         padding = List(4) { all }

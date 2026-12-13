@@ -2,6 +2,7 @@ package sdui_frontend
 
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -43,7 +44,8 @@ class PickingAndVersioningE2ETest {
                 setBody("""{"warehouse":"WH-1","create":"1"}""")
             }.bodyAsText(),
         )
-        val orderId = created.texts().first { it.startsWith("A-") && it.contains("OPEN") }.substringBefore(":")
+        val orderId = created.texts().first { it.startsWith("A-") }.substringBefore(":")
+        assertTrue(created.texts().contains("Waiting to be picked up"))
 
         val claimed = Json.decodeFromString<AppComponent>(
             client.get("/content/warehouse") {
@@ -51,7 +53,8 @@ class PickingAndVersioningE2ETest {
                 setBody("""{"warehouse":"WH-1","claim":"$orderId"}""")
             }.bodyAsText(),
         )
-        assertTrue(claimed.texts().any { it.contains(orderId) && it.contains("CLAIMED") })
+        assertTrue(claimed.texts().any { it.startsWith(orderId) })
+        assertTrue(claimed.texts().any { it.contains("Picked up") })
 
         val sku = claimed.texts().first { it.startsWith(orderId) }.substringAfter(": ").substringBefore(" x")
 
@@ -81,6 +84,19 @@ class PickingAndVersioningE2ETest {
         )
 
         assertTrue(page.texts().any { it.contains("does not match") })
+    }
+
+    @Test
+    fun `content pages also answer POST because browsers reject GET bodies`() = testApplication {
+        application { module(deps) }
+
+        val page = Json.decodeFromString<AppComponent>(
+            client.post("/content/warehouse") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"warehouse":"WH-1","create":"1"}""")
+            }.bodyAsText(),
+        )
+        assertTrue(page.texts().any { it.startsWith("A-") })
     }
 
     @Test

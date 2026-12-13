@@ -22,6 +22,8 @@ class AppComponent(
     var data: JsonElement? = null,
     /** Page-data key the client binds this component's value to. */
     var dataKey: String? = null,
+    /** Optional label for EDIT_TEXT components (falls back to the component id). */
+    var label: String? = null,
     /** Event-stream path this page listens to for live updates. */
     var live: String? = null,
     val children: MutableList<@Contextual AppComponent>? = mutableListOf(),

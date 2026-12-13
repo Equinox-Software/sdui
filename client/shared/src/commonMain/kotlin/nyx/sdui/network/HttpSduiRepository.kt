@@ -69,7 +69,7 @@ class HttpSduiRepository(
     }
 
     override suspend fun getContent(route: String, data: Map<String, Any>): Component =
-        client.get("$baseUrl/content/$route") {
+        client.post("$baseUrl/content/$route") {
             applySduiHeaders()
             setBody(data.toJsonBody())
         }.also { it.ensureOk() }.body()

@@ -27,7 +27,9 @@ import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
+import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
@@ -80,6 +82,22 @@ import sdui_frontend.ui.dsl.Text
 import sdui_frontend.util.WRONG_MAIL
 import sdui_frontend.util.WRONG_PASSWORD
 
+
+/**
+ * Content pages run on every client: native clients may send GET (with a body),
+ * but browsers forbid bodies on GET, so the web client must POST instead.
+ * Register both so page loads (which carry action data like "add"/"claim") work everywhere.
+ */
+private fun Route.getOrPost(path: String, handler: suspend RoutingContext.() -> Unit) {
+    get(path, handler)
+    post(path, handler)
+}
+
+private fun Route.getOrPost(handler: suspend RoutingContext.() -> Unit) {
+    get(handler)
+    post(handler)
+}
+
 fun Application.configureRouting(
     backendClient: HttpClient,
     backendHost: String?,
@@ -117,7 +135,7 @@ fun Application.configureRouting(
 
         authenticate(AUTH_JWT, optional = true) {
         route("content") {
-            get("index") {
+            getOrPost("index") {
                 val roles = call.roles()
                 call.respond(
                     indexPage(
@@ -128,13 +146,13 @@ fun Application.configureRouting(
                     ),
                 )
             }
-            get("a") { call.respondCached(pageA) }
-            get("b") { call.respondCached(pageB) }
-            get("c") { call.respondCached(pageC) }
-            get("d") { call.respondCached(pageD) }
-            get("images") { call.respondCached(pageImages.forLanguage(call.language())) }
-            get("capabilities") { call.respondCached(pageCapabilities.forLanguage(call.language())) }
-            get("contract") { call.respondCached(pageContract.forLanguage(call.language())) }
+            getOrPost("a") { call.respondCached(pageA) }
+            getOrPost("b") { call.respondCached(pageB) }
+            getOrPost("c") { call.respondCached(pageC) }
+            getOrPost("d") { call.respondCached(pageD) }
+            getOrPost("images") { call.respondCached(pageImages.forLanguage(call.language())) }
+            getOrPost("capabilities") { call.respondCached(pageCapabilities.forLanguage(call.language())) }
+            getOrPost("contract") { call.respondCached(pageContract.forLanguage(call.language())) }
 
             post("contract/pdf") {
                 val data = call.pageData()
@@ -151,15 +169,15 @@ fun Application.configureRouting(
                 call.respondBytes(pdf, ContentType.Application.Pdf)
             }
 
-            get("e") {
+            getOrPost("e") {
                 val data = call.pageData()
                 call.respond(Text(data["abTpuT"]?.jsonPrimitive?.content.orEmpty()))
             }
 
             route("pos") {
-                get { call.respond(posPage(call.messages(), backendApi)) }
+                getOrPost { call.respond(posPage(call.messages(), backendApi)) }
 
-                get("cart") {
+                getOrPost("cart") {
                     val data = call.pageData()
                     call.respond(
                         cartPage(
@@ -171,30 +189,30 @@ fun Application.configureRouting(
                     )
                 }
 
-                get("checkout") { call.respond(checkoutPage(call.messages(), backendApi)) }
+                getOrPost("checkout") { call.respond(checkoutPage(call.messages(), backendApi)) }
 
-                get("order") {
+                getOrPost("order") {
                     val payment = call.pageData()["payment"]?.jsonPrimitive?.content ?: "on-delivery"
                     call.respond(orderPage(call.messages(), backendApi, payment))
                 }
             }
 
             route("delivery") {
-                get {
+                getOrPost {
                     call.pageData()["advance"]?.jsonPrimitive?.content?.let { backendApi.advanceDelivery(it) }
                     call.respond(deliveryPage(call.messages(), backendApi))
                 }
             }
 
             route("inhouse") {
-                get {
+                getOrPost {
                     call.pageData()["done"]?.jsonPrimitive?.content?.let { backendApi.completeTask(it) }
                     call.respond(inhousePage(call.messages(), backendApi))
                 }
             }
 
             route("warehouse") {
-                get {
+                getOrPost {
                     val data = call.pageData()
                     val warehouse = data["warehouse"]?.jsonPrimitive?.content
                         ?: backendApi.warehouseNames().first()
@@ -208,9 +226,9 @@ fun Application.configureRouting(
                     call.respond(warehousePage(call.messages(), backendApi, warehouse, username, notice))
                 }
 
-                get("receive") { call.respond(receivePage(call.messages())) }
+                getOrPost("receive") { call.respond(receivePage(call.messages())) }
 
-                get("pallet") {
+                getOrPost("pallet") {
                     val data = call.pageData()
                     call.respond(
                         palletPage(
@@ -222,7 +240,7 @@ fun Application.configureRouting(
                     )
                 }
 
-                get("storage") {
+                getOrPost("storage") {
                     val data = call.pageData()
                     call.respond(
                         storagePage(

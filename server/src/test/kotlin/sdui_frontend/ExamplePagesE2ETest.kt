@@ -30,7 +30,7 @@ class ExamplePagesE2ETest {
         application { module(deps) }
         val page = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(client.get("/content/index").bodyAsText())
 
-        assertEquals(ComponentType.VERTICAL, page.type)
+        assertEquals(ComponentType.SCROLL_VERTICAL, page.type)
         assertTrue(page.children.orEmpty().size >= 5)
     }
 
