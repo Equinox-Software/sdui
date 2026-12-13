@@ -15,7 +15,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -37,6 +43,7 @@ import nyx.sdui.components.base.CAction
 import nyx.sdui.components.base.CStyle
 import nyx.sdui.components.base.Component
 import nyx.sdui.components.base.ComponentType
+import nyx.sdui.components.base.errorFor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,7 +62,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import nyx.sdui.network.sduiJson
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.remember
 import nyx.sdui.components.base.SignatureData
@@ -77,6 +86,7 @@ fun ComponentRenderer(
     actions: ComponentActions,
     modifier: Modifier = Modifier,
 ) {
+    if (!component.isVisible(actions)) return
     val style = component.style
     when (component.type) {
         ComponentType.BOX -> Box(
@@ -167,6 +177,58 @@ fun ComponentRenderer(
         ComponentType.SIGNATURE -> SignaturePad(component, actions, modifier)
 
         ComponentType.DIVIDER -> HorizontalDivider(modifier.applyStyle(style, useBackground = false))
+
+        ComponentType.CHECKBOX -> ToggleComponent(component, actions, modifier, switch = false)
+
+        ComponentType.SWITCH -> ToggleComponent(component, actions, modifier, switch = true)
+
+        ComponentType.SLIDER -> SliderComponent(component, actions, modifier)
+
+        ComponentType.DROPDOWN -> DropdownComponent(component, actions, modifier)
+
+        ComponentType.DATE -> DateComponent(component, actions, modifier)
+
+        ComponentType.PROGRESS -> {
+            val raw = component.stringData().toFloatOrNull() ?: 0f
+            val fraction = (if (raw > 1f) raw / 100f else raw).coerceIn(0f, 1f)
+            LinearProgressIndicator(
+                progress = { fraction },
+                modifier = modifier.applyStyle(style, useBackground = false).fillMaxWidth(),
+            )
+        }
+
+        ComponentType.BADGE -> BadgeComponent(component, modifier)
+
+        ComponentType.CHART -> BarChartComponent(component, modifier)
+
+        ComponentType.QR_CODE -> QrCodeComponent(component, modifier)
+
+        ComponentType.MAP_TRAIL -> MapTrailComponent(component, modifier)
+
+        ComponentType.IMAGE_CAPTURE -> ImageCaptureComponent(component, actions, modifier)
+
+        ComponentType.SPACER -> Box(
+            modifier
+                .applyStyle(style, useBackground = false)
+                .height((style?.height?.takeIf { it > 0 } ?: 16).dp)
+                .fillMaxWidth(),
+        )
+
+        // Server-only types without a dedicated widget render as their children.
+        ComponentType.SELECTABLE_LIST, ComponentType.SELECTABLE_ROW -> Box(
+            modifier.applyStyle(style).clickableAction(component, actions),
+        ) { component.renderChildren(actions) }
+    }
+}
+
+/** Client-side conditional: hidden until the bound page-data value matches. */
+private fun Component.isVisible(actions: ComponentActions): Boolean {
+    val key = visibleWhen ?: return true
+    val value = actions.pageValue(key)
+    return if (visibleEquals != null) {
+        value == visibleEquals
+    } else {
+        !value.isNullOrEmpty() && value != "false"
     }
 }
 
@@ -185,16 +247,353 @@ private fun Component.renderChildren(actions: ComponentActions) {
 private fun EditTextComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
     val defaultValue = component.data?.let { Json.decodeFromJsonElement<String>(it) }.orEmpty()
     var text by rememberSaveable(component.id) { mutableStateOf(defaultValue) }
+    var touched by rememberSaveable(component.id) { mutableStateOf(false) }
+    val error = if (touched) component.validation?.errorFor(text) else null
+    val errorText = error
 
     TextField(
         value = text,
         onValueChange = {
             text = it
+            touched = true
             actions.onPageDataChanged(component.id, it)
         },
         modifier = modifier.applyStyle(component.style),
         label = { Text(component.label ?: component.id.replaceFirstChar { it.uppercase() }) },
+        isError = error != null,
+        supportingText = errorText?.let { { Text(errorText, color = androidx.compose.material3.MaterialTheme.colorScheme.error) } },
+        singleLine = true,
     )
+}
+
+@Composable
+private fun ToggleComponent(component: Component, actions: ComponentActions, modifier: Modifier, switch: Boolean) {
+    val bound = component.dataKey ?: component.id
+    val initial = actions.pageValue(bound)?.toBooleanStrictOrNull()
+        ?: component.stringData().toBooleanStrictOrNull()
+        ?: false
+    var checked by rememberSaveable(component.id) { mutableStateOf(initial) }
+    val label = component.label.orEmpty().ifBlank { component.stringData().takeIf { it != "true" && it != "false" }.orEmpty() }
+
+    Row(
+        modifier.applyStyle(component.style, useBackground = false),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (switch) {
+            Switch(
+                checked = checked,
+                onCheckedChange = {
+                    checked = it
+                    actions.onPageDataChanged(bound, it.toString())
+                },
+            )
+        } else {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = {
+                    checked = it
+                    actions.onPageDataChanged(bound, it.toString())
+                },
+            )
+        }
+        if (label.isNotEmpty()) {
+            Text(label, Modifier.clickable {
+                checked = !checked
+                actions.onPageDataChanged(bound, checked.toString())
+            })
+        }
+    }
+}
+
+@Composable
+private fun SliderComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val bound = component.dataKey ?: component.id
+    val parts = component.stringData().split(":").map { it.toFloatOrNull() }
+    val min = parts.getOrNull(0) ?: 0f
+    val max = parts.getOrNull(1) ?: 100f
+    val initial = actions.pageValue(bound)?.toFloatOrNull()
+        ?: parts.getOrNull(2)
+        ?: min
+    var value by rememberSaveable(component.id) { mutableStateOf(initial.coerceIn(min, max)) }
+
+    Column(modifier.applyStyle(component.style, useBackground = false)) {
+        val label = component.label.orEmpty()
+        if (label.isNotEmpty() || value % 1f != 0f) {
+            Text(if (label.isNotEmpty()) "$label: ${formatNumber(value)}" else formatNumber(value))
+        }
+        Slider(
+            value = value,
+            onValueChange = { newValue ->
+                value = newValue
+                actions.onPageDataChanged(bound, formatNumber(newValue))
+            },
+            valueRange = min..max,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+private fun formatNumber(value: Float): String =
+    if (value % 1f == 0f) value.toInt().toString() else value.toString()
+
+@Composable
+private fun DropdownComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val bound = component.dataKey ?: component.id
+    val options = component.options.orEmpty()
+    var selected by rememberSaveable(component.id) {
+        mutableStateOf(actions.pageValue(bound) ?: component.stringData())
+    }
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier.applyStyle(component.style, useBackground = false)) {
+        TextButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                when {
+                    component.label != null && selected.isEmpty() -> "${component.label} ▾"
+                    selected.isNotEmpty() -> "$selected ▾"
+                    else -> "Select ▾"
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option) },
+                    onClick = {
+                        selected = option
+                        expanded = false
+                        actions.onPageDataChanged(bound, option)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun DateComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val bound = component.dataKey ?: component.id
+    var value by rememberSaveable(component.id) {
+        mutableStateOf(actions.pageValue(bound) ?: component.stringData())
+    }
+    var showPicker by remember { mutableStateOf(false) }
+
+    Column(modifier.applyStyle(component.style, useBackground = false)) {
+        TextButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                (component.label?.let { "$it: " }.orEmpty()) +
+                    value.ifEmpty { "Pick a date" } + " 📅",
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+    if (showPicker) {
+        val pickerState = androidx.compose.material3.rememberDatePickerState(
+            initialSelectedDateMillis = isoDateToMillis(value),
+        )
+        androidx.compose.material3.DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { millis ->
+                        value = millisToIsoDate(millis)
+                        actions.onPageDataChanged(bound, value)
+                    }
+                    showPicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }) { Text("Cancel") }
+            },
+        ) {
+            androidx.compose.material3.DatePicker(state = pickerState)
+        }
+    }
+}
+
+/** Days from 1970-01-01 to y-m-d (Howard Hinnant's algorithm, pure Kotlin). */
+private fun daysFromCivil(yIn: Int, month: Int, d: Int): Long {
+    val y = if (month <= 2) yIn - 1 else yIn
+    val era = if (y >= 0) y / 400 else (y - 399) / 400
+    val yoe = y - era * 400
+    val mp = (month + 9) % 12
+    val doy = (153 * mp + 2) / 5 + d - 1
+    val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    return era * 146097L + doe - 719468L
+}
+
+private fun isoDateToMillis(iso: String): Long? {
+    val parts = iso.split("-").map { it.toIntOrNull() }
+    if (parts.size != 3 || parts.any { it == null }) return null
+    val days = daysFromCivil(parts[0]!!, parts[1]!!, parts[2]!!)
+    return days * 86_400_000L
+}
+
+private fun millisToIsoDate(millis: Long): String {
+    var z = millis / 86_400_000L + 719468L
+    val era = if (z >= 0) z / 146097L else (z - 146096L) / 146097L
+    val doe = (z - era * 146097L).toInt()
+    val yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    var y = yoe + (era * 400).toInt()
+    val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    val mp = (5 * doy + 2) / 153
+    val d = doy - (153 * mp + 2) / 5 + 1
+    val m = if (mp < 10) mp + 3 else mp - 9
+    if (m <= 2) y++
+    fun pad(value: Int, width: Int) = value.toString().padStart(width, '0')
+    return "${pad(y, 4)}-${pad(m, 2)}-${pad(d, 2)}"
+}
+
+@Composable
+private fun BadgeComponent(component: Component, modifier: Modifier) {
+    Box(
+        modifier
+            .applyStyle(component.style, useBackground = false)
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    ) {
+        Text(
+            component.stringData(),
+            color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+@Composable
+private fun BarChartComponent(component: Component, modifier: Modifier) {
+    val bars = component.stringData().split(";").mapNotNull { entry ->
+        val parts = entry.split("=", limit = 2)
+        val value = parts.getOrNull(1)?.toFloatOrNull() ?: return@mapNotNull null
+        parts[0] to value
+    }
+    val maxValue = bars.maxOfOrNull { it.second }?.takeIf { it > 0f } ?: 1f
+    val primary = androidx.compose.material3.MaterialTheme.colorScheme.primary
+
+    Row(
+        modifier.applyStyle(component.style, useBackground = false).fillMaxWidth().height(170.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        bars.forEach { (label, value) ->
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Bottom,
+            ) {
+                Box(
+                    Modifier
+                        .width(36.dp)
+                        .height((120f * value / maxValue).coerceAtLeast(2f).dp)
+                        .background(primary, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
+                )
+                Text(label, fontSize = 11.sp, maxLines = 1)
+                Text(formatNumber(value), fontSize = 11.sp, color = Color.Gray)
+            }
+        }
+    }
+}
+
+@Composable
+private fun QrCodeComponent(component: Component, modifier: Modifier) {
+    val rows = component.stringData().split("/")
+    val columns = rows.maxOfOrNull { it.length } ?: 0
+    if (rows.isEmpty() || columns == 0) return
+    val size = component.style?.width?.takeIf { it > 0 } ?: 200
+
+    // White quiet zone + black modules, drawn by the server-generated matrix.
+    Canvas(
+        modifier
+            .applyStyle(component.style, useBackground = false)
+            .padding(12.dp)
+            .background(Color.White)
+            .width(size.dp)
+            .height(size.dp),
+    ) {
+        val cellW = this.size.width / columns
+        val cellH = this.size.height / rows.size
+        rows.forEachIndexed { y, row ->
+            row.forEachIndexed { x, cell ->
+                if (cell == '1') {
+                    drawRect(
+                        color = Color.Black,
+                        topLeft = Offset(x * cellW, y * cellH),
+                        size = androidx.compose.ui.geometry.Size(cellW, cellH),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapTrailComponent(component: Component, modifier: Modifier) {
+    val points = component.stringData().split(";").mapNotNull { entry ->
+        val parts = entry.split(",")
+        val lat = parts.getOrNull(0)?.toDoubleOrNull() ?: return@mapNotNull null
+        val lng = parts.getOrNull(1)?.toDoubleOrNull() ?: return@mapNotNull null
+        lat to lng
+    }
+    if (points.isEmpty()) return
+    val minLat = points.minOf { it.first }
+    val maxLat = points.maxOf { it.first }
+    val minLng = points.minOf { it.second }
+    val maxLng = points.maxOf { it.second }
+    val primary = androidx.compose.material3.MaterialTheme.colorScheme.primary
+
+    Canvas(
+        modifier
+            .applyStyle(component.style, useBackground = false)
+            .fillMaxWidth()
+            .height(180.dp)
+            .background(Color(0xFFE9EEF2), RoundedCornerShape(16.dp)),
+    ) {
+        val canvasWidth = size.width
+        val canvasHeight = size.height
+        fun offsetFor(lat: Double, lng: Double): Offset {
+            val spanLat = (maxLat - minLat).takeIf { it > 0.0 } ?: 1.0
+            val spanLng = (maxLng - minLng).takeIf { it > 0.0 } ?: 1.0
+            val padX = canvasWidth * 0.08f
+            val padY = canvasHeight * 0.08f
+            val x = padX + ((lng - minLng) / spanLng).toFloat() * (canvasWidth - 2 * padX)
+            val y = padY + ((maxLat - lat) / spanLat).toFloat() * (canvasHeight - 2 * padY)
+            return Offset(x, y)
+        }
+        val offsets = points.map { (lat, lng) -> offsetFor(lat, lng) }
+        for (index in 1 until offsets.size) {
+            drawLine(primary, offsets[index - 1], offsets[index], strokeWidth = 5f)
+        }
+        offsets.forEachIndexed { index, offset ->
+            val color = when (index) {
+                0 -> Color(0xFF2E7D32)
+                offsets.lastIndex -> Color(0xFFB3261E)
+                else -> primary
+            }
+            drawCircle(color, radius = 9f, center = offset)
+            drawCircle(Color.White, radius = 4f, center = offset)
+        }
+    }
+}
+
+@Composable
+private fun ImageCaptureComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val bound = component.dataKey ?: component.id
+    val captured = actions.pageValue(bound)
+    Column(
+        modifier.applyStyle(component.style, useBackground = false),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Button(onClick = { actions.onAction(component.action ?: CAction()) }) {
+            Text("📷 " + component.stringData().ifEmpty { "Take photo" })
+        }
+        if (!captured.isNullOrEmpty()) {
+            Text("✓ Photo captured")
+        }
+    }
 }
 
 @Composable

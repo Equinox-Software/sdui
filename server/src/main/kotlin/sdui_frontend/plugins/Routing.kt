@@ -58,6 +58,7 @@ import sdui_frontend.pages.pageB
 import sdui_frontend.pages.pageC
 import sdui_frontend.pages.pageCapabilities
 import sdui_frontend.pages.pageContract
+import sdui_frontend.pages.pageGallery
 import sdui_frontend.pages.pageClick112
 import sdui_frontend.pages.pageClick122
 import sdui_frontend.pages.pageD
@@ -153,6 +154,7 @@ fun Application.configureRouting(
             getOrPost("images") { call.respondCached(pageImages.forLanguage(call.language())) }
             getOrPost("capabilities") { call.respondCached(pageCapabilities.forLanguage(call.language())) }
             getOrPost("contract") { call.respondCached(pageContract.forLanguage(call.language())) }
+            getOrPost("gallery") { call.respondCached(pageGallery.forLanguage(call.language())) }
 
             post("contract/pdf") {
                 val data = call.pageData()

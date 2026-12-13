@@ -44,6 +44,46 @@ fun CAction.download(route: String) {
     download = route
 }
 
+/** Show a short toast/snackbar when this action runs. */
+fun CAction.toast(message: String) {
+    toast = message
+}
+
+/**
+ * Ask for confirmation first. [onConfirm] describes what runs after the user
+ * taps confirm - usually the navigation/download of the same action chain.
+ */
+fun CAction.dialog(
+    title: String,
+    message: String? = null,
+    confirmText: String = "OK",
+    cancelText: String = "Cancel",
+    onConfirm: CAction.() -> Unit = {},
+) {
+    dialog = sdui_frontend.ui.action.DialogSpec(
+        title = title,
+        message = message,
+        confirmText = confirmText,
+        cancelText = cancelText,
+        confirm = CAction().apply(onConfirm),
+    )
+}
+
+/** Slide up a bottom sheet with optional text and a primary action. */
+fun CAction.bottomSheet(
+    title: String? = null,
+    message: String? = null,
+    confirmText: String? = null,
+    onConfirm: CAction.() -> Unit = {},
+) {
+    bottomSheet = sdui_frontend.ui.action.BottomSheetSpec(
+        title = title,
+        message = message,
+        confirmText = confirmText,
+        confirm = CAction().apply(onConfirm),
+    )
+}
+
 /** Behavior: ask the client to run a hardware capability. */
 fun CAction.requestCapability(
     capability: Capability,

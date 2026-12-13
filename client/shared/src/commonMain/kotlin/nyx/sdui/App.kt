@@ -1,7 +1,9 @@
 package nyx.sdui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,7 +45,7 @@ import kotlinx.coroutines.launch
  * The whole app UI, shared by every platform. Platform entry points supply the
  * [MainViewModel] and a [notify] callback for short feedback messages.
  */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SduiApp(
     viewModel: MainViewModel,
@@ -122,6 +124,21 @@ fun SduiApp(
             BackHandler(enabled = current.backStack.isNotEmpty() || showSettings) {
                 if (showSettings) showSettings = false else viewModel.navigateBack()
             }
+            var pendingDialogAction by remember { mutableStateOf<CAction?>(null) }
+            var pendingSheetAction by remember { mutableStateOf<CAction?>(null) }
+
+            fun runAction(action: CAction) {
+                action.toast?.let(notify)
+                action.request?.let(viewModel::executeCapability)
+                action.click?.let { message -> notify(message) }
+                action.navigate?.let { route ->
+                    viewModel.navigate(route, action.keys, action.payload)
+                }
+                action.download?.let { route ->
+                    viewModel.download(route, action.keys)
+                }
+            }
+
             val actions = remember(viewModel, notify) {
                 object : ComponentActions {
                     override fun onPageDataChanged(id: String, value: String) =
@@ -131,13 +148,12 @@ fun SduiApp(
                         viewModel.pageData[key]?.toString()
 
                     override fun onAction(action: CAction) {
-                        action.request?.let(viewModel::executeCapability)
-                        action.click?.let { message -> notify(message) }
-                        action.navigate?.let { route ->
-                            viewModel.navigate(route, action.keys, action.payload)
-                        }
-                        action.download?.let { route ->
-                            viewModel.download(route, action.keys)
+                        if (action.dialog != null) {
+                            pendingDialogAction = action
+                        } else if (action.bottomSheet != null) {
+                            pendingSheetAction = action
+                        } else {
+                            runAction(action)
                         }
                     }
                 }
@@ -153,15 +169,86 @@ fun SduiApp(
                         requestId = current.errorRequestId,
                     )
 
-                    current.page != null -> ComponentRenderer(
-                        component = current.page,
-                        actions = actions,
-                    )
+                    current.page != null -> Column(Modifier.fillMaxSize()) {
+                        current.page.title?.let { title ->
+                            Text(
+                                title,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant)
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                        if (current.offlineShowingCache) {
+                            Text(
+                                "Showing a saved copy - you're offline. We'll refresh as soon as the server is reachable again.",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(androidx.compose.material3.MaterialTheme.colorScheme.errorContainer)
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        ComponentRenderer(
+                            component = current.page,
+                            actions = actions,
+                        )
+                    }
 
                     current.loadingSlow -> BigLoadingScreen()
 
                     else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         SmallLoadingIndicator(message = "Waiting for the backend\u2026")
+                    }
+                }
+
+                pendingDialogAction?.let { action ->
+                    val dialog = action.dialog ?: return@let
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { pendingDialogAction = null },
+                        title = { Text(dialog.title) },
+                        text = dialog.message?.let { { Text(it) } },
+                        confirmButton = {
+                            TextButtonCompat(dialog.confirmText) {
+                                pendingDialogAction = null
+                                // The confirm action wins; without one, the rest of this action runs.
+                                (dialog.confirm ?: action.copy(dialog = null, toast = null)).let(::runAction)
+                            }
+                        },
+                        dismissButton = {
+                            TextButtonCompat(dialog.cancelText) { pendingDialogAction = null }
+                        },
+                    )
+                }
+
+                pendingSheetAction?.let { action ->
+                    val sheet = action.bottomSheet ?: return@let
+                    androidx.compose.material3.ModalBottomSheet(
+                        onDismissRequest = { pendingSheetAction = null },
+                    ) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp, vertical = 8.dp),
+                        ) {
+                            sheet.title?.let {
+                                Text(it, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+                            }
+                            sheet.message?.let {
+                                Text(it, modifier = Modifier.padding(top = 8.dp))
+                            }
+                            sheet.confirmText?.let { confirmText ->
+                                TextButtonCompat(confirmText, Modifier.padding(top = 16.dp)) {
+                                    pendingSheetAction = null
+                                    val confirm = sheet.confirm ?: action.copy(bottomSheet = null, toast = null)
+                                    runAction(confirm)
+                                }
+                            }
+                            TextButtonCompat("Close", Modifier.padding(bottom = 24.dp)) {
+                                pendingSheetAction = null
+                            }
+                        }
                     }
                 }
 
@@ -208,5 +295,16 @@ fun SduiApp(
             requestId = current.requestId,
         )
     }
+    }
+}
+
+@Composable
+private fun TextButtonCompat(
+    text: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    androidx.compose.material3.TextButton(onClick = onClick, modifier = modifier) {
+        Text(text)
     }
 }

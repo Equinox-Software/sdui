@@ -14,6 +14,12 @@ data class CAction(
     var request: CapabilityRequest? = null,
     /** Route the client should fetch and save as a file. */
     var download: String? = null,
+    /** Show this confirmation dialog first; the other fields run on confirm. */
+    var dialog: DialogSpec? = null,
+    /** Show a short toast/snackbar with this text. */
+    var toast: String? = null,
+    /** Show a bottom sheet with this content. */
+    var bottomSheet: BottomSheetSpec? = null,
 ) {
     fun click(destination: String) {
         click = destination

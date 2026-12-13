@@ -77,6 +77,10 @@ class MainViewModel(
     private var slowJob: Job? = null
     private var themeJob: Job? = null
     private var liveJob: Job? = null
+    private var refreshJob: Job? = null
+
+    /** Last successfully loaded page per route, for the offline cache (see cacheSeconds). */
+    private val pageCache = mutableMapOf<String, Pair<nyx.sdui.components.base.Component, Long>>()
 
     init {
         val settings = serverSettings.current
@@ -152,6 +156,8 @@ class MainViewModel(
 
     fun logout() {
         repository.logout()
+        pageCache.clear()
+        refreshJob?.cancel()
         _uiState.value = UiState.SignIn()
     }
 
@@ -297,6 +303,7 @@ class MainViewModel(
     ) {
         contentJob?.cancel()
         slowJob?.cancel()
+        refreshJob?.cancel()
         if (!silent) {
             _uiState.update { current ->
                 (current as? UiState.Content)?.copy(
@@ -322,24 +329,60 @@ class MainViewModel(
             runCatching { repository.getContent(route, selectedPageData() + payload) }
                 .onSuccess { page ->
                     slowJob?.cancel()
+                    pageCache[route] = page to nowMillis()
                     _uiState.update { current ->
                         (current as? UiState.Content)?.takeIf { it.currentRoute == route }
-                            ?.copy(page = page, loading = false, loadingSlow = false) ?: current
+                            ?.copy(
+                                page = page,
+                                loading = false,
+                                loadingSlow = false,
+                                offlineShowingCache = false,
+                            ) ?: current
                     }
+                    scheduleRefresh(route, page)
                 }
                 .onFailure { error ->
                     slowJob?.cancel()
                     AppLog.log("Loading $route failed: ${error.message}")
+                    val cached = pageCache[route]
+                    val cacheAllowed = cached != null &&
+                        cached.first.cacheSeconds?.let { allowed ->
+                            allowed > 0 && nowMillis() - cached.second <= allowed * 1000L
+                        } == true
                     _uiState.update { current ->
-                        (current as? UiState.Content)?.takeIf { it.currentRoute == route }
-                            ?.copy(
+                        val content = (current as? UiState.Content)?.takeIf { it.currentRoute == route }
+                            ?: return@update current
+                        if (cacheAllowed) {
+                            content.copy(
+                                page = cached.first,
+                                loading = false,
+                                loadingSlow = false,
+                                error = null,
+                                errorRequestId = null,
+                                offlineShowingCache = true,
+                            )
+                        } else {
+                            content.copy(
                                 loading = false,
                                 loadingSlow = false,
                                 error = error.toFriendlyMessage(),
                                 errorRequestId = error.requestIdOrNull(),
-                            ) ?: current
+                                offlineShowingCache = false,
+                            )
+                        }
                     }
                 }
+        }
+    }
+
+    /** Auto-reload loop for pages that declare [nyx.sdui.components.base.Component.refreshSeconds]. */
+    private fun scheduleRefresh(route: String, page: nyx.sdui.components.base.Component) {
+        val seconds = page.refreshSeconds?.takeIf { it > 0 } ?: return
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            delay(seconds * 1000L)
+            val content = _uiState.value as? UiState.Content ?: return@launch
+            if (content.currentRoute == route) loadRoute(route, silent = true)
         }
     }
 
@@ -405,6 +448,9 @@ private fun Throwable.toFriendlyMessage(): String = when (this) {
     else -> "We couldn't reach the server. Please check your internet connection " +
         "and the server address, then try again."
 }
+
+@OptIn(kotlin.time.ExperimentalTime::class)
+private fun nowMillis(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
 
 /** The server request id carried by [SduiRequestException] / version errors, if any. */
 private fun Throwable.requestIdOrNull(): String? = when (this) {

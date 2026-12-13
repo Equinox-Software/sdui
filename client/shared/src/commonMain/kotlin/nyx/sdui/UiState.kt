@@ -36,6 +36,8 @@ sealed interface UiState {
         val error: String? = null,
         /** Server request id of the failed load, shown so support can find the log line. */
         val errorRequestId: String? = null,
+        /** True when [page] is a cached copy shown because the server is unreachable. */
+        val offlineShowingCache: Boolean = false,
     ) : UiState
 
     data class Error(

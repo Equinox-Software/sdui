@@ -17,4 +17,17 @@ data class Component(
     val label: String? = null,
     /** Event-stream path this page listens to for live updates. */
     val live: String? = null,
+    /** Client-side validation rules for input components. */
+    val validation: Validation? = null,
+    /** Show only when this page-data key is set (and, with [visibleEquals], equals it). */
+    val visibleWhen: String? = null,
+    val visibleEquals: String? = null,
+    /** Choices for DROPDOWN components. */
+    val options: List<String>? = null,
+    // --- page metadata (meaningful on the root component) ---
+    val title: String? = null,
+    /** Auto-reload the page every N seconds; null/0 = off. */
+    val refreshSeconds: Int? = null,
+    /** Seconds a cached copy may be shown when the server is unreachable; null = no caching. */
+    val cacheSeconds: Int? = null,
 )

@@ -26,5 +26,18 @@ class AppComponent(
     var label: String? = null,
     /** Event-stream path this page listens to for live updates. */
     var live: String? = null,
+    /** Client-side validation rules for input components. */
+    var validation: Validation? = null,
+    /** Show only when this page-data key is set (and, with [visibleEquals], equals it). */
+    var visibleWhen: String? = null,
+    var visibleEquals: String? = null,
+    /** Choices for DROPDOWN components. */
+    var options: List<String>? = null,
+    // --- page metadata (meaningful on the root component) ---
+    var title: String? = null,
+    /** Auto-reload the page every N seconds; null/0 = off. */
+    var refreshSeconds: Int? = null,
+    /** Seconds a cached copy may be shown when the server is unreachable; null = no caching. */
+    var cacheSeconds: Int? = null,
     val children: MutableList<@Contextual AppComponent>? = mutableListOf(),
 )

@@ -17,11 +17,16 @@ import sdui_frontend.ui.dsl.Modifier
 import sdui_frontend.ui.dsl.Row
 import sdui_frontend.ui.dsl.Text
 import sdui_frontend.ui.dsl.UiScope
+import sdui_frontend.ui.component.Validation
+import sdui_frontend.ui.dsl.bottomSheet
 import sdui_frontend.ui.dsl.carry
+import sdui_frontend.ui.dsl.dialog
 import sdui_frontend.ui.dsl.download
 import sdui_frontend.ui.dsl.live
 import sdui_frontend.ui.dsl.navigate
+import sdui_frontend.ui.dsl.pageMeta
 import sdui_frontend.ui.dsl.requestCapability
+import sdui_frontend.ui.dsl.toast
 
 // --- design tokens (mirrors of the theme.json palette, so pages look branded
 //     even before the client has fetched /theme) ---
@@ -55,6 +60,7 @@ private val appStyles = mapOf(
     "contract" to AppStyle("✍️", C_GREEN, "index.contract.desc"),
     "images" to AppStyle("🖼️", C_SLATE, "index.images.desc"),
     "capabilities" to AppStyle("📟", C_PRIMARY_DARK, "index.capabilities.desc"),
+    "gallery" to AppStyle("🎛️", C_TEAL, "index.gallery.desc"),
     "b" to AppStyle("🧩", C_BROWN, "index.basics.desc"),
 )
 
@@ -825,3 +831,89 @@ suspend fun storagePage(
         ghostButton(messages["common.back"]) { navigate("warehouse") }
     }
 }
+
+/** The component gallery: every widget the protocol offers, in one page. */
+fun galleryPage(messages: Messages) = LazyColumn(
+    Modifier.fillMaxWidth().padding(16).spacing(14),
+) {
+    hero(messages["gallery.title"], messages["gallery.subtitle"], color = C_TEAL)
+    Text(messages["gallery.refresh"], Modifier.color(C_MUTED).fontSize(13))
+
+    sectionTitle(messages["gallery.inputs"])
+    card {
+        TextField(
+            key = "gallery-name",
+            label = messages["gallery.name"],
+            validation = Validation(required = true, minLength = 2, message = messages["gallery.nameHint"]),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Badge("✨ SDUI", Modifier)
+    }
+
+    sectionTitle(messages["gallery.toggles"])
+    card {
+        Checkbox("gallery-agree", messages["gallery.agree"])
+        Switch("gallery-newsletter", messages["gallery.newsletter"], on = true)
+        Conditional(key = "gallery-agree", equals = "true") {
+            Text("✅ " + messages["gallery.conditional"], Modifier.color(C_SUCCESS).fontSize(14).bold())
+        }
+    }
+
+    sectionTitle(messages["gallery.choice"])
+    card {
+        Dropdown(
+            key = "gallery-city",
+            options = listOf("Berlin", "München", "Hamburg", "Köln"),
+            label = messages["gallery.city"],
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Slider(key = "gallery-quantity", min = 0f, max = 10f, value = 3f, label = messages["warehouse.quantity"])
+        DatePicker(key = "gallery-deadline", label = messages["gallery.deadline"], modifier = Modifier.fillMaxWidth())
+    }
+
+    sectionTitle(messages["gallery.data"])
+    card {
+        Progress(0.65f, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(12))
+        Text(messages["gallery.chart"], Modifier.color(C_INK).fontSize(15).bold())
+        BarChart(listOf("Mon" to 4f, "Tue" to 7f, "Wed" to 3f, "Thu" to 9f, "Fri" to 6f), Modifier.fillMaxWidth())
+    }
+    card {
+        Text(messages["gallery.qr"], Modifier.color(C_INK).fontSize(15).bold())
+        QrCode("https://sdui.example/gallery", Modifier.width(200).height(200))
+    }
+    card {
+        Text(messages["gallery.map"], Modifier.color(C_INK).fontSize(15).bold())
+        MapTrail(
+            listOf(52.5200 to 13.4050, 52.5100 to 13.4200, 52.4950 to 13.4300),
+            Modifier.fillMaxWidth(),
+        )
+    }
+
+    sectionTitle(messages["gallery.photo"])
+    card {
+        ImageCapture("gallery-photo", messages["gallery.photo"], Modifier.fillMaxWidth())
+    }
+
+    sectionTitle(messages["gallery.dialogs"])
+    card {
+        primaryButton(messages["gallery.showDialog"]) {
+            dialog(
+                title = messages["gallery.dialogTitle"],
+                message = messages["gallery.dialogText"],
+            ) { toast(messages["gallery.dialogText"]) }
+        }
+        ghostButton(messages["gallery.showToast"]) { toast(messages["gallery.sheetText"]) }
+        ghostButton(messages["gallery.showSheet"]) {
+            bottomSheet(
+                title = messages["gallery.sheetTitle"],
+                message = messages["gallery.sheetText"],
+                confirmText = "OK",
+            ) { toast(messages["gallery.sheetText"]) }
+        }
+    }
+}.pageMeta(
+    title = messages["gallery.title"],
+    refreshSeconds = 60,
+    cacheSeconds = 300,
+)

@@ -7,10 +7,24 @@ enum class ComponentType {
     BOX,
     VERTICAL,
 
+    SELECTABLE_LIST,
+    SELECTABLE_ROW,
     TEXT,
     BUTTON,
     IMAGE,
     EDIT_TEXT,
     SIGNATURE,
-    DIVIDER
+    DIVIDER,
+    CHECKBOX,
+    SWITCH,
+    SLIDER,
+    DROPDOWN,
+    DATE,
+    PROGRESS,
+    BADGE,
+    CHART,
+    QR_CODE,
+    MAP_TRAIL,
+    IMAGE_CAPTURE,
+    SPACER
 }
