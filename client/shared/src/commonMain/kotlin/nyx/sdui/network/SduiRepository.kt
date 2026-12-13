@@ -15,6 +15,15 @@ sealed interface AuthResult {
 interface SduiRepository {
     fun getUserLogin(): UserLogin?
     fun saveToken(token: String)
+
+    /** Persists the server-issued token expiry (epoch millis). */
+    fun saveTokenValidity(validUntil: Long) {}
+
+    /** Stored token expiry, or null when unknown (older sessions). */
+    fun tokenExpiry(): Long? = null
+
+    /** Drops token + expiry but keeps the saved credentials for sign-in. */
+    fun clearToken() {}
     suspend fun logIn(user: UserLogin): AuthResult
     suspend fun signUp(user: UserLogin): AuthResult
     suspend fun getContent(route: String, data: Map<String, Any>): Component

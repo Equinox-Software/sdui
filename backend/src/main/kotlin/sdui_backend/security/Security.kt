@@ -62,7 +62,7 @@ fun Application.configureSecurity(
             post("/auth/login") {
                 val user = call.receive<UserLogin>()
                 when (val result = authService.login(user.username, user.password)) {
-                    is LoginResult.Success -> call.respond(TokenResponse(result.token, result.roles.toList()))
+                    is LoginResult.Success -> call.respond(TokenResponse(result.token, result.roles.toList(), result.validUntil))
                     LoginResult.WrongPassword -> call.respond(
                         HttpStatusCode.Unauthorized,
                         BackendError(HttpStatusCode.Unauthorized, "Incorrect Password."),

@@ -23,6 +23,11 @@ data class ThemeConfig(
     val name: String = "SDUI",
     val light: ColorTheme,
     val dark: ColorTheme,
+    /**
+     * Accessibility: scales all text (1.0 = normal). Servers can ship e.g. 1.25
+     * for larger text; the client applies it through LocalDensity.
+     */
+    val fontScale: Float = 1f,
 )
 
 /**
@@ -55,6 +60,7 @@ object ThemeSource {
     }
 
     private fun ThemeConfig.validate() {
+        require(fontScale in 0.8f..2.0f) { "fontScale must be between 0.8 and 2.0 (was $fontScale)" }
         listOf(light to "light", dark to "dark").forEach { (colors, name) ->
             listOf(
                 colors.primary, colors.onPrimary, colors.secondary, colors.tertiary,

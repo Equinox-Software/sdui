@@ -61,6 +61,7 @@ private val appStyles = mapOf(
     "images" to AppStyle("🖼️", C_SLATE, "index.images.desc"),
     "capabilities" to AppStyle("📟", C_PRIMARY_DARK, "index.capabilities.desc"),
     "gallery" to AppStyle("🎛️", C_TEAL, "index.gallery.desc"),
+    "notifications" to AppStyle("🔔", C_ROSE, "index.notifications.desc"),
     "b" to AppStyle("🧩", C_BROWN, "index.basics.desc"),
 )
 
@@ -917,3 +918,31 @@ fun galleryPage(messages: Messages) = LazyColumn(
     refreshSeconds = 60,
     cacheSeconds = 300,
 )
+
+/** The notifications inbox: server events land here live (SSE) and stay until cleared. */
+fun notificationsPage(messages: Messages, notifications: List<sdui_frontend.domain.Notification>) = LazyColumn(
+    Modifier.fillMaxWidth().padding(16).spacing(12),
+) {
+    hero(messages["notifications.title"], messages["notifications.subtitle"], color = C_ROSE)
+    if (notifications.isEmpty()) {
+        card {
+            Text("🔔", Modifier.fontSize(28))
+            Text(messages["notifications.empty"], Modifier.color(C_INK).fontSize(15))
+        }
+    }
+    notifications.forEach { notification ->
+        card {
+            Row(Modifier.fillMaxWidth()) {
+                Text("🔔", Modifier.fontSize(18))
+                Column(Modifier.padding(start = 10).weight(1f).spacing(2)) {
+                    Text(notification.title, Modifier.color(C_INK).fontSize(16).bold())
+                    Text(notification.body, Modifier.color(C_MUTED).fontSize(13))
+                }
+                Text(notification.createdAt, Modifier.color(C_MUTED).fontSize(11))
+            }
+        }
+    }
+    if (notifications.isNotEmpty()) {
+        ghostButton(messages["notifications.clear"]) { navigate("notifications/clear") }
+    }
+}.live("/events/notifications").pageMeta(title = messages["notifications.title"])

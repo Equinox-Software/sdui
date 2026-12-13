@@ -32,8 +32,22 @@ class PreferencesCredentialsStore(
 
     override fun token(): String? = prefs.get(KEY_TOKEN, null)
 
+    override fun saveTokenExpiry(validUntil: Long) {
+        prefs.putLong(KEY_TOKEN_EXPIRY, validUntil)
+        prefs.flush()
+    }
+
+    override fun tokenExpiry(): Long? =
+        if (prefs.getLong(KEY_TOKEN_EXPIRY, -1L) >= 0L) prefs.getLong(KEY_TOKEN_EXPIRY, -1L) else null
+
+    override fun clearToken() {
+        prefs.remove(KEY_TOKEN)
+        prefs.remove(KEY_TOKEN_EXPIRY)
+        prefs.flush()
+    }
+
     override fun clear() {
-        listOf(KEY_USERNAME, KEY_PASSWORD, KEY_TOKEN).forEach(prefs::remove)
+        listOf(KEY_USERNAME, KEY_PASSWORD, KEY_TOKEN, KEY_TOKEN_EXPIRY).forEach(prefs::remove)
         prefs.flush()
     }
 
@@ -41,6 +55,7 @@ class PreferencesCredentialsStore(
         const val KEY_USERNAME = "userLogin_MAIL"
         const val KEY_PASSWORD = "userLogin_PASSWORD"
         const val KEY_TOKEN = "userLogin_TOKEN"
+        const val KEY_TOKEN_EXPIRY = "userLogin_TOKEN_EXPIRY"
     }
 }
 

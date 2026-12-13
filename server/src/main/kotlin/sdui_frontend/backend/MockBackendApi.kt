@@ -11,6 +11,7 @@ import sdui_frontend.domain.InhouseTask
 import sdui_frontend.domain.Order
 import sdui_frontend.domain.Pallet
 import sdui_frontend.domain.PickingOrder
+import sdui_frontend.domain.Notification
 import sdui_frontend.domain.PickingStatus
 import sdui_frontend.domain.WarehouseEvent
 import sdui_frontend.domain.Product
@@ -69,6 +70,24 @@ class MockBackendApi : BackendApi {
         PickingOrder("A-1003", "WH-2", "SPROCKET-3", 9, "B-02-1", "SPROCKET-3"),
     )
     private val warehouseEventFlow = kotlinx.coroutines.flow.MutableSharedFlow<WarehouseEvent>(extraBufferCapacity = 64)
+
+    private val notificationFlow = kotlinx.coroutines.flow.MutableSharedFlow<Notification>(extraBufferCapacity = 64)
+    private var notificationCounter = 0
+    private val notificationList = mutableListOf(
+        Notification("N-1", "Welcome to SDUI", "Every screen here is built by the server.", "today"),
+    )
+
+    private fun notify(title: String, body: String) {
+        val notification = Notification(
+            id = "N-${++notificationCounter + 1}",
+            title = title,
+            body = body,
+            createdAt = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'")),
+        )
+        notificationList += notification
+        notificationFlow.tryEmit(notification)
+    }
 
     // --- POS ---
 
@@ -181,7 +200,27 @@ class MockBackendApi : BackendApi {
         warehouseEventFlow.tryEmit(
             WarehouseEvent(order.warehouse, type, order.id, "Order ${order.id} $type by ${order.assignee ?: "system"}"),
         )
+        // The generalized inbox gets picking activity too (title stays language-neutral
+        // demo copy, like the warehouse event text above).
+        val verb = when (type) {
+            "created" -> "created"
+            "claimed" -> "claimed by ${order.assignee ?: "someone"}"
+            else -> "done"
+        }
+        notify("Picking order ${order.id}", "Order ${order.id} ($verb) in ${order.warehouse}.")
     }
+
+    // --- Notifications inbox ---
+
+    override suspend fun notifications(user: String): List<Notification> = mutex.withLock {
+        notificationList.reversed()
+    }
+
+    override suspend fun clearNotifications(user: String) {
+        mutex.withLock { notificationList.clear() }
+    }
+
+    override fun notificationEvents(user: String) = notificationFlow
 
     // --- Warehouse ---
 

@@ -8,6 +8,8 @@ data class ServerTheme(
     val name: String = "SDUI",
     val light: ServerColorTheme,
     val dark: ServerColorTheme,
+    /** Accessibility text scaling from the server theme (1.0 = normal). */
+    val fontScale: Float = 1f,
 )
 
 @Serializable

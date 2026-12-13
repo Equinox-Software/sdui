@@ -36,6 +36,7 @@ import io.ktor.server.routing.routing
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import sdui_frontend.i18n.Messages
 import sdui_frontend.i18n.language
 import sdui_frontend.locations.Profile
@@ -67,6 +68,7 @@ import sdui_frontend.pages.cartPage
 import sdui_frontend.pages.checkoutPage
 import sdui_frontend.pages.imagesPage
 import sdui_frontend.pages.indexPage
+import sdui_frontend.pages.notificationsPage
 import sdui_frontend.pages.routesFor
 import sdui_frontend.theme.ThemeConfig
 import sdui_frontend.pdf.ContractPdf
@@ -155,6 +157,23 @@ fun Application.configureRouting(
             getOrPost("capabilities") { call.respondCached(pageCapabilities.forLanguage(call.language())) }
             getOrPost("contract") { call.respondCached(pageContract.forLanguage(call.language())) }
             getOrPost("gallery") { call.respondCached(pageGallery.forLanguage(call.language())) }
+            getOrPost("notifications") {
+                call.respond(
+                    notificationsPage(
+                        messages = call.messages(),
+                        notifications = backendApi.notifications(call.username().orEmpty()),
+                    ),
+                )
+            }
+            getOrPost("notifications/clear") {
+                backendApi.clearNotifications(call.username().orEmpty())
+                call.respond(
+                    notificationsPage(
+                        messages = call.messages(),
+                        notifications = backendApi.notifications(call.username().orEmpty()),
+                    ),
+                )
+            }
 
             post("contract/pdf") {
                 val data = call.pageData()
@@ -257,6 +276,18 @@ fun Application.configureRouting(
         }
         }
 
+        sse("/events/notifications") {
+            val user = call.request.queryParameters["user"].orEmpty()
+            backendApi.notificationEvents(user).collect { notification ->
+                send(
+                    ServerSentEvent(
+                        data = pageJson.encodeToString(sdui_frontend.domain.Notification.serializer(), notification),
+                        event = "notification",
+                    ),
+                )
+            }
+        }
+
         sse("/events/warehouse") {
             val warehouse = call.request.queryParameters["warehouse"] ?: "WH-1"
             backendApi.warehouseEvents(warehouse).collect { event ->
@@ -299,8 +330,11 @@ fun Application.configureRouting(
                                 ?: error("Backend did not return a token")
                             val roles = payload["roles"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet()
                                 ?: setOf("user")
-                            // TODO validity should come from the server
-                            call.respond(RouteTokenResponse(token, 50000, routesFor(roles)))
+                            // Token validity comes from the backend; older backends that
+                            // do not send it get a one-hour local assumption.
+                            val validUntil = payload["validUntil"]?.jsonPrimitive?.longOrNull
+                                ?: (System.currentTimeMillis() + 3_600_000L)
+                            call.respond(RouteTokenResponse(token, validUntil, routesFor(roles)))
                         },
                         errorHandler = {
                             when (response.status) {

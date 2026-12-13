@@ -9,6 +9,7 @@ import sdui_frontend.domain.Pallet
 import sdui_frontend.domain.PickingOrder
 import sdui_frontend.domain.Product
 import sdui_frontend.domain.StorageLocation
+import sdui_frontend.domain.Notification
 import sdui_frontend.domain.WarehouseEvent
 
 /**
@@ -40,6 +41,11 @@ interface BackendApi {
     suspend fun claimPicking(id: String, user: String): PickingOrder?
     suspend fun completePicking(id: String, scannedCode: String): Result<PickingOrder>
     fun warehouseEvents(warehouse: String): kotlinx.coroutines.flow.Flow<WarehouseEvent>
+
+    // Notifications inbox (generalizes the per-warehouse event stream)
+    suspend fun notifications(user: String): List<Notification>
+    suspend fun clearNotifications(user: String)
+    fun notificationEvents(user: String): kotlinx.coroutines.flow.Flow<Notification>
 
     // Warehouse
     suspend fun stock(): Map<String, Int>

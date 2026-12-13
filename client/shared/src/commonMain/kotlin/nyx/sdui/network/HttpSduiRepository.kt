@@ -37,6 +37,12 @@ class HttpSduiRepository(
 
     override fun saveToken(token: String) = credentials.saveToken(token)
 
+    override fun saveTokenValidity(validUntil: Long) = credentials.saveTokenExpiry(validUntil)
+
+    override fun tokenExpiry(): Long? = credentials.tokenExpiry()
+
+    override fun clearToken() = credentials.clearToken()
+
     override suspend fun logIn(user: UserLogin): AuthResult = requestAuth(user)
 
     override suspend fun signUp(user: UserLogin): AuthResult {

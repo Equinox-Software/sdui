@@ -171,11 +171,30 @@ class MainViewModel(
 
     private fun startLogin() {
         val savedLogin = repository.getUserLogin()
-        if (savedLogin != null) {
+        if (savedLogin != null && isStoredTokenExpired()) {
+            // The server said this session is over: drop it locally and ask for sign-in again
+            // (username prefilled, credentials themselves stay saved for convenience).
+            repository.clearToken()
+            _uiState.value = UiState.SignIn(username = savedLogin.username)
+        } else if (savedLogin != null) {
             authenticate { repository.logIn(savedLogin) }
         } else {
             _uiState.value = UiState.SignIn()
         }
+    }
+
+    private fun isStoredTokenExpired(): Boolean {
+        val expiry = repository.tokenExpiry() ?: return false
+        return expiry > 0L && nowMillis() >= expiry
+    }
+
+    /** Ends the session after a 401: token gone, back to sign-in with the username kept. */
+    private fun expireSession() {
+        repository.clearToken()
+        pageCache.clear()
+        refreshJob?.cancel()
+        stopLive()
+        _uiState.value = UiState.SignIn(username = repository.getUserLogin()?.username.orEmpty())
     }
 
     fun signIn(username: String, password: String) {
@@ -196,6 +215,7 @@ class MainViewModel(
             when (val result = request()) {
                 is AuthResult.Success -> {
                     repository.saveToken(result.response.token)
+                    repository.saveTokenValidity(result.response.validUntil)
                     val routes = result.response.routes
                     val startRoute = routes.firstOrNull()
                     _uiState.value = UiState.Content(
@@ -344,6 +364,11 @@ class MainViewModel(
                 .onFailure { error ->
                     slowJob?.cancel()
                     AppLog.log("Loading $route failed: ${error.message}")
+                    if ((error as? SduiRequestException)?.statusCode == 401) {
+                        // Server-side token validity: the token is no longer accepted.
+                        expireSession()
+                        return@onFailure
+                    }
                     val cached = pageCache[route]
                     val cacheAllowed = cached != null &&
                         cached.first.cacheSeconds?.let { allowed ->

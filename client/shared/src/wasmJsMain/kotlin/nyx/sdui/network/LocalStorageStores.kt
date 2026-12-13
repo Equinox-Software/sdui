@@ -26,14 +26,27 @@ class LocalStorageCredentialsStore : CredentialsStore {
 
     override fun token(): String? = localStorage.getItem(KEY_TOKEN)
 
+    override fun saveTokenExpiry(validUntil: Long) {
+        localStorage.setItem(KEY_TOKEN_EXPIRY, validUntil.toString())
+    }
+
+    override fun tokenExpiry(): Long? =
+        localStorage.getItem(KEY_TOKEN_EXPIRY)?.toLongOrNull()
+
+    override fun clearToken() {
+        localStorage.removeItem(KEY_TOKEN)
+        localStorage.removeItem(KEY_TOKEN_EXPIRY)
+    }
+
     override fun clear() {
-        listOf(KEY_USERNAME, KEY_PASSWORD, KEY_TOKEN).forEach(localStorage::removeItem)
+        listOf(KEY_USERNAME, KEY_PASSWORD, KEY_TOKEN, KEY_TOKEN_EXPIRY).forEach(localStorage::removeItem)
     }
 
     private companion object {
         const val KEY_USERNAME = "userLogin_MAIL"
         const val KEY_PASSWORD = "userLogin_PASSWORD"
         const val KEY_TOKEN = "userLogin_TOKEN"
+        const val KEY_TOKEN_EXPIRY = "userLogin_TOKEN_EXPIRY"
     }
 }
 

@@ -89,6 +89,14 @@ class HttpBackendApi(
             }
         }
 
+    // Notifications are only implemented by the mock/self-contained backend for now.
+    override suspend fun notifications(user: String): List<sdui_frontend.domain.Notification> = emptyList()
+
+    override suspend fun clearNotifications(user: String) = Unit
+
+    override fun notificationEvents(user: String): kotlinx.coroutines.flow.Flow<sdui_frontend.domain.Notification> =
+        kotlinx.coroutines.flow.emptyFlow()
+
     override suspend fun stock(): Map<String, Int> = client.get("$base/api/warehouse/stock").body()
 
     override suspend fun pallets(): List<Pallet> = client.get("$base/api/warehouse/pallets").body()

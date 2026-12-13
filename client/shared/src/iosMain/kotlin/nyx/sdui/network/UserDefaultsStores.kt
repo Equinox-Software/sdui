@@ -28,14 +28,27 @@ class UserDefaultsCredentialsStore(
 
     override fun token(): String? = defaults.stringForKey(KEY_TOKEN)
 
+    override fun saveTokenExpiry(validUntil: Long) {
+        defaults.setObject(validUntil.toString(), forKey = KEY_TOKEN_EXPIRY)
+    }
+
+    override fun tokenExpiry(): Long? =
+        defaults.stringForKey(KEY_TOKEN_EXPIRY)?.toLongOrNull()
+
+    override fun clearToken() {
+        defaults.removeObjectForKey(KEY_TOKEN)
+        defaults.removeObjectForKey(KEY_TOKEN_EXPIRY)
+    }
+
     override fun clear() {
-        listOf(KEY_USERNAME, KEY_PASSWORD, KEY_TOKEN).forEach(defaults::removeObjectForKey)
+        listOf(KEY_USERNAME, KEY_PASSWORD, KEY_TOKEN, KEY_TOKEN_EXPIRY).forEach(defaults::removeObjectForKey)
     }
 
     private companion object {
         const val KEY_USERNAME = "userLogin_MAIL"
         const val KEY_PASSWORD = "userLogin_PASSWORD"
         const val KEY_TOKEN = "userLogin_TOKEN"
+        const val KEY_TOKEN_EXPIRY = "userLogin_TOKEN_EXPIRY"
     }
 }
 

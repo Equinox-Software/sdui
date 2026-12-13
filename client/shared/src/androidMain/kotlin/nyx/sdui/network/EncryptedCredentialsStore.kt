@@ -39,6 +39,17 @@ class EncryptedCredentialsStore(context: Context) : CredentialsStore {
 
     override fun token(): String? = prefs.getString(KEY_TOKEN, null)
 
+    override fun saveTokenExpiry(validUntil: Long) {
+        prefs.edit { putLong(KEY_TOKEN_EXPIRY, validUntil) }
+    }
+
+    override fun tokenExpiry(): Long? =
+        prefs.getLong(KEY_TOKEN_EXPIRY, -1L).takeIf { it >= 0L }
+
+    override fun clearToken() {
+        prefs.edit { remove(KEY_TOKEN); remove(KEY_TOKEN_EXPIRY) }
+    }
+
     override fun clear() {
         prefs.edit { clear() }
     }
@@ -47,5 +58,6 @@ class EncryptedCredentialsStore(context: Context) : CredentialsStore {
         const val KEY_USERNAME = "userLogin_MAIL"
         const val KEY_PASSWORD = "userLogin_PASSWORD"
         const val KEY_TOKEN = "userLogin_TOKEN"
+        const val KEY_TOKEN_EXPIRY = "userLogin_TOKEN_EXPIRY"
     }
 }

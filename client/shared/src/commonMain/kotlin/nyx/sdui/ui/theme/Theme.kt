@@ -46,12 +46,27 @@ fun SduiTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        shapes = Shape,
-        typography = Typography,
-        content = content,
-    )
+    // Accessibility: the server theme may ask for larger text (fontScale > 1).
+    val fontScale = serverTheme?.fontScale?.takeIf { it in 0.8f..2.0f && it != 1f }
+    val themed: @Composable () -> Unit = {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            shapes = Shape,
+            typography = Typography,
+            content = content,
+        )
+    }
+    if (fontScale == null) {
+        themed()
+    } else {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides
+                androidx.compose.ui.unit.Density(density.density, fontScale),
+        ) {
+            themed()
+        }
+    }
 }
 
 /** Maps the server's #RRGGBB values onto a Material scheme; unparsable values fall back. */

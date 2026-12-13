@@ -47,7 +47,7 @@ fun testAuthConfig(
 
 fun jsonEngine(
     status: HttpStatusCode = HttpStatusCode.OK,
-    body: String = """{"token":"backend-token","roles":["pos"]}""",
+    body: String = """{"token":"backend-token","roles":["pos"],"validUntil":123456789}""",
 ) =
     MockEngine {
         respond(

@@ -52,4 +52,14 @@ data class StorageLocation(val code: String, val capacity: Int, val pallets: Lis
     val free: Int get() = capacity - pallets.size
 }
 
+/** One entry in a user's notification inbox. */
+@Serializable
+data class Notification(
+    val id: String,
+    val title: String,
+    val body: String,
+    /** Display timestamp (server-local, already formatted). */
+    val createdAt: String,
+)
+
 fun Int.toEuro(): String = "%.2f €".format(this / 100.0)
