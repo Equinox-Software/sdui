@@ -248,6 +248,27 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `navigation payload is merged into the page request data`() = runTest(dispatcher) {
+        val repository = loggedInRepository()
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onPageDataChanged("kept", "one")
+        viewModel.onPageDataChanged("dropped", "two")
+        viewModel.navigate(
+            "cart",
+            keys = listOf("kept"),
+            payload = mapOf("add" to kotlinx.serialization.json.JsonPrimitive("product-1")),
+        )
+        testScheduler.advanceUntilIdle()
+
+        val sent = repository.contentRequests.last().second
+        assertEquals("one", sent["kept"])
+        assertEquals(kotlinx.serialization.json.JsonPrimitive("product-1"), sent["add"])
+        assertEquals(setOf("kept", "add"), sent.keys)
+    }
+
+    @Test
     fun `capability results are stored and emitted`() = runTest(dispatcher) {
         val engine = object : CapabilityEngine {
             override val capability = Capability.NFC

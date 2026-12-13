@@ -13,6 +13,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.setSingletonImageLoaderFactory
+import nyx.sdui.image.createImageLoader
 import nyx.sdui.components.base.CAction
 import nyx.sdui.hardware.QrScanner
 import nyx.sdui.screens.ErrorScreen
@@ -34,6 +36,8 @@ fun SduiApp(
     notify: (String) -> Unit = {},
     qrScanner: QrScanner? = null,
 ) {
+    setSingletonImageLoaderFactory { context -> createImageLoader(context) }
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 

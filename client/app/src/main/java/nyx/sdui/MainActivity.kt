@@ -3,6 +3,7 @@ package nyx.sdui
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
@@ -14,15 +15,26 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.CompletableDeferred
 import nyx.sdui.hardware.CapabilityManager
 import nyx.sdui.hardware.QrScanner
 import nyx.sdui.hardware.engines.BluetoothEngine
 import nyx.sdui.hardware.engines.CameraEngine
+import nyx.sdui.hardware.engines.CameraScannerEngine
+import nyx.sdui.hardware.engines.CompositeCapabilityEngine
 import nyx.sdui.hardware.engines.LocationEngine
 import nyx.sdui.hardware.engines.NfcEngine
 import nyx.sdui.hardware.engines.PaymentEngine
@@ -31,7 +43,9 @@ import nyx.sdui.hardware.engines.PaymentOutcome
 import nyx.sdui.hardware.engines.PaymentRequest
 import nyx.sdui.hardware.engines.VrPaymeContract
 import nyx.sdui.hardware.engines.VrPaymeGateway
+import nyx.sdui.hardware.engines.WedgeScannerEngine
 import nyx.sdui.hardware.engines.ZebraScannerEngine
+import nyx.sdui.scanner.CodeScanner
 import nyx.sdui.ui.theme.SduiTheme
 import java.io.File
 
@@ -39,13 +53,8 @@ class MainActivity : ComponentActivity() {
 
     private var photoResult: CompletableDeferred<String?>? = null
     private var paymentResult: CompletableDeferred<PaymentOutcome>? = null
-    private var qrResult: CompletableDeferred<String?>? = null
-
-    private val scanQr = registerForActivityResult(ScanContract()) { result ->
-        val pending = qrResult
-        qrResult = null
-        pending?.complete(result.contents)
-    }
+    private var scanResult: CompletableDeferred<String?>? = null
+    private var showScanner by mutableStateOf(false)
 
     private val takePicture: ActivityResultLauncher<Void?> =
         registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
@@ -68,6 +77,11 @@ class MainActivity : ComponentActivity() {
         pending?.complete(outcome)
     }
 
+    /** Keyboard-wedge scanners (Honeywell guns, generic HID/BT scanners) type the code + Enter. */
+    private val wedgeScanner = WedgeScannerEngine(
+        hasHardwareScanner = { resources.configuration.keyboard != Configuration.KEYBOARD_NOKEYS },
+    )
+
     private val capabilityManager: CapabilityManager by lazy {
         CapabilityManager(
             listOf(
@@ -78,7 +92,13 @@ class MainActivity : ComponentActivity() {
                     hasCamera = { packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) },
                     capturePhoto = ::capturePhoto,
                 ),
-                ZebraScannerEngine(this),
+                CompositeCapabilityEngine(
+                    listOf(
+                        ZebraScannerEngine(this),
+                        wedgeScanner,
+                        CameraScannerEngine { scanCode() },
+                    ),
+                ),
                 PaymentEngine(
                     gateway = VrPaymeGateway(
                         context = this,
@@ -102,20 +122,51 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val context = LocalContext.current
+            val focusRequester = remember { FocusRequester() }
             val permissionLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestMultiplePermissions(),
             ) { }
+
             LaunchedEffect(Unit) {
+                focusRequester.requestFocus()
                 permissionLauncher.launch(runtimePermissions())
             }
 
-            SduiTheme {
-                SduiApp(
-                    viewModel = viewModel,
-                    notify = { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() },
-                    qrScanner = QrScanner { scanQrCode() },
-                )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .focusRequester(focusRequester)
+                    .focusable()
+                    .onPreviewKeyEvent { event -> wedgeScanner.onKeyEvent(event.nativeKeyEvent) },
+            ) {
+                SduiTheme {
+                    SduiApp(
+                        viewModel = viewModel,
+                        notify = { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() },
+                        qrScanner = QrScanner { scanCode() },
+                    )
+                }
+
+                if (showScanner) {
+                    CodeScanner(
+                        onResult = { value -> scanResult?.complete(value) },
+                        onCancel = { scanResult?.complete(null) },
+                    )
+                }
             }
+        }
+    }
+
+    private suspend fun scanCode(): String? {
+        check(scanResult == null) { "A scan is already running" }
+        val result = CompletableDeferred<String?>()
+        scanResult = result
+        showScanner = true
+        return try {
+            result.await()
+        } finally {
+            showScanner = false
+            scanResult = null
         }
     }
 
@@ -130,18 +181,6 @@ class MainActivity : ComponentActivity() {
         val result = CompletableDeferred<String?>()
         photoResult = result
         takePicture.launch(null)
-        return result.await()
-    }
-
-    private suspend fun scanQrCode(): String? {
-        check(qrResult == null) { "A QR scan is already running" }
-        val result = CompletableDeferred<String?>()
-        qrResult = result
-        scanQr.launch(
-            ScanOptions()
-                .setPrompt("Scan the server URL QR code")
-                .setBeepEnabled(false),
-        )
         return result.await()
     }
 
