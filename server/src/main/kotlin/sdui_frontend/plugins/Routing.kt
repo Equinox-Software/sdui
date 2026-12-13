@@ -9,8 +9,12 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.application.install
+import io.ktor.server.auth.authenticate
+import io.ktor.server.auth.jwt.JWTPrincipal
+import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.resources.Resources
 import io.ktor.server.resources.get
@@ -20,6 +24,8 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import sdui_frontend.demo.DemoShop
 import sdui_frontend.demo.DemoWarehouse
@@ -31,6 +37,10 @@ import sdui_frontend.login.RouteTokenResponse
 import sdui_frontend.login.UserLogin
 import sdui_frontend.model.BackendError
 import sdui_frontend.network.requestAndCatch
+import sdui_frontend.security.AUTH_JWT
+import sdui_frontend.security.AuthService
+import sdui_frontend.security.LoginResult
+import sdui_frontend.pages.appsFor
 import sdui_frontend.pages.capabilitiesPage
 import sdui_frontend.pages.pageA
 import sdui_frontend.pages.pageB
@@ -40,11 +50,11 @@ import sdui_frontend.pages.pageClick112
 import sdui_frontend.pages.pageClick122
 import sdui_frontend.pages.pageD
 import sdui_frontend.pages.pageImages
-import sdui_frontend.pages.pageIndex
 import sdui_frontend.pages.cartPage
 import sdui_frontend.pages.checkoutPage
 import sdui_frontend.pages.imagesPage
 import sdui_frontend.pages.indexPage
+import sdui_frontend.pages.routesFor
 import sdui_frontend.pages.orderPage
 import sdui_frontend.pages.pageData
 import sdui_frontend.pages.palletPage
@@ -58,7 +68,11 @@ import sdui_frontend.ui.dsl.Text
 import sdui_frontend.util.WRONG_MAIL
 import sdui_frontend.util.WRONG_PASSWORD
 
-fun Application.configureRouting(backendClient: HttpClient) {
+fun Application.configureRouting(
+    backendClient: HttpClient,
+    backendHost: String?,
+    authService: AuthService,
+) {
     install(Resources)
 
     val shop = DemoShop()
@@ -80,8 +94,12 @@ fun Application.configureRouting(backendClient: HttpClient) {
 
         // These pages should also be authorized: send "Bearer $token" when requesting them.
 
+        authenticate(AUTH_JWT, optional = true) {
         route("content") {
-            get("index") { call.respondCached(pageIndex.forLanguage(call.language())) }
+            get("index") {
+                val roles = call.roles()
+                call.respond(indexPage(call.messages(), appsFor(roles), call.username()))
+            }
             get("a") { call.respondCached(pageA) }
             get("b") { call.respondCached(pageB) }
             get("c") { call.respondCached(pageC) }
@@ -142,6 +160,7 @@ fun Application.configureRouting(backendClient: HttpClient) {
                 }
             }
         }
+        }
 
         post("/capability-result") {
             val result = call.pageData()
@@ -151,26 +170,45 @@ fun Application.configureRouting(backendClient: HttpClient) {
         route("auth") {
             post("login") {
                 val user = call.receive<UserLogin>()
-
-                backendClient.requestAndCatch(
-                    block = {
-                        val response = post("auth/login") {
-                            contentType(ContentType.Application.Json)
-                            setBody(user)
-                        }
-                        val token = response.body<Map<String, String>>()["token"]
-                            ?: error("Backend did not return a token")
-                        // TODO validity should come from the server
-                        call.respond(RouteTokenResponse(token, 50000, listOf("index", "a", "b", "c", "d", "e")))
-                    },
-                    errorHandler = {
-                        when (response.status) {
-                            HttpStatusCode.BadRequest -> call.respond(BackendError(WRONG_MAIL, response.bodyAsText()))
-                            HttpStatusCode.Unauthorized -> call.respond(BackendError(WRONG_PASSWORD, response.bodyAsText()))
-                            else -> throw this
-                        }
-                    },
-                )
+                if (backendHost == null) {
+                    // Self-contained deployment (e.g. Vercel): authenticate against the mock users.
+                    when (val result = authService.login(user.username, user.password)) {
+                        is LoginResult.Success -> call.respond(
+                            RouteTokenResponse(result.token, result.validUntil, routesFor(result.roles)),
+                        )
+                        LoginResult.WrongPassword -> call.respond(
+                            HttpStatusCode.Unauthorized,
+                            BackendError(HttpStatusCode.Unauthorized, "Incorrect Password."),
+                        )
+                        LoginResult.UnknownUser -> call.respond(
+                            HttpStatusCode.BadRequest,
+                            BackendError(HttpStatusCode.BadRequest, "No user ${user.username} exists."),
+                        )
+                    }
+                } else {
+                    backendClient.requestAndCatch(
+                        block = {
+                            val response = post("auth/login") {
+                                contentType(ContentType.Application.Json)
+                                setBody(user)
+                            }
+                            val payload = response.body<Map<String, JsonElement>>()
+                            val token = payload["token"]?.jsonPrimitive?.content
+                                ?: error("Backend did not return a token")
+                            val roles = payload["roles"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet()
+                                ?: setOf("user")
+                            // TODO validity should come from the server
+                            call.respond(RouteTokenResponse(token, 50000, routesFor(roles)))
+                        },
+                        errorHandler = {
+                            when (response.status) {
+                                HttpStatusCode.BadRequest -> call.respond(BackendError(WRONG_MAIL, response.bodyAsText()))
+                                HttpStatusCode.Unauthorized -> call.respond(BackendError(WRONG_PASSWORD, response.bodyAsText()))
+                                else -> throw this
+                            }
+                        },
+                    )
+                }
             }
         }
 
@@ -207,5 +245,11 @@ fun Application.configureRouting(backendClient: HttpClient) {
     }
 }
 
-private fun io.ktor.server.application.ApplicationCall.messages(): Messages =
-    Messages.forLanguage(language())
+private fun ApplicationCall.messages(): Messages = Messages.forLanguage(language())
+
+private fun ApplicationCall.roles(): Set<String> =
+    principal<JWTPrincipal>()?.payload?.getClaim("roles")?.asList(String::class.java)?.toSet()
+        ?: setOf("user")
+
+private fun ApplicationCall.username(): String? =
+    principal<JWTPrincipal>()?.payload?.getClaim("username")?.asString()

@@ -26,7 +26,15 @@ object TestKeys {
     val privateKey: RSAPrivateKey get() = keyPair.private as RSAPrivateKey
 }
 
-fun testAuthConfig(users: Map<String, String> = mapOf("abc" to "123")) = AuthConfig(
+fun testAuthConfig(
+    users: Map<String, String> = mapOf(
+        "abc" to "123",
+        "admin" to "admin",
+        "shop" to "shop",
+        "warehouse" to "warehouse",
+        "user" to "user",
+    ),
+) = AuthConfig(
     issuer = TEST_ISSUER,
     audience = TEST_AUDIENCE,
     realm = "test",
@@ -35,7 +43,10 @@ fun testAuthConfig(users: Map<String, String> = mapOf("abc" to "123")) = AuthCon
     signingKey = TestKeys.privateKey,
 )
 
-fun jsonEngine(status: HttpStatusCode = HttpStatusCode.OK, body: String = """{"token":"backend-token"}""") =
+fun jsonEngine(
+    status: HttpStatusCode = HttpStatusCode.OK,
+    body: String = """{"token":"backend-token","roles":["shop"]}""",
+) =
     MockEngine {
         respond(
             content = body,
@@ -47,9 +58,24 @@ fun jsonEngine(status: HttpStatusCode = HttpStatusCode.OK, body: String = """{"t
 fun testDependencies(
     backendEngine: MockEngine = jsonEngine(),
     auth: AuthConfig = testAuthConfig(),
+    backendHost: String? = "backend.test",
 ): ServerDependencies = ServerDependencies(
     backendClient = createBackendClient(backendEngine),
     auth = auth,
+    backendHost = backendHost,
 )
+
+/** Signed JWT the test server accepts, carrying roles. */
+fun testToken(
+    username: String = "abc",
+    roles: List<String> = listOf("admin"),
+): String = com.auth0.jwt.JWT.create()
+    .withIssuer(TEST_ISSUER)
+    .withAudience(TEST_AUDIENCE)
+    .withKeyId(TEST_KEY_ID)
+    .withClaim("username", username)
+    .withClaim("roles", roles)
+    .withExpiresAt(java.util.Date(System.currentTimeMillis() + 60_000))
+    .sign(com.auth0.jwt.algorithms.Algorithm.RSA256(TestKeys.publicKey, TestKeys.privateKey))
 
 fun mockBackendClient(engine: MockEngine = jsonEngine()): HttpClient = createBackendClient(engine)

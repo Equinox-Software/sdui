@@ -13,15 +13,14 @@ import sdui_frontend.ui.dsl.navigate
 import sdui_frontend.ui.dsl.requestCapability
 import sdui_frontend.ui.style.FILL
 
-/** Home page linking to every example. */
-fun indexPage(messages: Messages) = Column {
+/** Home page linking to the apps the signed-in user may open. */
+fun indexPage(messages: Messages, apps: List<SduiApp>, username: String?) = Column {
     Text(messages["index.title"])
     Text(messages["index.subtitle"])
-    Button(messages["index.shop"]) { navigate("shop") }
-    Button(messages["index.warehouse"]) { navigate("warehouse") }
-    Button(messages["index.images"]) { navigate("images") }
-    Button(messages["index.basics"]) { navigate("b") }
-    Button(messages["index.capabilities"]) { navigate("capabilities") }
+    username?.let { Text(messages.format("index.signedIn", it)) }
+    apps.forEach { app ->
+        Button(messages[app.titleKey]) { navigate(app.route) }
+    }
 }
 
 /** Shows images in different sizes to exercise loading and caching. */
