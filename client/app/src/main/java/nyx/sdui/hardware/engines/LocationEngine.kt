@@ -1,0 +1,57 @@
+package nyx.sdui.hardware.engines
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.location.Criteria
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Looper
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import nyx.sdui.hardware.Capability
+import nyx.sdui.hardware.CapabilityEngine
+import nyx.sdui.hardware.CapabilityRequest
+import nyx.sdui.hardware.CapabilityResult
+import kotlin.coroutines.resume
+
+/** Requests a fresh GPS fix (falling back to the last known location) as "lat,lon". */
+class LocationEngine(private val context: Context) : CapabilityEngine {
+
+    override val capability = Capability.LOCATION
+
+    private val manager get() = context.getSystemService(LocationManager::class.java)
+
+    override fun isAvailable(): Boolean = manager != null
+
+    @SuppressLint("MissingPermission")
+    override suspend fun execute(request: CapabilityRequest): CapabilityResult {
+        val manager = manager ?: return CapabilityResult.Unsupported("This device has no location service")
+        val provider = manager.getBestProvider(Criteria().apply { accuracy = Criteria.ACCURACY_FINE }, true)
+            ?: return CapabilityResult.Failure("No location provider is enabled")
+        return try {
+            val location = withTimeoutOrNull(FIX_TIMEOUT_MS) { awaitLocation(manager, provider) }
+                ?: manager.getLastKnownLocation(provider)
+                ?: return CapabilityResult.Failure("Could not determine a location")
+            CapabilityResult.Success("${location.latitude},${location.longitude}")
+        } catch (e: SecurityException) {
+            CapabilityResult.Failure("Location permission was not granted")
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun awaitLocation(manager: LocationManager, provider: String): Location =
+        suspendCancellableCoroutine { continuation ->
+            lateinit var listener: LocationListener
+            listener = LocationListener { location ->
+                manager.removeUpdates(listener)
+                if (continuation.isActive) continuation.resume(location)
+            }
+            manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
+            continuation.invokeOnCancellation { manager.removeUpdates(listener) }
+        }
+
+    private companion object {
+        const val FIX_TIMEOUT_MS = 10_000L
+    }
+}

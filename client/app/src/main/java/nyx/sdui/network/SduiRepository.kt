@@ -1,0 +1,21 @@
+package nyx.sdui.network
+
+import nyx.sdui.components.base.Component
+import nyx.sdui.model.BackendError
+import nyx.sdui.model.RouteTokenResponse
+import nyx.sdui.model.UserLogin
+
+sealed interface AuthResult {
+    data class Success(val response: RouteTokenResponse) : AuthResult
+    data class Rejected(val error: BackendError) : AuthResult
+    data class Failure(val cause: Exception) : AuthResult
+}
+
+interface SduiRepository {
+    fun getUserLogin(): UserLogin?
+    fun saveToken(token: String)
+    suspend fun logIn(user: UserLogin): AuthResult
+    suspend fun signUp(user: UserLogin): AuthResult
+    suspend fun getContent(route: String, data: Map<String, Any>): Component
+    suspend fun performClick(id: String, data: Map<String, Any>): Component
+}

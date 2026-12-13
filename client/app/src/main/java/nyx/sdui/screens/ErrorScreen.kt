@@ -1,49 +1,49 @@
 package nyx.sdui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color.Companion.Black
-import androidx.compose.ui.graphics.Color.Companion.White
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import nyx.sdui.ui.theme.Pink40
 
 @Composable
 fun ErrorScreen(
     errorTitle: String,
-    errorMessage: String
+    errorMessage: String,
+    onRetry: (() -> Unit)? = null,
 ) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Black)
-    ) {
-
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.errorContainer) {
         Column(
             Modifier
-                .padding(10.dp)
-                .align(Alignment.Center)
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-
             Text(
                 errorTitle,
-                color = Pink40,
-                fontSize = 16.sp
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                fontSize = 16.sp,
             )
-
             Text(
                 errorMessage,
                 Modifier.padding(top = 8.dp),
-                White,
-                fontSize = 12.sp
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                fontSize = 12.sp,
             )
+            onRetry?.let {
+                Button(onClick = it, modifier = Modifier.padding(top = 16.dp)) {
+                    Text("Retry")
+                }
+            }
         }
     }
 }

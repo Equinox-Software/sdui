@@ -1,0 +1,60 @@
+package nyx.sdui
+
+import kotlinx.serialization.json.JsonPrimitive
+import nyx.sdui.components.base.Component
+import nyx.sdui.components.base.ComponentType
+import nyx.sdui.model.BackendError
+import nyx.sdui.model.RouteTokenResponse
+import nyx.sdui.model.UserLogin
+import nyx.sdui.network.AuthResult
+import nyx.sdui.network.CredentialsStore
+import nyx.sdui.network.SduiRepository
+
+fun textComponent(id: String, text: String = "text") = Component(
+    id = id,
+    type = ComponentType.TEXT,
+    data = JsonPrimitive(text),
+)
+
+class FakeCredentialsStore : CredentialsStore {
+    var user: UserLogin? = null
+    var token: String? = null
+
+    override fun load(): UserLogin? = user
+    override fun save(user: UserLogin) {
+        this.user = user
+    }
+
+    override fun saveToken(token: String) {
+        this.token = token
+    }
+
+    override fun token(): String? = token
+}
+
+class FakeSduiRepository : SduiRepository {
+    var savedLogin: UserLogin? = null
+    var savedToken: String? = null
+    var authResult: AuthResult = AuthResult.Success(RouteTokenResponse("token", 1_000, listOf("a", "b")))
+    var contentResults = mutableMapOf<String, Result<Component>>()
+    val contentRequests = mutableListOf<Pair<String, Map<String, Any>>>()
+
+    override fun getUserLogin(): UserLogin? = savedLogin
+
+    override fun saveToken(token: String) {
+        savedToken = token
+    }
+
+    override suspend fun logIn(user: UserLogin): AuthResult = authResult
+
+    override suspend fun signUp(user: UserLogin): AuthResult = authResult
+
+    override suspend fun getContent(route: String, data: Map<String, Any>): Component {
+        contentRequests += route to data
+        return contentResults[route]?.getOrThrow() ?: textComponent(route)
+    }
+
+    override suspend fun performClick(id: String, data: Map<String, Any>): Component = textComponent(id)
+}
+
+fun rejected(errorCode: Int) = AuthResult.Rejected(BackendError(errorCode, "backend says no"))

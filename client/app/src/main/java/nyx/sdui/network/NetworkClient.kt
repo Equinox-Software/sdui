@@ -1,62 +1,66 @@
 package nyx.sdui.network
 
-import android.util.Log
-import io.ktor.client.*
-import io.ktor.client.engine.cio.*
-import io.ktor.client.plugins.*
-import io.ktor.client.plugins.contentnegotiation.*
-import io.ktor.client.plugins.logging.*
-import io.ktor.client.plugins.observer.*
-import io.ktor.client.request.*
-import io.ktor.http.*
-import io.ktor.serialization.kotlinx.json.*
+import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.logging.Logger
+import io.ktor.http.contentType
+import io.ktor.http.ContentType
+import io.ktor.http.URLProtocol
+import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import nyx.sdui.BuildConfig
 
-val client = HttpClient(CIO) {
-
-    defaultRequest {
-        host = "rw-ktor-server.herokuapp.com"
-        url {
-            protocol = URLProtocol.HTTPS
-        }
-        contentType(ContentType.Application.Json)
-    }
-
-    install(ContentNegotiation) {
-        json(Json {
-            prettyPrint = true
-            isLenient = true
-        })
-    }
-
-    install(Logging) {
-        logger = object : Logger {
-            override fun log(message: String) {
-                Log.v("Logger Ktor =>", message)
-            }
-
-        }
-        level = LogLevel.ALL
-    }
-
-    install(ResponseObserver) {
-        onResponse { response ->
-            Log.d("HTTP status:", "${response.status.value}")
-        }
-    }
-
-    install(DefaultRequest) {
-        header(HttpHeaders.ContentType, ContentType.Application.Json)
-    }
+val sduiJson = Json {
+    prettyPrint = true
+    isLenient = true
+    ignoreUnknownKeys = true
 }
 
-suspend fun <T> HttpClient.requestAndCatch(
-    block: suspend HttpClient.() -> T,
-    errorHandler: suspend ResponseException.() -> T
-): T = runCatching { block() }
-    .getOrElse {
-        when (it) {
-            is ResponseException -> it.errorHandler()
-            else -> throw it
+/** Serializes the values the SDUI pages put into [nyx.sdui.MainViewModel.pageData]. */
+fun serializeAny(value: Any): JsonElement? = when (value) {
+    is String -> sduiJson.encodeToJsonElement(value)
+    is Int -> sduiJson.encodeToJsonElement(value)
+    is Boolean -> sduiJson.encodeToJsonElement(value)
+    is Long -> sduiJson.encodeToJsonElement(value)
+    is JsonElement -> value
+    else -> null
+}
+
+/**
+ * Creates the HTTP client for the SDUI backend. Tests pass a [MockEngine][io.ktor.client.engine.mock.MockEngine]
+ * to get mock data instead of real network calls.
+ */
+fun createHttpClient(engine: HttpClientEngine? = null): HttpClient {
+    val configure: HttpClientConfig<*>.() -> Unit = {
+        defaultRequest {
+            host = BuildConfig.BACKEND_HOST
+            url {
+                protocol = URLProtocol.HTTPS
+            }
+            contentType(ContentType.Application.Json)
+        }
+        install(ContentNegotiation) {
+            json(sduiJson)
+        }
+        install(Logging) {
+            logger = object : Logger {
+                override fun log(message: String) = println(message)
+            }
+            level = LogLevel.INFO
+        }
+        install(HttpTimeout) {
+            requestTimeoutMillis = 15_000
+            connectTimeoutMillis = 15_000
         }
     }
+    return if (engine != null) HttpClient(engine, configure) else HttpClient(CIO, configure)
+}

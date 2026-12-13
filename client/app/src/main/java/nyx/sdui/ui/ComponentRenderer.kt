@@ -1,0 +1,129 @@
+package nyx.sdui.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import coil3.compose.LocalPlatformContext
+import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import nyx.sdui.components.base.CAction
+import nyx.sdui.components.base.CStyle
+import nyx.sdui.components.base.Component
+import nyx.sdui.components.base.ComponentType
+import nyx.sdui.util.applyStyle
+
+/** Callbacks a rendered SDUI page can trigger. */
+interface ComponentActions {
+    fun onPageDataChanged(id: String, value: String)
+    fun onAction(action: CAction)
+}
+
+@Composable
+fun ComponentRenderer(
+    component: Component,
+    actions: ComponentActions,
+    modifier: Modifier = Modifier,
+) {
+    val style = component.style
+    when (component.type) {
+        ComponentType.BOX -> Box(modifier.applyStyle(style)) {
+            component.renderChildren(actions)
+        }
+
+        ComponentType.VERTICAL -> Column(modifier.applyStyle(style)) {
+            component.renderChildren(actions)
+        }
+
+        ComponentType.HORIZONTAL -> Row(modifier.applyStyle(style)) {
+            component.renderChildren(actions)
+        }
+
+        ComponentType.SCROLL_VERTICAL -> LazyColumn(modifier.applyStyle(style)) {
+            items(component.children.orEmpty()) { child ->
+                ComponentRenderer(child, actions)
+            }
+        }
+
+        ComponentType.SCROLL_HORIZONTAL -> LazyRow(modifier.applyStyle(style)) {
+            items(component.children.orEmpty()) { child ->
+                ComponentRenderer(child, actions)
+            }
+        }
+
+        ComponentType.TEXT -> Text(
+            text = component.stringData(),
+            modifier = modifier.applyStyle(style),
+            color = style?.color?.let(::Color) ?: Color.Unspecified,
+        )
+
+        ComponentType.EDIT_TEXT -> EditTextComponent(component, actions, modifier)
+
+        ComponentType.IMAGE -> ImageComponent(component, modifier)
+
+        ComponentType.BUTTON -> Button(
+            onClick = { actions.onAction(component.action ?: CAction()) },
+            modifier = modifier.applyStyle(style),
+        ) {
+            Text(component.stringData())
+        }
+
+        ComponentType.DIVIDER -> HorizontalDivider(modifier.applyStyle(style))
+    }
+}
+
+@Composable
+private fun Component.renderChildren(actions: ComponentActions) {
+    children.orEmpty().forEach { child ->
+        ComponentRenderer(child, actions)
+    }
+}
+
+@Composable
+private fun EditTextComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val defaultValue = component.data?.let { Json.decodeFromJsonElement<String>(it) }.orEmpty()
+    var text by rememberSaveable(component.id) { mutableStateOf(defaultValue) }
+
+    TextField(
+        value = text,
+        onValueChange = {
+            text = it
+            actions.onPageDataChanged(component.id, it)
+        },
+        modifier = modifier.applyStyle(component.style),
+        label = { Text("what you enter here should appear on the next page (not yet)") },
+    )
+}
+
+@Composable
+private fun ImageComponent(component: Component, modifier: Modifier) {
+    val context = LocalPlatformContext.current
+    SubcomposeAsyncImage(
+        model = ImageRequest.Builder(context)
+            .data(component.stringData())
+            .crossfade(true)
+            .build(),
+        loading = { CircularProgressIndicator() },
+        contentDescription = null,
+        modifier = modifier.applyStyle(component.style),
+    )
+}
+
+private fun Component.stringData(): String = data?.let { Json.decodeFromJsonElement<String>(it) }.orEmpty()

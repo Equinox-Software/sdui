@@ -1,71 +1,170 @@
 package nyx.sdui
 
-import android.content.Context
-import android.util.Log
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import nyx.sdui.hardware.CapabilityManager
+import nyx.sdui.hardware.CapabilityRequest
+import nyx.sdui.hardware.CapabilityResult
 import nyx.sdui.model.UserLogin
-import nyx.sdui.network.Repository
+import nyx.sdui.network.AuthResult
+import nyx.sdui.network.SduiRepository
+import nyx.sdui.util.WRONG_MAIL
+import nyx.sdui.util.WRONG_PASSWORD
 
-class MainViewModel : ViewModel() {
+sealed interface UiEvent {
+    data class CapabilityFinished(val request: CapabilityRequest, val result: CapabilityResult) : UiEvent
+}
 
-    private val TAG = "MainViewModel"
+class MainViewModel(
+    private val repository: SduiRepository,
+    private val capabilities: CapabilityManager = CapabilityManager(),
+) : ViewModel() {
 
-    //might any be better in terms of performance?
-    var pageData = mutableStateMapOf<String, Any>()
-    var keys: List<String>? = null
+    private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
+    val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
-    fun getUserLogin(context: Context) = Repository.getUserLogin(context)
+    private val _events = Channel<UiEvent>(Channel.BUFFERED)
+    val events: Flow<UiEvent> = _events.receiveAsFlow()
 
-    suspend fun logIn(user: UserLogin) = try {
-        Repository.logIn(user)
-    } catch (e: Exception) {
-        Log.e(TAG, e.message!!)
-        e
+    /** Values entered in edit-text components and capability results, keyed by component id. */
+    val pageData = mutableStateMapOf<String, Any>()
+
+    private var keys: List<String>? = null
+    private var contentJob: Job? = null
+
+    init {
+        val savedLogin = repository.getUserLogin()
+        if (savedLogin != null) {
+            authenticate { repository.logIn(savedLogin) }
+        } else {
+            _uiState.value = UiState.SignIn()
+        }
     }
 
-    suspend fun signUp(user: UserLogin) = try {
-        Repository.signUp(user)
-    } catch (e: Exception) {
-        Log.e(TAG, e.message!!)
-        e
+    fun signIn(username: String, password: String) {
+        _uiState.update { current ->
+            (current as? UiState.SignIn)?.copy(
+                username = username,
+                password = password,
+                usernameError = false,
+                passwordError = false,
+                submitting = true,
+            ) ?: current
+        }
+        authenticate { repository.signUp(UserLogin(username, password)) }
     }
 
-    fun saveToken(token: String) = Repository.saveToken(token)
+    private fun authenticate(request: suspend () -> AuthResult) {
+        viewModelScope.launch {
+            when (val result = request()) {
+                is AuthResult.Success -> {
+                    repository.saveToken(result.response.token)
+                    val routes = result.response.routes
+                    val startRoute = routes.firstOrNull()
+                    _uiState.value = UiState.Content(
+                        routes = routes,
+                        currentRoute = startRoute.orEmpty(),
+                        loading = startRoute != null,
+                    )
+                    startRoute?.let(::loadRoute)
+                }
 
-    suspend fun fetchContent(route: String) = try {
-        Log.e(TAG, "-- data:::: ${pageData.toMap()}")
+                is AuthResult.Rejected -> {
+                    val signIn = (_uiState.value as? UiState.SignIn) ?: UiState.SignIn()
+                    _uiState.value = signIn.copy(
+                        usernameError = result.error.errorCode == WRONG_MAIL,
+                        passwordError = result.error.errorCode == WRONG_PASSWORD,
+                        submitting = false,
+                    )
+                }
 
+                is AuthResult.Failure -> {
+                    _uiState.value = UiState.Error("Login failed.", result.cause.message ?: "Unknown error")
+                }
+            }
+        }
+    }
 
-        keys?.let { keysData -> pageData.filterKeys { keysData.contains(it) } }
+    fun navigate(route: String, keys: List<String>? = null) {
+        val content = _uiState.value as? UiState.Content ?: return
+        this.keys = keys ?: this.keys
+        _uiState.value = content.copy(backStack = content.backStack + content.currentRoute)
+        loadRoute(route)
+    }
 
-        Log.e(
-            TAG,
-            "-- data:keys reduced::: ${
-                keys?.let { keysData ->
-                    pageData.filterKeys {
-                        keysData.contains(it)
+    fun navigateBack() {
+        val content = _uiState.value as? UiState.Content ?: return
+        val previous = content.backStack.lastOrNull() ?: return
+        _uiState.value = content.copy(backStack = content.backStack.dropLast(1))
+        loadRoute(previous)
+    }
+
+    fun retry() {
+        val content = _uiState.value as? UiState.Content ?: return
+        loadRoute(content.currentRoute)
+    }
+
+    fun onPageDataChanged(id: String, value: String) {
+        pageData[id] = value
+    }
+
+    /** Executes a capability the server asked for and stores the result for the next request. */
+    fun executeCapability(request: CapabilityRequest) {
+        viewModelScope.launch {
+            val result = capabilities.execute(request)
+            pageData[request.storageKey] = result.toPageValue()
+            _events.send(UiEvent.CapabilityFinished(request, result))
+        }
+    }
+
+    private fun loadRoute(route: String) {
+        contentJob?.cancel()
+        _uiState.update { current ->
+            (current as? UiState.Content)?.copy(
+                currentRoute = route,
+                page = null,
+                loading = true,
+                error = null,
+            ) ?: current
+        }
+        contentJob = viewModelScope.launch {
+            runCatching { repository.getContent(route, selectedPageData()) }
+                .onSuccess { page ->
+                    _uiState.update { current ->
+                        (current as? UiState.Content)?.takeIf { it.currentRoute == route }
+                            ?.copy(page = page, loading = false) ?: current
                     }
                 }
-            } --- keys::: $keys"
-        )
-
-        Log.i(TAG, "trying to get content.........")
-
-        nyx.sdui.model.Result.Success(Repository.getContent(
-            route,
-            keys?.let { keysData -> pageData.filterKeys { keysData.contains(it) } } ?: pageData))
-
-
-        ////   pageData.clear() should be done somewhere^^
-    } catch (e: Exception) {
-        Log.e(TAG, e.message!!)
-        nyx.sdui.model.Result.Failure(e)
+                .onFailure { error ->
+                    _uiState.update { current ->
+                        (current as? UiState.Content)?.takeIf { it.currentRoute == route }
+                            ?.copy(loading = false, error = error.message ?: "Unknown error") ?: current
+                    }
+                }
+        }
     }
 
+    private fun selectedPageData(): Map<String, Any> =
+        keys?.let { selectedKeys -> pageData.filterKeys { it in selectedKeys }.toMap() }
+            ?: pageData.toMap()
 
-    //TODO should be made differently anyway
-    suspend fun performClick(route: String) {
-        Repository.performClick(route, emptyMap())
+    companion object {
+        fun factory(repository: SduiRepository, capabilities: CapabilityManager) =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    MainViewModel(repository, capabilities) as T
+            }
     }
 }

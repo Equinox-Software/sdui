@@ -1,0 +1,46 @@
+package nyx.sdui.network
+
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import kotlinx.serialization.json.JsonElement
+import nyx.sdui.components.base.Component
+import nyx.sdui.model.BackendError
+import nyx.sdui.model.RouteTokenResponse
+import nyx.sdui.model.UserLogin
+
+class HttpSduiRepository(
+    private val client: HttpClient,
+    private val credentials: CredentialsStore,
+) : SduiRepository {
+
+    override fun getUserLogin(): UserLogin? = credentials.load()
+
+    override fun saveToken(token: String) = credentials.saveToken(token)
+
+    override suspend fun logIn(user: UserLogin): AuthResult = requestAuth(user)
+
+    override suspend fun signUp(user: UserLogin): AuthResult {
+        credentials.save(user)
+        return requestAuth(user)
+    }
+
+    private suspend fun requestAuth(user: UserLogin): AuthResult = try {
+        val response = client.post("/auth/login") { setBody(user) }
+        runCatching { AuthResult.Success(response.body<RouteTokenResponse>()) }
+            .getOrElse { AuthResult.Rejected(response.body<BackendError>()) }
+    } catch (e: Exception) {
+        AuthResult.Failure(e)
+    }
+
+    override suspend fun getContent(route: String, data: Map<String, Any>): Component =
+        client.get("content/$route") { setBody(data.toJsonBody()) }.body()
+
+    override suspend fun performClick(id: String, data: Map<String, Any>): Component =
+        client.post("click$id") { setBody(data.toJsonBody()) }.body()
+
+    private fun Map<String, Any>.toJsonBody(): Map<String, JsonElement> =
+        mapNotNull { (key, value) -> serializeAny(value)?.let { key to it } }.toMap()
+}
