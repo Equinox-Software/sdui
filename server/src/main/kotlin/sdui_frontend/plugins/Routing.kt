@@ -1,33 +1,46 @@
 package sdui_frontend.plugins
 
-import io.ktor.application.*
-import io.ktor.client.call.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
-import io.ktor.locations.*
-import io.ktor.request.*
-import io.ktor.response.*
-import io.ktor.routing.*
-import kotlinx.serialization.*
-import kotlinx.serialization.json.*
-import sdui_frontend.*
-import sdui_frontend.locations.*
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.http.ContentType
+import io.ktor.server.application.Application
+import io.ktor.server.application.call
+import io.ktor.server.application.install
+import io.ktor.server.request.receive
+import io.ktor.server.resources.Resources
+import io.ktor.server.resources.get
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.route
+import io.ktor.server.routing.routing
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonPrimitive
+import sdui_frontend.locations.Profile
 import sdui_frontend.locations.Type
-import sdui_frontend.login.*
-import sdui_frontend.model.*
-import sdui_frontend.ui.component.TopLevelLayout.AppColumn
-import sdui_frontend.ui.component.TopLevelLayout.AppLazyColumn
-import sdui_frontend.ui.component.TopLevelLayout.AppRow
-import sdui_frontend.ui.component.TopLevelWidget.AppText
-import sdui_frontend.ui.style.*
-import sdui_frontend.util.*
+import sdui_frontend.login.RouteTokenResponse
+import sdui_frontend.login.UserLogin
+import sdui_frontend.model.BackendError
+import sdui_frontend.network.requestAndCatch
+import sdui_frontend.ui.component.TopLevelLayout.column
+import sdui_frontend.ui.component.TopLevelLayout.lazyColumn
+import sdui_frontend.ui.component.TopLevelLayout.row
+import sdui_frontend.ui.capability.Capability
+import sdui_frontend.ui.capability.CapabilityRequest
+import sdui_frontend.ui.component.TopLevelWidget.text
+import sdui_frontend.ui.style.FILL
+import sdui_frontend.util.WRONG_MAIL
+import sdui_frontend.util.WRONG_PASSWORD
 
-
-@OptIn(KtorExperimentalLocationsAPI::class, kotlinx.serialization.ExperimentalSerializationApi::class)
-fun Application.configureRouting() {
-
-    install(Locations)
+fun Application.configureRouting(backendClient: HttpClient) {
+    install(Resources)
 
     routing {
         get("/") {
@@ -36,7 +49,6 @@ fun Application.configureRouting() {
         get<Profile> {
             call.respondText("Location: name=${it.name}, arg1=${it.arg1}, arg2=${it.arg2}")
         }
-        // Register nested routes
         get<Type.Edit> {
             call.respondText("Inside $it")
         }
@@ -44,384 +56,268 @@ fun Application.configureRouting() {
             call.respondText("Inside $it")
         }
 
-        //these pages should also be authorized.. need to send Bearer $token when making request
+        // These pages should also be authorized: send "Bearer $token" when requesting them.
 
         route("content") {
             get("a") {
                 call.respond(
-                    AppColumn(
-                        "abc"
-                    ) {
-                        AppEditText("abTuT", "some zzTexttt") {
-                            padding(top = 50)
-                        }
-                        AppBox("", style = {
+                    column("abc") {
+                        editText("abTuT", "some zzTexttt") { padding(top = 50) }
+                        box("", style = {
                             padding(200)
                             color = 0xFF553345
                         }) {
-                            AppText("aa", "AAjjjjjAAAAA")
-                            AppText("aa", "AAAAAkkkkkkkkkkkAA")
+                            text("aa", "AAjjjjjAAAAA")
+                            text("aa", "AAAAAkkkkkkkkkkkAA")
                         }
-                        AppEditText("abTpuT", "someio Texttt")
-                        AppText("aa", "AAAAAAA")
-                        AppBox("bb") {
-                            AppText(
-                                "ab",
-                                "Helooolo!",
-                            ) {
+                        editText("abTpuT", "someio Texttt")
+                        text("aa", "AAAAAAA")
+                        box("bb") {
+                            text("ab", "Helooolo!") {
                                 color = 0xFFAA66BB
                                 padding(40)
                             }
-                            AppText("ba", "Hellppo!")
+                            text("ba", "Hellppo!")
                         }
-                        AppButton("122", "click!!") {
-                            click = "333"
-                        }
-                        AppButton("112", "This should carry over data.") {
+                        button("122", "click!!") { click = "333" }
+                        button("112", "This should carry over data.") {
                             navigate = "e"
-                            keys= listOf("abTpuT")
+                            keys = listOf("abTpuT")
                         }
-                    }
+                    },
                 )
             }
 
             get("b") {
                 call.respond(
-                    AppColumn(
-                        "abc", style = {
-                            padding(30)
-                        }
-                    ) {
-                        AppText("aa", " --- BBB ---")
-                        AppBox(
-                            "bb"
-                        ) {
-                            AppText("ab", "Helooolo!") {
+                    column("abc", style = { padding(30) }) {
+                        text("aa", " --- BBB ---")
+                        box("bb") {
+                            text("ab", "Helooolo!") {
                                 color = 0xFFAA66BB
                                 padding(40)
                             }
-                            AppText("ba", "Hellppo!")
+                            text("ba", "Hellppo!")
                         }
-                        AppButton("122", "navigate") {
-                            navigate = "c"
-                        }
-                        AppDivider("kkk")
-                        AppButton("122", "click!!") {
-                            click = "333"
-                        }
-                        AppDivider("kkk") {
-                            padding(20, 80)
-                        }
-                        AppButton("112", "click for scrolll!!") {
-                            navigate = "d"
-                        }
-                    }
+                        button("122", "navigate") { navigate = "c" }
+                        divider("kkk")
+                        button("122", "click!!") { click = "333" }
+                        divider("kkk") { padding(20, 80) }
+                        button("112", "click for scrolll!!") { navigate = "d" }
+                    },
                 )
             }
 
             get("c") {
-
                 call.respond(
-                    AppLazyColumn("abc") {
-                        AppText("aa", "--- CCC ---")
-                        AppBox("bb") {
-                            AppText("ab", "Helooolo!") {
+                    lazyColumn("abc") {
+                        text("aa", "--- CCC ---")
+                        box("bb") {
+                            text("ab", "Helooolo!") {
                                 color = 0xFFAA66BB
                                 padding(40)
                             }
-                            AppText("ba", "Hellppo!")
+                            text("ba", "Hellppo!")
                         }
-                        AppButton("122", "click!!") {
-                            click = "333"
-                        }
-                        AppBox("bb") {
-                            AppText("ab", "Helooolo!") {
+                        button("122", "click!!") { click = "333" }
+                        box("bb") {
+                            text("ab", "Helooolo!") {
                                 color = 0xFFAA66BB
                                 padding(40)
                             }
-                            AppText("ba", "Hellppo!")
+                            text("ba", "Hellppo!")
                         }
-                        AppButton("122", "click!!") {
-                            click = "333"
-                        }
-                        AppBox("bb") {
-                            AppText("ab", "Helooolo!") {
+                        button("122", "click!!") { click = "333" }
+                        box("bb") {
+                            text("ab", "Helooolo!") {
                                 color = 0xFFAA66BB
                                 padding(40)
                             }
-                            AppText("ba", "Hellppo!")
+                            text("ba", "Hellppo!")
                         }
-                        AppButton("122", "click!!") {
-                            click = "333"
-                        }
-                        AppBox("bb") {
-                            AppText("ab", "Helooolo!") {
+                        button("122", "click!!") { click = "333" }
+                        box("bb") {
+                            text("ab", "Helooolo!") {
                                 color = 0xFFAA66BB
                                 padding(40)
                             }
-                            AppText(
+                            text(
                                 "ba",
-                                "HellpHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppopo!"
+                                "HellpHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppopo!",
                             ) {
                                 width = FILL
                                 height = 50
                             }
                         }
-                        AppLazyRow("afggefgfe", style = {
-                            width = FILL
-                        }) {
-                            (0..15).forEach {
-                                AppText("ba", "Hellppo!- $it")
+                        lazyRow("afggefgfe", style = { width = FILL }) {
+                            (0..<16).forEach {
+                                text("ba", "Hellppo!- $it")
                             }
                         }
-                        AppButton("122", "click!!") {
-                            click = "333"
-                        }
-                        AppButton("112", "click for AAa!!") {
-                            navigate = "a"
-                        }
-                    }
+                        button("122", "click!!") { click = "333" }
+                        button("112", "click for AAa!!") { navigate = "a" }
+                    },
                 )
             }
 
             get("d") {
                 call.respond(
-                    AppRow("dddddd") {
-                        AppLazyColumn("abc", style = {
-                            width = FILL
-                        }) {
-                            (0..15).forEach {
-                                AppImage(
-                                    "ab",
-                                    "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                                ) {
+                    row("dddddd") {
+                        lazyColumn("abc", style = { width = FILL }) {
+                            (0..<16).forEach {
+                                image("ab", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg") {
                                     height = 90
                                     width = 160
                                 }
-                                AppText("ba", "Image $it")
+                                text("ba", "Image $it")
                             }
 
-                            AppDivider("dfef") {
+                            divider("dfef") {
                                 height = 10
                                 width = 100
                                 padding(12)
                             }
 
-                            AppLazyRow("afggefgfe", style = {
+                            lazyRow("afggefgfe", style = {
                                 width = FILL
                                 padding(45, 0)
                             }) {
-                                (0..20).forEach {
-                                    AppColumn("ffff") {
-                                        AppText("YEEEE", "ROW ROW")
-                                        AppText("YEEEE", "ROW lelelel ROW") {
+                                (0..<21).forEach {
+                                    column("ffff") {
+                                        text("YEEEE", "ROW ROW")
+                                        text("YEEEE", "ROW lelelel ROW") {
                                             color = if (it % 2 == 0) 0xFF662234 else 0xFF887744
                                         }
-                                        AppText("YEEEE", "rowItem $it")
+                                        text("YEEEE", "rowItem $it")
                                     }
                                 }
-
                             }
 
-                            AppEditText(
-                                "abTT",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppText("ba", "Helltthppo!")
+                            editText("abTT", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
+                            text("ba", "Helltthppo!")
                         }
 
-
-                        AppText("eeee", "You can scroll me down :D") {
+                        text("eeee", "You can scroll me down :D") {
                             padding(start = 25)
                             color = 0xFF223344
                         }
-                        AppText("eeee", "lelelel") {
-                            color = 0xFFFF0000
-                        }
-                    }
+                        text("eeee", "lelelel") { color = 0xFFFF0000 }
+                    },
                 )
+            }
 
+            get("capabilities") {
+                call.respond(
+                    column("capabilities") {
+                        text("intro", "Request a hardware capability from this client:")
+                        Capability.entries.forEach { capability ->
+                            button("request-${capability.name.lowercase()}", capability.name) {
+                                requestCapability(
+                                    CapabilityRequest(
+                                        id = capability.name.lowercase(),
+                                        capability = capability,
+                                        resultKey = "capability-${capability.name.lowercase()}",
+                                    ),
+                                )
+                            }
+                        }
+                    },
+                )
             }
 
             get("e") {
                 val data = call.receive<Map<String, JsonElement>>()
-
-                println("---- DATA --- $data")
-
-                call.respond(
-                    AppText("deee", Json.decodeFromJsonElement(data["abTpuT"]!!))
-                )
+                call.respond(text("deee", data.getValue("abTpuT").jsonPrimitive.content))
             }
+        }
+
+        post("/capability-result") {
+            val result = call.receive<Map<String, JsonElement>>()
+            call.respond(text("capability-result", result.toString()))
         }
 
         route("auth") {
             post("login") {
-
                 val user = call.receive<UserLogin>()
 
-
-
-                client.requestAndCatch({
-
-
-                    val tokenRequest: HttpResponse = client.post("auth/login") { body = user }
-
-                    if (tokenRequest.status == HttpStatusCode.OK) {
-                        val token: String? = tokenRequest.receive<Map<String, String>>()["token"]
-                        token?.let {
-                            //TODO validity should come from server :P
-                            println("---------------- Login valid. Sending routes...")
-                            call.respond(RouteTokenResponse(it, 50000, listOf("a", "b", "c", "d", "e")))
+                backendClient.requestAndCatch(
+                    block = {
+                        val response = post("auth/login") {
+                            contentType(ContentType.Application.Json)
+                            setBody(user)
                         }
-                    }
-
-                },
-                    {
+                        val token = response.body<Map<String, String>>()["token"]
+                            ?: error("Backend did not return a token")
+                        // TODO validity should come from the server
+                        call.respond(RouteTokenResponse(token, 50000, listOf("a", "b", "c", "d", "e")))
+                    },
+                    errorHandler = {
                         when (response.status) {
-                            HttpStatusCode.BadRequest -> call.respond(BackendError(WRONG_MAIL, response.receive()))
-                            HttpStatusCode.Unauthorized -> call.respond(
-                                BackendError(
-                                    WRONG_PASSWORD,
-                                    response.receive()
-                                )
-                            )
+                            HttpStatusCode.BadRequest -> call.respond(BackendError(WRONG_MAIL, response.bodyAsText()))
+                            HttpStatusCode.Unauthorized -> call.respond(BackendError(WRONG_PASSWORD, response.bodyAsText()))
                             else -> throw this
                         }
-                    }
+                    },
                 )
-
-                //also needs to handler User-NOTEXIST and Pasword being wrong.
-
             }
         }
 
-
-
-
-
         post("/click{id}") {
-
-            when (call.parameters["id"]) {
+            when (val id = call.parameters["id"]) {
                 "122" -> {
                     call.respond(
-                        AppColumn(
-                            "abc"
-                        ) {
-                            AppEditText("abTuT", "some Texttt")
-                            AppImage("ab", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
-                            AppText("ba", "Helltthppo!") {
-                                padding(25, 77)
+                        column("abc") {
+                            editText("abTuT", "some Texttt")
+                            image("ab", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
+                            text("ba", "Helltthppo!") { padding(25, 77) }
+                            text("1111", "Umbertoooo") { padding(24, 56) }
+                            editText("abTuT", "some Texttt")
+                            button("666", "-- click after entering text") { click = "333" }
+                            column("1122") {
+                                text("1123", "Helllo")
+                                text("1233", "afasgrg")
                             }
-                            AppText("1111", "Umbertoooo") {
-                                padding(24, 56)
-                            }
-                            AppEditText("abTuT", "some Texttt")
-                            AppButton("666", "-- click after entering text") {
-                                click = "333"
-                            }
-                            AppColumn("1122") {
-                                AppText("1123", "Helllo")
-                                AppText("1233", "afasgrg")
-                            }
-                            AppButton("777", "get data from DB") {
-                                click = "333"
-                            }
-                        }
+                            button("777", "get data from DB") { click = "333" }
+                        },
                     )
                 }
 
                 "666" -> {
-                    val texxxxt = call.receive<Map<String, String>>()["abTuT"].toString()
-
+                    val enteredText = call.receive<Map<String, String>>()["abTuT"].orEmpty()
                     call.respond(
-                        AppColumn(
-                            "a6bc"
-                        ) {
-                            AppImage("6ab", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
-                            AppText("6pba", "Helltthppo!")
-                            AppText("11116", texxxxt)
-                        })
+                        column("a6bc") {
+                            image("6ab", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
+                            text("6pba", "Helltthppo!")
+                            text("11116", enteredText)
+                        },
+                    )
                 }
 
                 "777" -> {
-
-                    /*  val response = client.post<UserProfile>("click${id}") {
-
-                  } */
-
-                    val texxt = call.receive<Map<String, String>>()["abTuT"].toString()
-
+                    val enteredText = call.receive<Map<String, String>>()["abTuT"].orEmpty()
                     call.respond(
-                        AppColumn("a6bc") {
-                            AppImage(
-                                "6ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppText("6pba", "DATA FROM DB --- Helltthppo!")
-                            AppText("11116", texxt)
-                        }
+                        column("a6bc") {
+                            image("6ab", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
+                            text("6pba", "DATA FROM DB --- Helltthppo!")
+                            text("11116", enteredText)
+                        },
                     )
                 }
 
                 "112" -> {
                     call.respond(
-                        AppLazyColumn("abc") {
-                            AppImage(
-                                "ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppImage(
-                                "ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppImage(
-                                "ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppImage(
-                                "ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppImage(
-                                "ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppImage(
-                                "ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppImage(
-                                "ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppImage(
-                                "ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppImage(
-                                "ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppImage(
-                                "ab",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppEditText(
-                                "abTT",
-                                "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg"
-                            )
-                            AppText("ba", "Helltthppo!")
-                        }
+                        lazyColumn("abc") {
+                            repeat(10) {
+                                image("ab", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
+                            }
+                            editText("abTT", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
+                            text("ba", "Helltthppo!")
+                        },
                     )
                 }
+
+                else -> call.respond(HttpStatusCode.NotFound, "Unknown click action $id")
             }
-
         }
-
-        /*      authenticate("jwt-auth") {
-              get("/auth") {
-                  call.respondText("Hello World! -- AUTH")
-              }
-          } */
     }
 }

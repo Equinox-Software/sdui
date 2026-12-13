@@ -1,19 +1,25 @@
 package sdui_frontend.ui.action
 
-import kotlinx.serialization.*
+import kotlinx.serialization.Serializable
+import sdui_frontend.ui.capability.CapabilityRequest
 
 @Serializable
 data class CAction(
     var click: String? = null,
     var navigate: String? = null,
     var select: String? = null,
-    var keys: List<String>?=null
+    var keys: List<String>? = null,
+    var request: CapabilityRequest? = null,
 ) {
-    fun CAction.click(destination: String) {
+    fun click(destination: String) {
         click = destination
     }
 
-    fun CAction.select(destination: String) {
+    fun select(destination: String) {
         select = destination
+    }
+
+    fun requestCapability(request: CapabilityRequest) {
+        this.request = request
     }
 }

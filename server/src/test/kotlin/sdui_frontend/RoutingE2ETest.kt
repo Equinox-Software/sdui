@@ -1,0 +1,184 @@
+package sdui_frontend
+
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import sdui_frontend.model.BackendError
+import sdui_frontend.ui.capability.Capability
+import sdui_frontend.ui.component.AppComponent
+import sdui_frontend.ui.type.ComponentType
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class RoutingE2ETest {
+
+    private val deps = testDependencies()
+
+    private fun AppComponent.flatten(): List<AppComponent> =
+        listOf(this) + children.orEmpty().flatMap { it.flatten() }
+
+    @Test
+    fun `root responds with greeting`() = testApplication {
+        application { module(deps) }
+        assertEquals("Hello World!", client.get("/").bodyAsText())
+    }
+
+    @Test
+    fun `location routes use defaults and query arguments`() = testApplication {
+        application { module(deps) }
+        assertEquals("Location: name=foo, arg1=42, arg2=default", client.get("/location/foo").bodyAsText())
+        assertEquals("Location: name=foo, arg1=7, arg2=bar", client.get("/location/foo?arg1=7&arg2=bar").bodyAsText())
+    }
+
+    @Test
+    fun `nested location routes are resolved`() = testApplication {
+        application { module(deps) }
+        assertEquals("Inside Edit(type=Type(name=t))", client.get("/type/t/edit").bodyAsText())
+        assertEquals("Inside List(type=Type(name=t), page=3)", client.get("/type/t/list/3").bodyAsText())
+    }
+
+    @Test
+    fun `content pages return component trees`() = testApplication {
+        application { module(deps) }
+        for (route in listOf("a", "b", "c", "d")) {
+            val response = client.get("/content/$route")
+            assertEquals(HttpStatusCode.OK, response.status, "route $route")
+            val component = Json.decodeFromString<AppComponent>(response.bodyAsText())
+            assertTrue(component.children.orEmpty().isNotEmpty(), "route $route should have children")
+        }
+    }
+
+    @Test
+    fun `content a carries style and navigation action`() = testApplication {
+        application { module(deps) }
+        val component = Json.decodeFromString<AppComponent>(client.get("/content/a").bodyAsText())
+
+        assertEquals(ComponentType.VERTICAL, component.type)
+        val all = component.flatten()
+        assertTrue(all.any { it.id == "abTpuT" && it.type == ComponentType.EDIT_TEXT })
+        val navigation = all.single { it.action?.navigate == "e" }
+        assertEquals(listOf("abTpuT"), navigation.action?.keys)
+        assertEquals(listOf(0, 50, 0, 0), all.first { it.id == "abTuT" }.style?.padding)
+    }
+
+    @Test
+    fun `content e echoes received data`() = testApplication {
+        application { module(deps) }
+        val response = client.get("/content/e") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"abTpuT":"carried over"}""")
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        val component = Json.decodeFromString<AppComponent>(response.bodyAsText())
+        assertEquals(ComponentType.TEXT, component.type)
+        assertEquals("carried over", component.data?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `click routes resolve known ids`() = testApplication {
+        application { module(deps) }
+
+        val edit = Json.decodeFromString<AppComponent>(client.post("/click122").bodyAsText())
+        assertEquals(ComponentType.VERTICAL, edit.type)
+        assertTrue(edit.flatten().any { it.id == "666" && it.type == ComponentType.BUTTON })
+
+        val submitted = Json.decodeFromString<AppComponent>(
+            client.post("/click666") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"abTuT":"typed text"}""")
+            }.bodyAsText(),
+        )
+        assertTrue(submitted.flatten().any { it.id == "11116" && it.data?.jsonPrimitive?.content == "typed text" })
+
+        val database = Json.decodeFromString<AppComponent>(
+            client.post("/click777") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"abTuT":"from db"}""")
+            }.bodyAsText(),
+        )
+        assertTrue(database.flatten().any { it.data?.jsonPrimitive?.content == "from db" })
+
+        val list = Json.decodeFromString<AppComponent>(client.post("/click112").bodyAsText())
+        assertEquals(ComponentType.SCROLL_VERTICAL, list.type)
+    }
+
+    @Test
+    fun `capabilities page offers every capability`() = testApplication {
+        application { module(deps) }
+        val component = Json.decodeFromString<AppComponent>(client.get("/content/capabilities").bodyAsText())
+
+        val requests = component.flatten().mapNotNull { it.action?.request }
+
+        assertEquals(Capability.entries.toSet(), requests.map { it.capability }.toSet())
+        assertEquals("capability-nfc", requests.first { it.capability == Capability.NFC }.resultKey)
+    }
+
+    @Test
+    fun `capability results are echoed back`() = testApplication {
+        application { module(deps) }
+        val response = client.post("/capability-result") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"capability-nfc":"04a2b3"}""")
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.bodyAsText().contains("04a2b3"))
+    }
+
+    @Test
+    fun `unknown click id is not found`() = testApplication {
+        application { module(deps) }
+        assertEquals(HttpStatusCode.NotFound, client.post("/click999").status)
+    }
+
+    @Test
+    fun `auth login proxies backend token`() = testApplication {
+        application { module(deps) }
+        val response = client.post("/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"username":"abc","password":"123"}""")
+        }
+        assertEquals(HttpStatusCode.OK, response.status)
+        val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+        assertEquals("backend-token", body.getValue("token").jsonPrimitive.content)
+        assertEquals(listOf("a", "b", "c", "d", "e"), Json.decodeFromString<List<String>>(body.getValue("routes").toString()))
+    }
+
+    @Test
+    fun `auth login maps backend bad request to wrong mail`() = testApplication {
+        application { module(testDependencies(jsonEngine(HttpStatusCode.BadRequest, """{"error":"unknown"}"""))) }
+        val response = client.post("/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"username":"ghost","password":"123"}""")
+        }
+        assertEquals(400_001, Json.decodeFromString<BackendError>(response.bodyAsText()).errorCode)
+    }
+
+    @Test
+    fun `auth login maps backend unauthorized to wrong password`() = testApplication {
+        application { module(testDependencies(jsonEngine(HttpStatusCode.Unauthorized, """{"error":"bad password"}"""))) }
+        val response = client.post("/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"username":"abc","password":"wrong"}""")
+        }
+        assertEquals(401_001, Json.decodeFromString<BackendError>(response.bodyAsText()).errorCode)
+    }
+
+    @Test
+    fun `auth login turns backend failure into server error`() = testApplication {
+        application { module(testDependencies(jsonEngine(HttpStatusCode.InternalServerError, "boom"))) }
+        val response = client.post("/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"username":"abc","password":"123"}""")
+        }
+        assertEquals(HttpStatusCode.InternalServerError, response.status)
+    }
+}

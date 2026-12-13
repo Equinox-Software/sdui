@@ -1,35 +1,24 @@
 package sdui_frontend
 
-import io.ktor.application.*
-import io.ktor.features.*
-import io.ktor.request.*
-import io.ktor.serialization.*
-import io.ktor.server.cio.*
-import io.ktor.server.engine.*
-import kotlinx.serialization.json.*
-import org.slf4j.event.*
-import sdui_frontend.plugins.*
-
+import io.ktor.server.application.Application
+import io.ktor.server.cio.CIO
+import io.ktor.server.engine.embeddedServer
+import sdui_frontend.config.ServerDependencies
+import sdui_frontend.plugins.configureMonitoring
+import sdui_frontend.plugins.configureRouting
+import sdui_frontend.plugins.configureSerialization
+import sdui_frontend.security.configureSecurity
 
 fun main() {
-    embeddedServer(CIO, System.getenv("PORT").toInt()) {
-        install(ContentNegotiation) {
-            json(Json {
-                prettyPrint = true
-                //     isLenient = true
-                ignoreUnknownKeys = true
-            })
-        }
-
-        install(CallLogging) {
-            level = Level.INFO
-            filter { call -> call.request.path().startsWith("/") }
-        }
-
-        configureSecurity()
-
-        configureRouting()
-
-    }.start(wait = true)
+    val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
+    embeddedServer(CIO, port = port, module = Application::module).start(wait = true)
 }
 
+fun Application.module() = module(ServerDependencies.fromEnvironment())
+
+fun Application.module(dependencies: ServerDependencies) {
+    configureSerialization()
+    configureMonitoring()
+    configureSecurity(dependencies.auth)
+    configureRouting(dependencies.backendClient)
+}

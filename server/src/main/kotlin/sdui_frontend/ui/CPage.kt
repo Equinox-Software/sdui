@@ -1,51 +1,34 @@
 package sdui_frontend.ui
 
-import kotlinx.serialization.*
-import kotlinx.serialization.json.*
-import sdui_frontend.ui.component.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.JsonElement
+import sdui_frontend.ui.component.AppComponent
 
 @Suppress("FunctionName")
-fun CPage(layout: AppComponent, data: CData): Page {
-
-    /*  val encodedData = emptyMap<String, JsonElement>().toMutableMap()
-
-      data.forEach { (k, v) ->
-          encodedData[k] = SerializeAny().ss(v)
-
-      }
-
-     */
-
-    return Page(
-        layout, when (data) {
-            is CData.CString -> Json.encodeToJsonElement(data.value)
-            is CData.CInt -> Json.encodeToJsonElement(data.value)
-            is CData.CBoolean -> Json.encodeToJsonElement(data.value)
-            is CData.CLong -> Json.encodeToJsonElement(data.value)
-            /*    is List<*> -> Json.encodeToJsonElement(ListSerializer(), data)
-
-                ) */
-            is CData.CMap -> Json.encodeToJsonElement(data.map)
-            is CData.CMapStr -> Json.encodeToJsonElement(data.map)
-            is CData.CList -> Json.encodeToJsonElement(data.list)
-
-        }
-    )
-}
+fun CPage(layout: AppComponent, data: CData): Page = Page(layout, data.toJsonElement())
 
 @Serializable
-sealed class CData {
-    data class CString(val value: String) : CData()
-    data class CInt(val value: Int) : CData()
-    data class CBoolean(val value: Boolean) : CData()
-    data class CLong(val value: Long) : CData()
-    data class CList(val list: List<String>) : CData()
-    data class CMapStr(val map: Map<String, String>) : CData()
-    data class CMap(val map: Map<String, CData>) : CData()
+sealed interface CData {
+    data class CString(val value: String) : CData
+    data class CInt(val value: Int) : CData
+    data class CBoolean(val value: Boolean) : CData
+    data class CLong(val value: Long) : CData
+    data class CList(val list: List<String>) : CData
+    data class CMapStr(val map: Map<String, String>) : CData
+    data class CMap(val map: Map<String, CData>) : CData
 }
 
+fun CData.toJsonElement(): JsonElement = when (this) {
+    is CData.CString -> Json.encodeToJsonElement(value)
+    is CData.CInt -> Json.encodeToJsonElement(value)
+    is CData.CBoolean -> Json.encodeToJsonElement(value)
+    is CData.CLong -> Json.encodeToJsonElement(value)
+    is CData.CList -> Json.encodeToJsonElement(list)
+    is CData.CMapStr -> Json.encodeToJsonElement(map)
+    is CData.CMap -> Json.encodeToJsonElement(map.mapValues { (_, value) -> value.toJsonElement() })
+}
 
 @Serializable
 data class Page(val layout: AppComponent, val data: JsonElement)
-
-

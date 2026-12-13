@@ -1,68 +1,67 @@
 package sdui_frontend.ui.component
 
-import sdui_frontend.ui.action.*
-import sdui_frontend.ui.style.*
-import sdui_frontend.ui.type.ComponentType.*
+import sdui_frontend.ui.action.CAction
+import sdui_frontend.ui.style.CStyle
+import sdui_frontend.ui.type.ComponentType
 
-@Suppress("FunctionName")
 object TopLevelLayout {
-    fun AppLazyColumn(
+    fun lazyColumn(
         id: String,
         action: (CAction.() -> Unit)? = null,
         style: (CStyle.() -> Unit)? = null,
-        children: AppComponent.() -> Unit
-    ) =
-        AppComponent(
-            id,
-            SCROLL_VERTICAL,
-            action?.let { CAction().apply(it) },
-            style?.let { CStyle().apply(it) }).apply(children)
+        children: AppComponent.() -> Unit,
+    ) = AppComponent(
+        id = id,
+        type = ComponentType.SCROLL_VERTICAL,
+        action = action?.let { CAction().apply(it) },
+        style = style?.let { CStyle().apply(it) },
+    ).apply(children)
 
-    fun AppLazyRow(
+    fun lazyRow(
         id: String,
         action: (CAction.() -> Unit)? = null,
         style: (CStyle.() -> Unit)? = null,
-        children: AppComponent.() -> Unit
-    ) =
-        AppComponent(
-            id,
-            SCROLL_HORIZONTAL,
-            action?.let { CAction().apply(it) },
-            style?.let { CStyle().apply(it) }).apply(children)
+        children: AppComponent.() -> Unit,
+    ) = AppComponent(
+        id = id,
+        type = ComponentType.SCROLL_HORIZONTAL,
+        action = action?.let { CAction().apply(it) },
+        style = style?.let { CStyle().apply(it) },
+    ).apply(children)
 
-    fun AppBox(
+    fun box(
         id: String,
         action: (CAction.() -> Unit)? = null,
         style: (CStyle.() -> Unit)? = null,
-        children: AppComponent.() -> Unit
-    ) =
-        AppComponent(
-            id,
-            BOX,
-            action?.let { CAction().apply(it) },
-            style?.let { CStyle().apply(it) }).apply(children)
+        children: AppComponent.() -> Unit,
+    ) = AppComponent(
+        id = id,
+        type = ComponentType.BOX,
+        action = action?.let { CAction().apply(it) },
+        style = style?.let { CStyle().apply(it) },
+    ).apply(children)
 
-    fun AppColumn(
+    fun column(
         id: String,
         action: (CAction.() -> Unit)? = null,
         style: (CStyle.() -> Unit)? = null,
-        children: AppComponent.() -> Unit
-    ) =
-        AppComponent(
-            id,
-            VERTICAL,
-            action?.let { CAction().apply(it) },
-            style?.let { CStyle().apply(it) }).apply(children)
+        children: AppComponent.() -> Unit,
+    ) = AppComponent(
+        id = id,
+        type = ComponentType.VERTICAL,
+        action = action?.let { CAction().apply(it) },
+        style = style?.let { CStyle().apply(it) },
+    ).apply(children)
 
-    fun AppRow(
+    fun row(
         id: String,
         action: (CAction.() -> Unit)? = null,
         style: (CStyle.() -> Unit)? = null,
-        children: AppComponent.() -> Unit
-    ) =
-        AppComponent(
-            id,
-            HORIZONTAL,
-            action?.let { CAction().apply(it) },
-            style?.let { CStyle().apply(it) }).apply(children)
+        children: AppComponent.() -> Unit,
+    ) = AppComponent(
+        id = id,
+        type = ComponentType.HORIZONTAL,
+        action = action?.let { CAction().apply(it) },
+        style = style?.let { CStyle().apply(it) },
+    ).apply(children)
 }

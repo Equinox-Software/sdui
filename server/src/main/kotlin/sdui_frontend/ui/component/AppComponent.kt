@@ -1,12 +1,16 @@
 package sdui_frontend.ui.component
 
-import kotlinx.serialization.*
-import kotlinx.serialization.json.*
-import sdui_frontend.ui.action.*
-import sdui_frontend.ui.style.*
-import sdui_frontend.ui.type.*
+import kotlinx.serialization.Contextual
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import sdui_frontend.ui.action.CAction
+import sdui_frontend.ui.style.CStyle
+import sdui_frontend.ui.type.ComponentType
 
-@Suppress("FunctionName")
+/**
+ * One node of a server-driven UI tree. The serialized shape is the wire contract
+ * consumed by the Android client: id, type, optional data/children/action/style.
+ */
 @Serializable
 class AppComponent(
     val id: String,
@@ -14,69 +18,90 @@ class AppComponent(
     val action: CAction? = null,
     val style: CStyle? = null,
     var data: JsonElement? = null,
-    val children: MutableList<@Contextual AppComponent>? = mutableListOf()
+    val children: MutableList<@Contextual AppComponent>? = mutableListOf(),
 ) {
-    fun AppText(
-        id: String, text: String,
+    fun text(
+        id: String,
+        text: String,
         action: (CAction.() -> Unit)? = null,
-        style: (CStyle.() -> Unit)? = null
-    ) = this.children?.add(TopLevelWidget.AppText(id, text, action, style))
+        style: (CStyle.() -> Unit)? = null,
+    ) {
+        children?.add(TopLevelWidget.text(id, text, action, style))
+    }
 
-    fun AppEditText(
-        id: String, text: String,
+    fun editText(
+        id: String,
+        text: String,
         action: (CAction.() -> Unit)? = null,
-        style: (CStyle.() -> Unit)? = null
-    ) = this.children?.add(TopLevelWidget.AppEditText(id, text, action, style))
+        style: (CStyle.() -> Unit)? = null,
+    ) {
+        children?.add(TopLevelWidget.editText(id, text, action, style))
+    }
 
-    fun AppImage(
-        id: String, url: String,
+    fun image(
+        id: String,
+        url: String,
         action: (CAction.() -> Unit)? = null,
-        style: (CStyle.() -> Unit)? = null
-    ) = this.children?.add(TopLevelWidget.AppImage(id, url, action, style))
+        style: (CStyle.() -> Unit)? = null,
+    ) {
+        children?.add(TopLevelWidget.image(id, url, action, style))
+    }
 
-    fun AppButton(
-        id: String, text: String,
+    fun button(
+        id: String,
+        text: String,
         style: (CStyle.() -> Unit)? = null,
         action: (CAction.() -> Unit),
-    ) = this.children?.add(TopLevelWidget.AppButton(id, text, style, action))
+    ) {
+        children?.add(TopLevelWidget.button(id, text, style, action))
+    }
 
-    fun AppLazyColumn(
+    fun lazyColumn(
         id: String,
         action: (CAction.() -> Unit)? = null,
         style: (CStyle.() -> Unit)? = null,
-        content: AppComponent.() -> Unit
-    ) = this.children?.add(TopLevelLayout.AppLazyColumn(id, action, style, content))
+        content: AppComponent.() -> Unit,
+    ) {
+        children?.add(TopLevelLayout.lazyColumn(id, action, style, content))
+    }
 
-    fun AppLazyRow(
+    fun lazyRow(
         id: String,
         action: (CAction.() -> Unit)? = null,
         style: (CStyle.() -> Unit)? = null,
-        content: AppComponent.() -> Unit
-    ) = this.children?.add(TopLevelLayout.AppLazyRow(id, action, style, content))
+        content: AppComponent.() -> Unit,
+    ) {
+        children?.add(TopLevelLayout.lazyRow(id, action, style, content))
+    }
 
-    fun AppBox(
+    fun box(
         id: String,
         action: (CAction.() -> Unit)? = null,
         style: (CStyle.() -> Unit)? = null,
-        content: AppComponent.() -> Unit
-    ) = this.children?.add(TopLevelLayout.AppBox(id, action, style, content))
+        content: AppComponent.() -> Unit,
+    ) {
+        children?.add(TopLevelLayout.box(id, action, style, content))
+    }
 
-    fun AppColumn(
+    fun column(
         id: String,
         action: (CAction.() -> Unit)? = null,
         style: (CStyle.() -> Unit)? = null,
-        content: AppComponent.() -> Unit
-    ) = this.children?.add(TopLevelLayout.AppColumn(id, action, style, content))
+        content: AppComponent.() -> Unit,
+    ) {
+        children?.add(TopLevelLayout.column(id, action, style, content))
+    }
 
-    fun AppRow(
+    fun row(
         id: String,
         action: (CAction.() -> Unit)? = null,
         style: (CStyle.() -> Unit)? = null,
-        content: AppComponent.() -> Unit
-    ) = this.children?.add(TopLevelLayout.AppRow(id, action, style, content))
+        content: AppComponent.() -> Unit,
+    ) {
+        children?.add(TopLevelLayout.row(id, action, style, content))
+    }
 
-    fun AppDivider(
-        id: String, style: (CStyle.() -> Unit)? = null
-    ) = this.children?.add(TopLevelGeneric.AppDivider(id, style))
-
+    fun divider(id: String, style: (CStyle.() -> Unit)? = null) {
+        children?.add(TopLevelGeneric.divider(id, style))
+    }
 }

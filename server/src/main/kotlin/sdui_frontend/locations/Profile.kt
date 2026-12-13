@@ -1,16 +1,15 @@
 package sdui_frontend.locations
 
-import io.ktor.locations.*
+import io.ktor.resources.Resource
 
-@Location("/location/{name}")
+@Resource("/location/{name}")
 class Profile(val name: String, val arg1: Int = 42, val arg2: String = "default")
 
-@Location("/type/{name}")
+@Resource("/type/{name}")
 data class Type(val name: String) {
-    @Location("/edit")
+    @Resource("/edit")
     data class Edit(val type: Type)
 
-    @Location("/list/{page}")
+    @Resource("/list/{page}")
     data class List(val type: Type, val page: Int)
 }
-
