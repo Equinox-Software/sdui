@@ -32,6 +32,11 @@ import nyx.sdui.hardware.engines.CameraEngine
 import nyx.sdui.hardware.engines.LocationEngine
 import nyx.sdui.hardware.engines.NfcEngine
 import nyx.sdui.hardware.engines.PaymentEngine
+import nyx.sdui.hardware.engines.PaymentLauncher
+import nyx.sdui.hardware.engines.PaymentOutcome
+import nyx.sdui.hardware.engines.PaymentRequest
+import nyx.sdui.hardware.engines.VrPaymeContract
+import nyx.sdui.hardware.engines.VrPaymeGateway
 import nyx.sdui.hardware.engines.ZebraScannerEngine
 import nyx.sdui.network.EncryptedCredentialsStore
 import nyx.sdui.network.EncryptedServerSettingsStore
@@ -49,6 +54,21 @@ import java.io.File
 class MainActivity : ComponentActivity() {
 
     private var photoResult: CompletableDeferred<String?>? = null
+    private var paymentResult: CompletableDeferred<PaymentOutcome>? = null
+
+    private val runPayment = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val pending = paymentResult
+        paymentResult = null
+        val outcome = when (result.resultCode) {
+            android.app.Activity.RESULT_OK ->
+                PaymentOutcome.Approved(result.data?.getStringExtra(VrPaymeContract.EXTRA_RESULT_REFERENCE))
+            android.app.Activity.RESULT_CANCELED -> PaymentOutcome.Cancelled
+            else -> PaymentOutcome.Declined(
+                result.data?.getStringExtra(VrPaymeContract.EXTRA_RESULT_REASON) ?: "unknown reason",
+            )
+        }
+        pending?.complete(outcome)
+    }
 
     private val takePicture: ActivityResultLauncher<Void?> =
         registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
@@ -68,8 +88,12 @@ class MainActivity : ComponentActivity() {
                     capturePhoto = ::capturePhoto,
                 ),
                 ZebraScannerEngine(this),
-                // Plug a VR Payme (or other provider) SDK adapter in here:
-                PaymentEngine(gateway = null),
+                PaymentEngine(
+                    gateway = VrPaymeGateway(
+                        context = this,
+                        launcher = PaymentLauncher { request -> launchPayment(request) },
+                    ),
+                ),
             ),
         )
     }
@@ -126,6 +150,14 @@ class MainActivity : ComponentActivity() {
         val file = File(cacheDir, "capture-${System.currentTimeMillis()}.png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         return file.absolutePath
+    }
+
+    private suspend fun launchPayment(request: PaymentRequest): PaymentOutcome {
+        check(paymentResult == null) { "A payment is already running" }
+        val result = CompletableDeferred<PaymentOutcome>()
+        paymentResult = result
+        runPayment.launch(VrPaymeContract.paymentIntent(request))
+        return result.await()
     }
 
     private suspend fun capturePhoto(): String? {
