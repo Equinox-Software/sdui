@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="sdui_backend.UtilTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-13T15:28:57.295Z" hostname="apps" time="0.002">
-  <properties/>
-  <testcase name="withoutWhitespaces strips every whitespace character()" classname="sdui_backend.UtilTest" time="0.001"/>
-  <testcase name="pair keyed map supports get and set operators()" classname="sdui_backend.UtilTest" time="0.001"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

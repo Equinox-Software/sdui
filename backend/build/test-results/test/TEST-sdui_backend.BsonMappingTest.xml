@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="sdui_backend.BsonMappingTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-13T15:28:56.815Z" hostname="apps" time="0.044">
-  <properties/>
-  <testcase name="profile document can be read back()" classname="sdui_backend.BsonMappingTest" time="0.02"/>
-  <testcase name="profile document is stored under _id()" classname="sdui_backend.BsonMappingTest" time="0.004"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>
