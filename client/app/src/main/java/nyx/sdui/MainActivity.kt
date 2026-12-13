@@ -46,7 +46,6 @@ import nyx.sdui.hardware.engines.VrPaymeGateway
 import nyx.sdui.hardware.engines.WedgeScannerEngine
 import nyx.sdui.hardware.engines.ZebraScannerEngine
 import nyx.sdui.scanner.CodeScanner
-import nyx.sdui.ui.theme.SduiTheme
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -145,13 +144,11 @@ class MainActivity : ComponentActivity() {
                     .focusable()
                     .onPreviewKeyEvent { event -> wedgeScanner.onKeyEvent(event.nativeKeyEvent) },
             ) {
-                SduiTheme {
-                    SduiApp(
-                        viewModel = viewModel,
-                        notify = { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() },
-                        qrScanner = QrScanner { scanCode() },
-                    )
-                }
+                SduiApp(
+                    viewModel = viewModel,
+                    notify = { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() },
+                    qrScanner = QrScanner { scanCode() },
+                )
 
                 if (showScanner) {
                     CodeScanner(

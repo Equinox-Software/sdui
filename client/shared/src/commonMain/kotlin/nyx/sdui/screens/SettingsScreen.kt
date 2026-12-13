@@ -29,11 +29,19 @@ private val languageOptions = listOf(
     LanguageOption("de", "Deutsch"),
 )
 
+private val appearanceOptions = listOf(
+    LanguageOption(null, "System"),
+    LanguageOption("light", "Light"),
+    LanguageOption("dark", "Dark"),
+)
+
 @Composable
 fun SettingsScreen(
     username: String?,
     language: String?,
     onLanguageChange: (String?) -> Unit,
+    darkMode: String? = null,
+    onDarkModeChange: (String?) -> Unit = {},
     exportStatus: String?,
     onExportLogs: () -> Unit,
     onLogout: () -> Unit,
@@ -64,6 +72,24 @@ fun SettingsScreen(
                     FilterChip(
                         selected = language == option.tag,
                         onClick = { onLanguageChange(option.tag) },
+                        label = { Text(option.label) },
+                    )
+                }
+            }
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+            Text("Appearance", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Dark mode applies immediately and is remembered on this device.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                appearanceOptions.forEach { option ->
+                    FilterChip(
+                        selected = darkMode == option.tag,
+                        onClick = { onDarkModeChange(option.tag) },
                         label = { Text(option.label) },
                     )
                 }

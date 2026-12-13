@@ -28,8 +28,19 @@ sealed interface UiState {
         val backStack: List<String> = emptyList(),
         val page: Component? = null,
         val loading: Boolean = true,
+        /**
+         * The load is taking unusually long - the backend is likely waiting for
+         * its service. The UI escalates from the small to the big spinner.
+         */
+        val loadingSlow: Boolean = false,
         val error: String? = null,
+        /** Server request id of the failed load, shown so support can find the log line. */
+        val errorRequestId: String? = null,
     ) : UiState
 
-    data class Error(val title: String, val message: String) : UiState
+    data class Error(
+        val title: String,
+        val message: String,
+        val requestId: String? = null,
+    ) : UiState
 }

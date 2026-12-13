@@ -151,6 +151,67 @@ class HttpSduiRepositoryTest {
     }
 
     @Test
+    fun `theme is fetched from the theme route`() = runTest {
+        var requestedUrl: String? = null
+        val themeJson = """{"name":"Brand","light":{"primary":"#112233","onPrimary":"#FFFFFF","secondary":"#625B71","tertiary":"#7D5260","background":"#FFFBFE","onBackground":"#1C1B1F","surface":"#FFFBFE","onSurface":"#1C1B1F","error":"#B3261E","onError":"#FFFFFF"},"dark":{"primary":"#D0BCFF","onPrimary":"#381E72","secondary":"#CCC2DC","tertiary":"#EFB8C8","background":"#1C1B1F","onBackground":"#E6E1E5","surface":"#1C1B1F","onSurface":"#E6E1E5","error":"#F2B8B5","onError":"#601410"}}"""
+        val engine = MockEngine { request ->
+            requestedUrl = request.url.toString()
+            respond(themeJson, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+
+        val theme = repository(engine).getTheme()
+
+        assertEquals("Brand", theme?.name)
+        assertEquals("#112233", theme?.light?.primary)
+        assertEquals("#D0BCFF", theme?.dark?.primary)
+        assertTrue(requestedUrl!!.endsWith("/theme"))
+    }
+
+    @Test
+    fun `missing theme yields null instead of failing`() = runTest {
+        val engine = jsonEngine(HttpStatusCode.NotFound, "nope")
+
+        assertEquals(null, repository(engine).getTheme())
+    }
+
+    @Test
+    fun `server error exposes the request id from the response header`() = runTest {
+        val engine = MockEngine {
+            respond(
+                """{"errorCode":500,"message":"Something went wrong on the server. Please try again later.","requestId":"req-42"}""",
+                HttpStatusCode.InternalServerError,
+                headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.XRequestId to listOf("req-42")),
+            )
+        }
+
+        val error = assertFailsWith<nyx.sdui.network.SduiRequestException> {
+            repository(engine).getContent("a", emptyMap())
+        }
+
+        assertEquals("req-42", error.requestId)
+        assertEquals(500, error.statusCode)
+        assertEquals("Something went wrong on the server. Please try again later.", error.message)
+    }
+
+    @Test
+    fun `non-json server error still carries the request id`() = runTest {
+        val engine = MockEngine {
+            respond(
+                "boom",
+                HttpStatusCode.BadGateway,
+                headersOf(HttpHeaders.ContentType to listOf("text/plain"), HttpHeaders.XRequestId to listOf("req-plain")),
+            )
+        }
+
+        val error = assertFailsWith<nyx.sdui.network.SduiRequestException> {
+            repository(engine).getContent("a", emptyMap())
+        }
+
+        assertEquals("req-plain", error.requestId)
+        assertTrue(error.message!!.contains("502"))
+    }
+
+    @Test
     fun `click posts to the click route`() = runTest {
         var requestedUrl: String? = null
         var method: HttpMethod? = null

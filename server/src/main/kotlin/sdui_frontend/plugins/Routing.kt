@@ -65,6 +65,7 @@ import sdui_frontend.pages.checkoutPage
 import sdui_frontend.pages.imagesPage
 import sdui_frontend.pages.indexPage
 import sdui_frontend.pages.routesFor
+import sdui_frontend.theme.ThemeConfig
 import sdui_frontend.pdf.ContractPdf
 import sdui_frontend.domain.SignatureData
 import sdui_frontend.pages.orderPage
@@ -84,6 +85,7 @@ fun Application.configureRouting(
     backendHost: String?,
     authService: AuthService,
     backendApi: BackendApi,
+    theme: ThemeConfig,
 ) {
     install(Resources)
     install(SSE)
@@ -97,6 +99,9 @@ fun Application.configureRouting(
         }
         get("/version") {
             call.respond(ServerVersion(SduiVersion.SERVER, SduiVersion.API, SduiVersion.MIN_CLIENT_API))
+        }
+        get("/theme") {
+            call.respond(theme)
         }
         get<Profile> {
             call.respondText("Location: name=${it.name}, arg1=${it.arg1}, arg2=${it.arg2}")

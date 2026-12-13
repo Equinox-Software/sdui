@@ -1,5 +1,6 @@
 package sdui_frontend.plugins
 
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationCallPipeline
@@ -25,6 +26,7 @@ data class VersionMismatch(
     val serverApi: Int,
     val clientApi: Int,
     val message: String,
+    val requestId: String? = null,
 )
 
 /**
@@ -43,6 +45,7 @@ suspend fun ApplicationCall.checkClientVersion(): Boolean {
             clientApi = clientApi,
             message = "App API version $clientApi is not compatible with server API version " +
                 "${SduiVersion.API} (server ${SduiVersion.SERVER}). This will cause failures - please update the app.",
+            requestId = response.headers[HttpHeaders.XRequestId],
         ),
     )
     return false

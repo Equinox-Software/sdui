@@ -40,6 +40,13 @@ class EncryptedServerSettingsStore(context: Context) : ServerSettingsStore {
         return updated
     }
 
+    override fun setDarkMode(darkMode: String?): ServerSettings {
+        val updated = current.copy(darkMode = darkMode)
+        prefs.edit { if (darkMode == null) remove(KEY_DARK_MODE) else putString(KEY_DARK_MODE, darkMode) }
+        current = updated
+        return updated
+    }
+
     private fun persist(settings: ServerSettings) {
         prefs.edit {
             putString(KEY_SERVER_URL, settings.serverUrl)
@@ -55,6 +62,7 @@ class EncryptedServerSettingsStore(context: Context) : ServerSettingsStore {
             ?.let { runCatching { Json.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
             .orEmpty(),
         language = prefs.getString(KEY_LANGUAGE, null),
+        darkMode = prefs.getString(KEY_DARK_MODE, null),
     )
 
     private companion object {
@@ -62,6 +70,7 @@ class EncryptedServerSettingsStore(context: Context) : ServerSettingsStore {
         const val KEY_AUTO_CONNECT = "auto_connect"
         const val KEY_HISTORY = "server_history"
         const val KEY_LANGUAGE = "language"
+        const val KEY_DARK_MODE = "dark_mode"
         const val MAX_HISTORY = 10
     }
 }

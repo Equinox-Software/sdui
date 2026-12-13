@@ -11,6 +11,7 @@ class VersionMismatchException(
     val serverApi: Int,
     val clientApi: Int,
     message: String,
+    val requestId: String? = null,
 ) : Exception(message)
 
 @kotlinx.serialization.Serializable
@@ -19,4 +20,5 @@ data class VersionMismatchPayload(
     val serverApi: Int = 0,
     val clientApi: Int = 0,
     val message: String = "",
+    val requestId: String? = null,
 )

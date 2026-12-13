@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlin.reflect.KClass
@@ -21,10 +22,12 @@ import nyx.sdui.hardware.CapabilityRequest
 import nyx.sdui.hardware.CapabilityResult
 import nyx.sdui.logging.AppLog
 import nyx.sdui.logging.LogExporter
+import nyx.sdui.model.ServerTheme
 import nyx.sdui.model.UserLogin
 import nyx.sdui.network.AuthResult
 import nyx.sdui.network.FileSaver
 import nyx.sdui.network.InMemoryServerSettingsStore
+import nyx.sdui.network.SduiRequestException
 import nyx.sdui.network.SduiRepository
 import nyx.sdui.network.ServerSettingsStore
 import nyx.sdui.network.normalizeServerUrl
@@ -56,6 +59,14 @@ class MainViewModel(
     private val _exportStatus = MutableStateFlow<String?>(null)
     val exportStatus: StateFlow<String?> = _exportStatus.asStateFlow()
 
+    /** Theme of the connected server (read by the server at start), null until fetched. */
+    private val _theme = MutableStateFlow<ServerTheme?>(null)
+    val theme: StateFlow<ServerTheme?> = _theme.asStateFlow()
+
+    /** Appearance preference: "dark", "light", or null = follow the system. */
+    private val _darkMode = MutableStateFlow(serverSettings.current.darkMode)
+    val darkMode: StateFlow<String?> = _darkMode.asStateFlow()
+
     val username: String? get() = repository.getUserLogin()?.username
 
     /** Values entered in edit-text components and capability results, keyed by component id. */
@@ -63,10 +74,13 @@ class MainViewModel(
 
     private var keys: List<String>? = null
     private var contentJob: Job? = null
+    private var slowJob: Job? = null
+    private var themeJob: Job? = null
     private var liveJob: Job? = null
 
     init {
         val settings = serverSettings.current
+        if (settings.serverUrl != null) fetchTheme()
         if (settings.autoConnect && settings.serverUrl != null) {
             startLogin()
         } else {
@@ -100,6 +114,7 @@ class MainViewModel(
             return
         }
         serverSettings.connect(normalized, selection.autoConnect)
+        fetchTheme()
         startLogin()
     }
 
@@ -118,6 +133,21 @@ class MainViewModel(
     fun setLanguage(languageTag: String?) {
         serverSettings.setLanguage(languageTag)
         _language.value = languageTag
+    }
+
+    /** Applies immediately and persists for the next start. Unknown values mean "system". */
+    fun setDarkMode(darkMode: String?) {
+        val normalized = darkMode?.takeIf { it == "dark" || it == "light" }
+        serverSettings.setDarkMode(normalized)
+        _darkMode.value = normalized
+    }
+
+    /** Fetches the connected server's theme; failures simply keep the built-in colors. */
+    private fun fetchTheme() {
+        themeJob?.cancel()
+        themeJob = viewModelScope.launch {
+            repository.getTheme()?.let { theme -> _theme.value = theme }
+        }
     }
 
     fun logout() {
@@ -180,7 +210,11 @@ class MainViewModel(
                 }
 
                 is AuthResult.Failure -> {
-                    _uiState.value = UiState.Error("Login failed.", result.cause.message ?: "Unknown error")
+                    _uiState.value = UiState.Error(
+                        title = "Login failed.",
+                        message = result.cause.message ?: "Unknown error",
+                        requestId = result.cause.requestIdOrNull(),
+                    )
                 }
             }
         }
@@ -220,7 +254,10 @@ class MainViewModel(
             val message = runCatching {
                 val file = repository.download(route, data)
                 fileSaver.save(file.fileName, file.mimeType, file.bytes)
-            }.getOrElse { "Download failed: ${it.message}" }
+            }.getOrElse { error ->
+                val requestId = error.requestIdOrNull()?.let { " (request $it)" }.orEmpty()
+                "Download failed: ${error.message}$requestId"
+            }
             _events.send(UiEvent.DownloadFinished(message))
         }
     }
@@ -258,28 +295,48 @@ class MainViewModel(
         silent: Boolean = false,
     ) {
         contentJob?.cancel()
+        slowJob?.cancel()
         if (!silent) {
             _uiState.update { current ->
                 (current as? UiState.Content)?.copy(
                     currentRoute = route,
                     page = null,
                     loading = true,
+                    loadingSlow = false,
                     error = null,
+                    errorRequestId = null,
                 ) ?: current
+            }
+            // Still waiting after the threshold? The backend is presumably waiting
+            // for its service - escalate from the small to the big spinner.
+            slowJob = viewModelScope.launch {
+                delay(LOAD_SLOW_THRESHOLD_MS)
+                _uiState.update { current ->
+                    (current as? UiState.Content)?.takeIf { it.currentRoute == route && it.loading }
+                        ?.copy(loadingSlow = true) ?: current
+                }
             }
         }
         contentJob = viewModelScope.launch {
             runCatching { repository.getContent(route, selectedPageData() + payload) }
                 .onSuccess { page ->
+                    slowJob?.cancel()
                     _uiState.update { current ->
                         (current as? UiState.Content)?.takeIf { it.currentRoute == route }
-                            ?.copy(page = page, loading = false) ?: current
+                            ?.copy(page = page, loading = false, loadingSlow = false) ?: current
                     }
                 }
                 .onFailure { error ->
+                    slowJob?.cancel()
+                    AppLog.log("Loading $route failed: ${error.message}")
                     _uiState.update { current ->
                         (current as? UiState.Content)?.takeIf { it.currentRoute == route }
-                            ?.copy(loading = false, error = error.message ?: "Unknown error") ?: current
+                            ?.copy(
+                                loading = false,
+                                loadingSlow = false,
+                                error = error.message ?: "Unknown error",
+                                errorRequestId = error.requestIdOrNull(),
+                            ) ?: current
                     }
                 }
         }
@@ -290,6 +347,9 @@ class MainViewModel(
             ?: pageData.toMap()
 
     companion object {
+        /** After this, a page load counts as "backend waiting for its service". */
+        const val LOAD_SLOW_THRESHOLD_MS = 2_000L
+
         fun factory(
             repository: SduiRepository,
             capabilities: CapabilityManager,
@@ -302,4 +362,11 @@ class MainViewModel(
                 MainViewModel(repository, capabilities, serverSettings, logExporter, fileSaver) as T
         }
     }
+}
+
+/** The server request id carried by [SduiRequestException] / version errors, if any. */
+private fun Throwable.requestIdOrNull(): String? = when (this) {
+    is SduiRequestException -> requestId
+    is VersionMismatchException -> requestId
+    else -> null
 }

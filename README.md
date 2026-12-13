@@ -87,6 +87,22 @@ After signing in, the index page shows only the apps allowed for the user's role
 The settings button at the bottom shows the signed-in user, lets you switch the content language
 (English/German), export the app logs and log out.
 
+### Appearance, loading and errors
+
+- **Theme**: the server reads its theme file at start (`server/src/main/resources/theme.json`, or the
+  path in the `THEME_FILE` environment variable) and serves it at `GET /theme`. The client fetches it
+  on connect and applies the light/dark colors; an invalid file fails the server start with a clear
+  message. Without a server theme the client falls back to platform dynamic colors.
+- **Dark mode**: Settings -> Appearance switches between System, Light and Dark, applies immediately
+  and is remembered per device (all platforms).
+- **Loading**: waiting for the backend shows the small spinner (sign-in button, page loads). If a page
+  load takes longer than ~2 s - the backend is presumably waiting for its service - it escalates to a
+  full-screen big spinner saying so. Live reloads behind a visible page only show a slim progress bar.
+- **Errors**: failures show a friendly title and message plus the server's request id
+  (`Request ID: ...`). The same id is in the `X-Request-Id` response header, in error response bodies
+  and in the server log (MDC), so a user report maps straight to the log line. Unexpected server
+  exceptions answer with a generic message instead of internals.
+
 ## Roles and authentication
 
 - The backend puts the user's roles into the JWT (`roles` claim).
@@ -131,6 +147,7 @@ The settings button at the bottom shows the signed-in user, lets you switch the 
   bcrypt-hashed, and responses carry hardened headers (`nosniff`, `DENY`, `no-referrer`).
 - Every request is logged with a request id (propagated from `X-Request-ID` or generated), status,
   method, path and duration; logging runs through an async appender so I/O never blocks requests.
+  Error responses carry that request id in the body too, and the client shows it to the user.
 - Responses are gzip/deflate compressed and static SDUI pages are built once and pre-serialized.
 
 Measured on this host (50 connections, 8 s, Ktor 3 on JDK 21, G1):

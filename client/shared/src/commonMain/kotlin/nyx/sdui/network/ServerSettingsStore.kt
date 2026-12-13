@@ -12,6 +12,8 @@ data class ServerSettings(
     val history: List<String> = emptyList(),
     /** BCP-47 tag sent as Accept-Language, null = platform default. */
     val language: String? = null,
+    /** Appearance: "dark", "light", or null = follow the system. */
+    val darkMode: String? = null,
 )
 
 interface ServerSettingsStore {
@@ -25,6 +27,9 @@ interface ServerSettingsStore {
 
     /** Persists the display language used for server content. */
     fun setLanguage(languageTag: String?): ServerSettings
+
+    /** Persists the appearance: "dark", "light", or null = follow the system. */
+    fun setDarkMode(darkMode: String?): ServerSettings
 }
 
 /**
@@ -69,6 +74,11 @@ class InMemoryServerSettingsStore(initial: ServerSettings = ServerSettings()) : 
 
     override fun setLanguage(languageTag: String?): ServerSettings {
         current = current.copy(language = languageTag)
+        return current
+    }
+
+    override fun setDarkMode(darkMode: String?): ServerSettings {
+        current = current.copy(darkMode = darkMode)
         return current
     }
 }

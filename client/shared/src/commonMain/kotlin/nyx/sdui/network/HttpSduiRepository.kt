@@ -4,7 +4,10 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.sse.sse
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.call.body
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -16,7 +19,10 @@ import nyx.sdui.VersionMismatchPayload
 import nyx.sdui.components.base.Component
 import nyx.sdui.model.BackendError
 import nyx.sdui.model.RouteTokenResponse
+import nyx.sdui.model.ServerTheme
 import nyx.sdui.model.UserLogin
+import nyx.sdui.logging.AppLog
+import kotlinx.coroutines.CancellationException
 
 class HttpSduiRepository(
     private val client: HttpClient,
@@ -40,9 +46,25 @@ class HttpSduiRepository(
 
     private suspend fun requestAuth(user: UserLogin): AuthResult = try {
         val response = client.post("$baseUrl/auth/login") { setBody(user) }
+        // A version rejection is a failure, not a credential problem.
+        if (response.status == HttpStatusCode.UpgradeRequired) response.ensureOk()
         runCatching { AuthResult.Success(response.body<RouteTokenResponse>()) }
-            .getOrElse { AuthResult.Rejected(response.body<BackendError>()) }
+            .getOrElse {
+                val requestId = response.headers[HttpHeaders.XRequestId]
+                AuthResult.Rejected(
+                    runCatching { response.body<BackendError>() }.getOrNull()
+                        ?.copy(requestId = requestId)
+                        ?: BackendError(
+                            response.status.value,
+                            "Sign-in failed (HTTP ${response.status.value}).",
+                            requestId,
+                        ),
+                )
+            }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
+        AppLog.log("Login request failed: ${e.message}")
         AuthResult.Failure(e)
     }
 
@@ -50,20 +72,20 @@ class HttpSduiRepository(
         client.get("$baseUrl/content/$route") {
             applySduiHeaders()
             setBody(data.toJsonBody())
-        }.also { it.ensureCompatible() }.body()
+        }.also { it.ensureOk() }.body()
 
     override suspend fun performClick(id: String, data: Map<String, Any>): Component =
         client.post("$baseUrl/click$id") {
             applySduiHeaders()
             setBody(data.toJsonBody())
-        }.also { it.ensureCompatible() }.body()
+        }.also { it.ensureOk() }.body()
 
     override suspend fun download(route: String, data: Map<String, Any>): DownloadedFile {
         val response = client.post("$baseUrl/${route.trimStart('/')}") {
             applySduiHeaders()
             setBody(data.toJsonBody())
         }
-        response.ensureCompatible()
+        response.ensureOk()
         return DownloadedFile(
             fileName = response.headers[io.ktor.http.HttpHeaders.ContentDisposition]
                 ?.substringAfter("filename=\"", "")
@@ -92,15 +114,49 @@ class HttpSduiRepository(
         header(SduiVersion.CLIENT_VERSION_HEADER, SduiVersion.CLIENT_API.toString())
     }
 
-    /** Turns a version rejection into an error that names both versions. */
-    private suspend fun HttpResponse.ensureCompatible() {
-        if (status != io.ktor.http.HttpStatusCode.UpgradeRequired) return
-        val payload = runCatching { body<VersionMismatchPayload>() }.getOrNull()
-        throw VersionMismatchException(
-            serverApi = payload?.serverApi ?: -1,
-            clientApi = payload?.clientApi ?: SduiVersion.CLIENT_API,
-            message = payload?.message
-                ?: "App API version ${SduiVersion.CLIENT_API} is not compatible with the server. This will cause failures.",
+    override suspend fun getTheme(): ServerTheme? = try {
+        val response = client.get("$baseUrl/theme") { applySduiHeaders() }
+        if (!response.status.isSuccess()) {
+            AppLog.log("Server returned no theme (HTTP ${response.status.value})")
+            null
+        } else {
+            runCatching { response.body<ServerTheme>() }
+                .onFailure { AppLog.log("Could not parse the server theme: ${it.message}") }
+                .getOrNull()
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        AppLog.log("Could not fetch the server theme: ${e.message}")
+        null
+    }
+
+    /**
+     * Turns error responses into user-facing exceptions:
+     * - 426 -> [VersionMismatchException] naming both API versions
+     * - anything else -> [SduiRequestException] carrying the server's request id,
+     *   so the UI can show it and support can find the matching log line.
+     */
+    private suspend fun HttpResponse.ensureOk() {
+        if (status.isSuccess()) return
+        val requestId = headers[HttpHeaders.XRequestId]
+        if (status == HttpStatusCode.UpgradeRequired) {
+            val payload = runCatching { body<VersionMismatchPayload>() }.getOrNull()
+            throw VersionMismatchException(
+                serverApi = payload?.serverApi ?: -1,
+                clientApi = payload?.clientApi ?: SduiVersion.CLIENT_API,
+                message = payload?.message
+                    ?: "App API version ${SduiVersion.CLIENT_API} is not compatible with the server. This will cause failures.",
+                requestId = requestId ?: payload?.requestId,
+            )
+        }
+        val backendError = runCatching { body<BackendError>() }.getOrNull()
+        AppLog.log("Request failed: HTTP ${status.value} [requestId=${requestId ?: backendError?.requestId}]")
+        throw SduiRequestException(
+            message = backendError?.message
+                ?: "The server returned HTTP ${status.value} (${status.description}).",
+            requestId = requestId ?: backendError?.requestId,
+            statusCode = status.value,
         )
     }
 

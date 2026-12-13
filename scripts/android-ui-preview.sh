@@ -40,13 +40,25 @@ echo "Building and installing..."
 APK=$(ls "$REPO_ROOT/client/app/build/outputs/apk/debug/"*.apk | head -1)
 adb install -r "$APK" > /dev/null
 
+# Grant the runtime permissions the app asks for at start, so no permission
+# dialog covers the UI in the capture.
+for permission in android.permission.CAMERA android.permission.ACCESS_FINE_LOCATION android.permission.BLUETOOTH_CONNECT android.permission.BLUETOOTH_SCAN; do
+  adb shell pm grant nyx.sdui "$permission" 2>/dev/null || true
+done
+
 adb shell am force-stop nyx.sdui
 adb shell am start -n nyx.sdui/.MainActivity > /dev/null
-sleep 10
+sleep 15
 
-adb shell uiautomator dump /sdcard/ui.xml > /dev/null
-adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null
 adb exec-out screencap -p > "$OUT/screen.png"
+# The hierarchy dump occasionally fails on a still-settling window; retry a few times.
+for attempt in 1 2 3 4 5; do
+  if adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; then
+    adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null && break
+  fi
+  sleep 5
+done
+test -s "$OUT/ui.xml" || { echo "UI hierarchy dump failed, see screenshot: $OUT/screen.png"; exit 1; }
 
 echo "UI hierarchy: $OUT/ui.xml"
 echo "Screenshot:   $OUT/screen.png"

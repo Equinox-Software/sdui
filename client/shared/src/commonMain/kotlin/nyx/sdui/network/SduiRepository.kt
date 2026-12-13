@@ -3,6 +3,7 @@ package nyx.sdui.network
 import nyx.sdui.components.base.Component
 import nyx.sdui.model.BackendError
 import nyx.sdui.model.RouteTokenResponse
+import nyx.sdui.model.ServerTheme
 import nyx.sdui.model.UserLogin
 
 sealed interface AuthResult {
@@ -18,6 +19,12 @@ interface SduiRepository {
     suspend fun signUp(user: UserLogin): AuthResult
     suspend fun getContent(route: String, data: Map<String, Any>): Component
     suspend fun performClick(id: String, data: Map<String, Any>): Component
+
+    /**
+     * The UI theme the server was started with (GET /theme), or null when the server
+     * has none or cannot be reached. Cosmetic only - failures must not block the app.
+     */
+    suspend fun getTheme(): ServerTheme?
 
     /** Fetches [route] and returns the file the server responds with. */
     suspend fun download(route: String, data: Map<String, Any>): DownloadedFile

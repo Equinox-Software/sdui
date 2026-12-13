@@ -62,10 +62,12 @@ fun testDependencies(
     auth: AuthConfig = testAuthConfig(),
     backendHost: String? = "backend.test",
     backendApi: sdui_frontend.backend.BackendApi = sdui_frontend.backend.MockBackendApi(),
+    theme: sdui_frontend.theme.ThemeConfig = sdui_frontend.theme.ThemeSource.load(),
 ): ServerDependencies = ServerDependencies(
     backendClient = createBackendClient(backendEngine),
     auth = auth,
     backendHost = backendHost,
+    theme = theme,
     backendApi = backendApi,
 )
 

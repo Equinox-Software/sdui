@@ -15,6 +15,7 @@ import nyx.sdui.hardware.CapabilityResult
 import nyx.sdui.model.UserLogin
 import nyx.sdui.network.AuthResult
 import nyx.sdui.network.InMemoryServerSettingsStore
+import nyx.sdui.network.SduiRequestException
 import nyx.sdui.network.ServerSettings
 import nyx.sdui.util.WRONG_MAIL
 import nyx.sdui.util.WRONG_PASSWORD
@@ -381,6 +382,100 @@ class MainViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals("Logs saved to /tmp/logs.txt", viewModel.exportStatus.value)
+    }
+
+
+    @Test
+    fun `dark mode selection is persisted and exposed`() = runTest(dispatcher) {
+        val store = InMemoryServerSettingsStore()
+        val viewModel = MainViewModel(FakeSduiRepository(), serverSettings = store)
+
+        viewModel.setDarkMode("dark")
+        assertEquals("dark", store.current.darkMode)
+        assertEquals("dark", viewModel.darkMode.value)
+
+        viewModel.setDarkMode(null)
+        assertEquals(null, store.current.darkMode)
+        assertEquals(null, viewModel.darkMode.value)
+    }
+
+    @Test
+    fun `dark mode starts from the persisted preference`() = runTest(dispatcher) {
+        val store = InMemoryServerSettingsStore(ServerSettings(darkMode = "light"))
+        val viewModel = MainViewModel(FakeSduiRepository(), serverSettings = store)
+
+        assertEquals("light", viewModel.darkMode.value)
+    }
+
+    @Test
+    fun `server theme is fetched for the connected server`() = runTest(dispatcher) {
+        val theme = nyx.sdui.model.ServerTheme(
+            name = "Brand",
+            light = nyx.sdui.model.ServerColorTheme(
+                "#112233", "#FFFFFF", "#625B71", "#7D5260", "#FFFBFE",
+                "#1C1B1F", "#FFFBFE", "#1C1B1F", "#B3261E", "#FFFFFF",
+            ),
+            dark = nyx.sdui.model.ServerColorTheme(
+                "#D0BCFF", "#381E72", "#CCC2DC", "#EFB8C8", "#1C1B1F",
+                "#E6E1E5", "#1C1B1F", "#E6E1E5", "#F2B8B5", "#601410",
+            ),
+        )
+        val repository = loggedInRepository().apply { this.theme = theme }
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(theme, viewModel.theme.value)
+        assertTrue(repository.themeRequests >= 1)
+    }
+
+    @Test
+    fun `slow page load escalates to the big loading state`() = runTest(dispatcher) {
+        val repository = loggedInRepository().apply { contentDelayMs = 5_000 }
+        val viewModel = connected(repository)
+        testScheduler.runCurrent()
+        testScheduler.advanceTimeBy(MainViewModel.LOAD_SLOW_THRESHOLD_MS + 1)
+        testScheduler.runCurrent()
+
+        val slow = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertTrue(slow.loading)
+        assertTrue(slow.loadingSlow)
+
+        testScheduler.advanceUntilIdle()
+        val done = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertFalse(done.loading)
+        assertFalse(done.loadingSlow)
+        assertEquals("a", done.page?.id)
+    }
+
+    @Test
+    fun `content failure exposes the server request id`() = runTest(dispatcher) {
+        val repository = loggedInRepository()
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        repository.contentResults["b"] =
+            Result.failure(SduiRequestException("backend is down", requestId = "req-9", statusCode = 502))
+        viewModel.navigate("b")
+        testScheduler.advanceUntilIdle()
+
+        val failed = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertEquals("backend is down", failed.error)
+        assertEquals("req-9", failed.errorRequestId)
+    }
+
+    @Test
+    fun `login failure exposes the server request id`() = runTest(dispatcher) {
+        val repository = FakeSduiRepository().apply {
+            authResult = AuthResult.Failure(SduiRequestException("no route", requestId = "req-7"))
+        }
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.signIn("abc", "123")
+        testScheduler.advanceUntilIdle()
+
+        val error = assertIs<UiState.Error>(viewModel.uiState.value)
+        assertEquals("req-7", error.requestId)
     }
 
     @Test

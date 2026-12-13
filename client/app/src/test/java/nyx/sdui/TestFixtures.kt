@@ -5,6 +5,7 @@ import nyx.sdui.components.base.Component
 import nyx.sdui.components.base.ComponentType
 import nyx.sdui.model.BackendError
 import nyx.sdui.model.RouteTokenResponse
+import nyx.sdui.model.ServerTheme
 import nyx.sdui.model.UserLogin
 import nyx.sdui.network.AuthResult
 import nyx.sdui.network.CredentialsStore
@@ -40,6 +41,9 @@ class FakeCredentialsStore : CredentialsStore {
 }
 
 class FakeSduiRepository : SduiRepository {
+    var theme: ServerTheme? = null
+    var themeRequests = 0
+    var contentDelayMs: Long = 0
     var savedLogin: UserLogin? = null
     var savedToken: String? = null
     var authResult: AuthResult = AuthResult.Success(RouteTokenResponse("token", 1_000, listOf("a", "b")))
@@ -56,8 +60,14 @@ class FakeSduiRepository : SduiRepository {
 
     override suspend fun signUp(user: UserLogin): AuthResult = authResult
 
+    override suspend fun getTheme(): ServerTheme? {
+        themeRequests++
+        return theme
+    }
+
     override suspend fun getContent(route: String, data: Map<String, Any>): Component {
         contentRequests += route to data
+        if (contentDelayMs > 0) kotlinx.coroutines.delay(contentDelayMs)
         return contentResults[route]?.getOrThrow() ?: textComponent(route)
     }
 

@@ -6,6 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import nyx.sdui.model.ServerColorTheme
+import nyx.sdui.model.ServerTheme
 
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
@@ -23,14 +26,25 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 expect fun platformDynamicColorScheme(darkTheme: Boolean): ColorScheme?
 
+/**
+ * The app theme. A [serverTheme] (from the server's theme file, fetched via GET /theme)
+ * wins over dynamic/system colors; without one, dynamic colors where available and the
+ * built-in scheme otherwise.
+ */
 @Composable
 fun SduiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
+    serverTheme: ServerTheme? = null,
     content: @Composable () -> Unit,
 ) {
-    val dynamic = if (dynamicColor) platformDynamicColorScheme(darkTheme) else null
-    val colorScheme = dynamic ?: if (darkTheme) DarkColorScheme else LightColorScheme
+    val dynamic = if (dynamicColor && serverTheme == null) platformDynamicColorScheme(darkTheme) else null
+    val colorScheme = when {
+        serverTheme != null -> (if (darkTheme) serverTheme.dark else serverTheme.light).toColorScheme(darkTheme)
+        dynamic != null -> dynamic
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
+    }
 
     MaterialTheme(
         colorScheme = colorScheme,
@@ -38,4 +52,38 @@ fun SduiTheme(
         typography = Typography,
         content = content,
     )
+}
+
+/** Maps the server's #RRGGBB values onto a Material scheme; unparsable values fall back. */
+private fun ServerColorTheme.toColorScheme(darkTheme: Boolean): ColorScheme {
+    fun color(value: String, fallback: Color): Color =
+        value.removePrefix("#").toIntOrNull(16)?.let { Color(0xFF000000L or it.toLong()) } ?: fallback
+
+    return if (darkTheme) {
+        darkColorScheme(
+            primary = color(primary, Purple80),
+            onPrimary = color(onPrimary, Color(0xFF381E72)),
+            secondary = color(secondary, PurpleGrey80),
+            tertiary = color(tertiary, Pink80),
+            background = color(background, Color(0xFF1C1B1F)),
+            onBackground = color(onBackground, Color(0xFFE6E1E5)),
+            surface = color(surface, Color(0xFF1C1B1F)),
+            onSurface = color(onSurface, Color(0xFFE6E1E5)),
+            error = color(error, Color(0xFFF2B8B5)),
+            onError = color(onError, Color(0xFF601410)),
+        )
+    } else {
+        lightColorScheme(
+            primary = color(primary, Purple40),
+            onPrimary = color(onPrimary, Color.White),
+            secondary = color(secondary, PurpleGrey40),
+            tertiary = color(tertiary, Pink40),
+            background = color(background, Color(0xFFFFFBFE)),
+            onBackground = color(onBackground, Color(0xFF1C1B1F)),
+            surface = color(surface, Color(0xFFFFFBFE)),
+            onSurface = color(onSurface, Color(0xFF1C1B1F)),
+            error = color(error, Color(0xFFB3261E)),
+            onError = color(onError, Color.White),
+        )
+    }
 }

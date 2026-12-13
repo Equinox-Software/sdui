@@ -9,8 +9,13 @@ client the equivalents are the Android emulator and the iOS Simulator.
 ### On this host (Linux, no KVM)
 
 This machine has no `/dev/kvm`, so the emulator runs in software emulation
-(TCG). It works but is slow: ~3-5 minutes to boot and several seconds per UI
-interaction. Everything below is still usable for checks.
+(TCG). Measured here: boot takes ~2-3 minutes (187 s in the emulator log),
+the debug APK installs and `MainActivity` launches, but the TCG emulator is
+unstable on this host - it was killed (exit 137) during longer sessions and
+the launcher itself occasionally stalls ("Quickstep isn't responding"). Treat
+emulator captures from this host as best-effort smoke checks; the script below
+grants the runtime permissions up front so no dialog covers the UI. For
+reliable interactive emulator work use a machine with KVM.
 
 Prerequisites (already installed here, in `~/.local/android-sdk`):
 
@@ -69,5 +74,6 @@ this Linux host. On a Mac:
 - `client/:app:testDebugUnitTest` - JVM + Robolectric Compose UI tests
   (renderer, signature pad, server selection, settings, image caching)
 - `client/:shared:desktopTest` - common multiplatform tests
-- This document's emulator flow - end-to-end rendering on a real Android
-  runtime (API 36 image)
+- The emulator flow above: boot, install, launch and capture on a real
+  Android runtime (API 36 image). On this host it is a smoke check only (see
+  the TCG note); on a KVM machine it is the full end-to-end UI check.

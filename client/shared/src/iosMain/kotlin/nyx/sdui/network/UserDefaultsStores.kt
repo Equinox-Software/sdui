@@ -69,6 +69,12 @@ class UserDefaultsServerSettingsStore(
         return current
     }
 
+    override fun setDarkMode(darkMode: String?): ServerSettings {
+        defaults.setObject(darkMode, forKey = KEY_DARK_MODE)
+        current = current.copy(darkMode = darkMode)
+        return current
+    }
+
     private fun read(): ServerSettings = ServerSettings(
         serverUrl = defaults.stringForKey(KEY_SERVER_URL),
         autoConnect = defaults.boolForKey(KEY_AUTO_CONNECT),
@@ -76,6 +82,7 @@ class UserDefaultsServerSettingsStore(
             ?.let { runCatching { Json.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
             .orEmpty(),
         language = defaults.stringForKey(KEY_LANGUAGE),
+        darkMode = defaults.stringForKey(KEY_DARK_MODE),
     )
 
     private companion object {
@@ -83,6 +90,7 @@ class UserDefaultsServerSettingsStore(
         const val KEY_AUTO_CONNECT = "auto_connect"
         const val KEY_HISTORY = "server_history"
         const val KEY_LANGUAGE = "language"
+        const val KEY_DARK_MODE = "dark_mode"
         const val MAX_HISTORY = 10
     }
 }

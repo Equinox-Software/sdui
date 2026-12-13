@@ -50,11 +50,24 @@ fun Application.configureMonitoring() {
 
     install(StatusPages) {
         exception<Throwable> { call, cause ->
-            call.application.log.error("Unhandled exception for ${call.request.path()}", cause)
+            // Friendly message for HTML-ish clients, no internals leaked beyond that.
+            val friendly = "Something went wrong on the server. Please try again later."
+            call.application.log.error(
+                "Unhandled exception for ${call.request.path()} [requestId=${call.requestId()}]",
+                cause,
+            )
             call.respond(
                 HttpStatusCode.InternalServerError,
-                BackendError(HttpStatusCode.InternalServerError, cause.message ?: "Unexpected error"),
+                BackendError(
+                    HttpStatusCode.InternalServerError,
+                    friendly,
+                    requestId = call.requestId(),
+                ),
             )
         }
     }
 }
+
+/** The id assigned to this call in the Setup intercept (also sent as X-Request-Id). */
+private fun io.ktor.server.application.ApplicationCall.requestId(): String? =
+    attributes.getOrNull(requestId)

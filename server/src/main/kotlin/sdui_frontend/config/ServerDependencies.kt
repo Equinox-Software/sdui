@@ -4,6 +4,8 @@ import io.ktor.client.HttpClient
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.backend.HttpBackendApi
 import sdui_frontend.backend.MockBackendApi
+import sdui_frontend.theme.ThemeConfig
+import sdui_frontend.theme.ThemeSource
 import sdui_frontend.network.createBackendClient
 import sdui_frontend.security.AuthConfig
 import java.security.KeyFactory
@@ -17,6 +19,8 @@ class ServerDependencies(
     /** Backend to proxy logins to; null means the local mock users are used. */
     val backendHost: String? = null,
     /** Data source for the apps: mocked on Vercel, HTTP when a backend is configured. */
+    /** UI theme read at server start from THEME_FILE or theme.json. */
+    val theme: ThemeConfig = ThemeSource.load(),
     val backendApi: BackendApi = if (backendHost == null) {
         MockBackendApi()
     } else {

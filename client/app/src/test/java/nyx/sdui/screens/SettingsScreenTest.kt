@@ -2,6 +2,7 @@ package nyx.sdui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -23,6 +24,7 @@ class SettingsScreenTest {
     @Test
     fun `shows the username and dispatches every action`() {
         var language: String? = "en"
+        var darkMode: String? = "light"
         var exported = false
         var loggedOut = false
         var closed = false
@@ -32,6 +34,8 @@ class SettingsScreenTest {
                 username = "admin",
                 language = language,
                 onLanguageChange = { language = it },
+                darkMode = darkMode,
+                onDarkModeChange = { darkMode = it },
                 exportStatus = "Logs saved to /tmp/sdui-logs.txt",
                 onExportLogs = { exported = true },
                 onLogout = { loggedOut = true },
@@ -40,10 +44,13 @@ class SettingsScreenTest {
         }
 
         compose.onNodeWithText("Signed in as admin").assertIsDisplayed()
-        compose.onNodeWithText("Logs saved to /tmp/sdui-logs.txt").assertIsDisplayed()
+        compose.onNodeWithText("Logs saved to /tmp/sdui-logs.txt").performScrollTo().assertIsDisplayed()
 
         compose.onNodeWithText("Deutsch").performClick()
         assertEquals("de", language)
+
+        compose.onNodeWithText("Dark").performScrollTo().performClick()
+        assertEquals("dark", darkMode)
 
         compose.onNodeWithText("Export app logs").performScrollTo().performClick()
         assertTrue(exported)
@@ -70,7 +77,7 @@ class SettingsScreenTest {
             )
         }
 
-        compose.onNodeWithText("System").performClick()
+        compose.onAllNodesWithText("System")[0].performClick()
 
         assertEquals(null, language)
     }

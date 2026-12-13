@@ -1,8 +1,10 @@
 package nyx.sdui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,7 +21,9 @@ import nyx.sdui.image.createImageLoader
 import nyx.sdui.components.base.CAction
 import nyx.sdui.hardware.QrScanner
 import nyx.sdui.screens.ErrorScreen
+import nyx.sdui.screens.BigLoadingScreen
 import nyx.sdui.screens.LoadingScreen
+import nyx.sdui.screens.SmallLoadingIndicator
 import nyx.sdui.screens.ServerSelectionScreen
 import nyx.sdui.screens.SignInScreen
 import androidx.compose.foundation.layout.padding
@@ -31,6 +35,7 @@ import androidx.compose.runtime.setValue
 import nyx.sdui.screens.SettingsScreen
 import nyx.sdui.ui.ComponentActions
 import nyx.sdui.ui.ComponentRenderer
+import nyx.sdui.ui.theme.SduiTheme
 import kotlinx.coroutines.launch
 
 /**
@@ -47,7 +52,16 @@ fun SduiApp(
     setSingletonImageLoaderFactory { context -> createImageLoader(context) }
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val serverTheme by viewModel.theme.collectAsStateWithLifecycle()
+    val darkMode by viewModel.darkMode.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+
+    val systemDark = isSystemInDarkTheme()
+    val darkTheme = when (darkMode) {
+        "dark" -> true
+        "light" -> false
+        else -> systemDark
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -59,6 +73,7 @@ fun SduiApp(
         }
     }
 
+    SduiTheme(darkTheme = darkTheme, serverTheme = serverTheme) {
     when (val current = state) {
         UiState.Loading -> LoadingScreen()
 
@@ -84,6 +99,7 @@ fun SduiApp(
         is UiState.Content -> {
             var showSettings by rememberSaveable { mutableStateOf(false) }
             val language by viewModel.language.collectAsStateWithLifecycle()
+            val appearance by viewModel.darkMode.collectAsStateWithLifecycle()
             val exportStatus by viewModel.exportStatus.collectAsStateWithLifecycle()
 
             val livePage = current.page?.live
@@ -125,6 +141,7 @@ fun SduiApp(
                         errorMessage = current.error,
                         onRetry = viewModel::retry,
                         onChangeServer = viewModel::changeServer,
+                        requestId = current.errorRequestId,
                     )
 
                     current.page != null -> ComponentRenderer(
@@ -132,9 +149,19 @@ fun SduiApp(
                         actions = actions,
                     )
 
+                    current.loadingSlow -> BigLoadingScreen()
+
                     else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        SmallLoadingIndicator(message = "Waiting for the backend\u2026")
                     }
+                }
+
+                if (current.loading && current.page != null && current.error == null) {
+                    LinearProgressIndicator(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth(),
+                    )
                 }
 
                 SmallFloatingActionButton(
@@ -151,6 +178,8 @@ fun SduiApp(
                         username = viewModel.username,
                         language = language,
                         onLanguageChange = viewModel::setLanguage,
+                        darkMode = appearance,
+                        onDarkModeChange = viewModel::setDarkMode,
                         exportStatus = exportStatus,
                         onExportLogs = viewModel::exportLogs,
                         onLogout = {
@@ -167,6 +196,8 @@ fun SduiApp(
             errorTitle = current.title,
             errorMessage = current.message,
             onChangeServer = viewModel::changeServer,
+            requestId = current.requestId,
         )
+    }
     }
 }

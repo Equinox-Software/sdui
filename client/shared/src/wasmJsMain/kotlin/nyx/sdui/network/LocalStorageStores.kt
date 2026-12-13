@@ -62,6 +62,12 @@ class LocalStorageServerSettingsStore : ServerSettingsStore {
         return current
     }
 
+    override fun setDarkMode(darkMode: String?): ServerSettings {
+        if (darkMode == null) localStorage.removeItem(KEY_DARK_MODE) else localStorage.setItem(KEY_DARK_MODE, darkMode)
+        current = current.copy(darkMode = darkMode)
+        return current
+    }
+
     private fun read(): ServerSettings = ServerSettings(
         serverUrl = localStorage.getItem(KEY_SERVER_URL)?.takeIf { it.isNotBlank() },
         autoConnect = localStorage.getItem(KEY_AUTO_CONNECT)?.toBooleanStrictOrNull() ?: false,
@@ -69,6 +75,7 @@ class LocalStorageServerSettingsStore : ServerSettingsStore {
             ?.let { runCatching { Json.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
             .orEmpty(),
         language = localStorage.getItem(KEY_LANGUAGE),
+        darkMode = localStorage.getItem(KEY_DARK_MODE),
     )
 
     private companion object {
@@ -76,6 +83,7 @@ class LocalStorageServerSettingsStore : ServerSettingsStore {
         const val KEY_AUTO_CONNECT = "auto_connect"
         const val KEY_HISTORY = "server_history"
         const val KEY_LANGUAGE = "language"
+        const val KEY_DARK_MODE = "dark_mode"
         const val MAX_HISTORY = 10
     }
 }

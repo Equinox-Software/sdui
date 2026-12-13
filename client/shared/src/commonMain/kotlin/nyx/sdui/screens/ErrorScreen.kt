@@ -21,6 +21,8 @@ fun ErrorScreen(
     errorMessage: String,
     onRetry: (() -> Unit)? = null,
     onChangeServer: (() -> Unit)? = null,
+    /** Server request id of the failed request - lets support find the log line. */
+    requestId: String? = null,
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.errorContainer) {
         Column(
@@ -41,6 +43,20 @@ fun ErrorScreen(
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 fontSize = 12.sp,
             )
+            requestId?.let { id ->
+                Text(
+                    "Request ID: $id",
+                    Modifier.padding(top = 16.dp),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    fontSize = 12.sp,
+                )
+                Text(
+                    "Mention this ID when you report the problem - it leads straight to the server log.",
+                    Modifier.padding(top = 4.dp),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    fontSize = 12.sp,
+                )
+            }
             onRetry?.let {
                 Button(onClick = it, modifier = Modifier.padding(top = 16.dp)) {
                     Text("Retry")

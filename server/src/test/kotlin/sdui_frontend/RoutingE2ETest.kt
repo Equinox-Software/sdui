@@ -1,10 +1,12 @@
 package sdui_frontend
 
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
@@ -135,6 +137,58 @@ class RoutingE2ETest {
         }
         assertEquals(HttpStatusCode.OK, response.status)
         assertTrue(response.bodyAsText().contains("04a2b3"))
+    }
+
+    @Test
+    fun `theme endpoint serves the theme read at server start`() = testApplication {
+        application { module(deps) }
+        val response = client.get("/theme")
+        assertEquals(HttpStatusCode.OK, response.status)
+
+        val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+        assertEquals("SDUI Default", body.getValue("name").jsonPrimitive.content)
+        val light = body.getValue("light").jsonObject
+        val dark = body.getValue("dark").jsonObject
+        assertTrue(light.getValue("primary").jsonPrimitive.content.startsWith("#"))
+        assertTrue(dark.getValue("secondary").jsonPrimitive.content.startsWith("#"))
+    }
+
+    @Test
+    fun `every response carries a request id and a supplied one is echoed`() = testApplication {
+        application { module(deps) }
+
+        val generated = client.get("/")
+        val generatedId = generated.headers[HttpHeaders.XRequestId].orEmpty()
+        assertTrue(generatedId.isNotBlank())
+
+        val supplied = client.get("/") { header(HttpHeaders.XRequestId, "req-supplied-1") }
+        assertEquals("req-supplied-1", supplied.headers[HttpHeaders.XRequestId])
+    }
+
+    @Test
+    fun `unhandled errors return a friendly message with the request id`() = testApplication {
+        application { module(deps) }
+        val response = client.post("/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody("{not json")
+        }
+        assertEquals(HttpStatusCode.InternalServerError, response.status)
+
+        val error = Json.decodeFromString<BackendError>(response.bodyAsText())
+        assertEquals("Something went wrong on the server. Please try again later.", error.message)
+        assertEquals(response.headers[HttpHeaders.XRequestId], error.requestId)
+        assertTrue(error.requestId!!.isNotBlank())
+    }
+
+    @Test
+    fun `mismatched client version is rejected and carries the request id`() = testApplication {
+        application { module(deps) }
+        val response = client.get("/content/index") { header("X-SDUI-Client-Version", "1") }
+        assertEquals(HttpStatusCode.UpgradeRequired, response.status)
+
+        val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+        assertEquals(response.headers[HttpHeaders.XRequestId], body["requestId"]?.jsonPrimitive?.content)
+        assertTrue(body.getValue("message").jsonPrimitive.content.contains("will cause failures"))
     }
 
     @Test
