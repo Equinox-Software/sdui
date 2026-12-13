@@ -21,6 +21,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import sdui_backend.model.BackendError
+import sdui_backend.model.TokenResponse
 import sdui_backend.model.UserLogin
 import kotlin.time.Duration.Companion.seconds
 
@@ -61,7 +62,7 @@ fun Application.configureSecurity(
             post("/auth/login") {
                 val user = call.receive<UserLogin>()
                 when (val result = authService.login(user.username, user.password)) {
-                    is LoginResult.Success -> call.respond(mapOf("token" to result.token))
+                    is LoginResult.Success -> call.respond(TokenResponse(result.token, result.roles.toList()))
                     LoginResult.WrongPassword -> call.respond(
                         HttpStatusCode.Unauthorized,
                         BackendError(HttpStatusCode.Unauthorized, "Incorrect Password."),

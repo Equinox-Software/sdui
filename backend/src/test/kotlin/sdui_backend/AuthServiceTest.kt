@@ -29,6 +29,7 @@ class AuthServiceTest {
             .verify(result.token)
 
         assertEquals("abc", decoded.getClaim("username").asString())
+        assertEquals(listOf("abc"), decoded.getClaim("roles").asList(String::class.java))
         assertEquals(TEST_KEY_ID, decoded.keyId)
         assertEquals(Date.from(fixedInstant.plusSeconds(60)), decoded.expiresAt)
         assertEquals(fixedInstant.plusSeconds(60).toEpochMilli(), result.validUntil)
