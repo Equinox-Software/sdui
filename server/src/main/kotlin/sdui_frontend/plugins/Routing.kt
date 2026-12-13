@@ -9,6 +9,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.request.receive
@@ -29,6 +30,7 @@ import sdui_frontend.login.UserLogin
 import sdui_frontend.model.BackendError
 import sdui_frontend.network.requestAndCatch
 import sdui_frontend.ui.capability.Capability
+import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.dsl.Box
 import sdui_frontend.ui.dsl.Column
 import sdui_frontend.ui.dsl.LazyColumn
@@ -61,128 +63,11 @@ fun Application.configureRouting(backendClient: HttpClient) {
         // These pages should also be authorized: send "Bearer $token" when requesting them.
 
         route("content") {
-            get("a") {
-                call.respond(
-                    Column {
-                        TextField("abTuT", "some zzTexttt", Modifier.padding(top = 50))
-                        Box(Modifier.padding(200).color(0xFF553345)) {
-                            Text("AAjjjjjAAAAA")
-                            Text("AAAAAkkkkkkkkkkkAA")
-                        }
-                        TextField("abTpuT", "someio Texttt")
-                        Text("AAAAAAA")
-                        Box(Modifier.padding(40).color(0xFFAA66BB)) {
-                            Text("Helooolo!")
-                            Text("Hellppo!")
-                        }
-                        Button("click!!") { click("333") }
-                        Button("This should carry over data.") {
-                            carry("abTpuT")
-                            navigate("e")
-                        }
-                    },
-                )
-            }
-
-            get("b") {
-                call.respond(
-                    Column(Modifier.padding(30)) {
-                        Text(" --- BBB ---")
-                        Box {
-                            Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
-                            Text("Hellppo!")
-                        }
-                        Button("navigate") { navigate("c") }
-                        Divider()
-                        Button("click!!") { click("333") }
-                        Divider(Modifier.padding(20, 80))
-                        Button("click for scrolll!!") { navigate("d") }
-                    },
-                )
-            }
-
-            get("c") {
-                call.respond(
-                    LazyColumn {
-                        Text("--- CCC ---")
-                        Box {
-                            Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
-                            Text("Hellppo!")
-                        }
-                        Button("click!!") { click("333") }
-                        Box {
-                            Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
-                            Text("Hellppo!")
-                        }
-                        Button("click!!") { click("333") }
-                        Box {
-                            Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
-                            Text("Hellppo!")
-                        }
-                        Button("click!!") { click("333") }
-                        Box {
-                            Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
-                            Text(
-                                "HellpHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppopo!",
-                                Modifier.fillMaxWidth().height(50),
-                            )
-                        }
-                        LazyRow(Modifier.fillMaxWidth()) {
-                            items(0..<16) { index ->
-                                Text("Hellppo!- $index")
-                            }
-                        }
-                        Button("click!!") { click("333") }
-                        Button("click for AAa!!") { navigate("a") }
-                    },
-                )
-            }
-
-            get("d") {
-                call.respond(
-                    Row {
-                        LazyColumn(Modifier.fillMaxWidth()) {
-                            items(0..<16) { index ->
-                                Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg", Modifier.height(90).width(160))
-                                Text("Image $index")
-                            }
-
-                            Divider(Modifier.height(10).width(100).padding(12))
-
-                            LazyRow(Modifier.fillMaxWidth().padding(45, 0)) {
-                                items(0..<21) { index ->
-                                    Column {
-                                        Text("ROW ROW")
-                                        Text(
-                                            "ROW lelelel ROW",
-                                            Modifier.color(if (index % 2 == 0) 0xFF662234 else 0xFF887744),
-                                        )
-                                        Text("rowItem $index")
-                                    }
-                                }
-                            }
-
-                            TextField("abTT", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
-                            Text("Helltthppo!")
-                        }
-
-                        Text("You can scroll me down :D", Modifier.padding(start = 25).color(0xFF223344))
-                        Text("lelelel", Modifier.color(0xFFFF0000))
-                    },
-                )
-            }
-
-            get("capabilities") {
-                call.respond(
-                    Column {
-                        Text("Request a hardware capability from this client:")
-                        Capability.entries.forEach { capability ->
-                            CapabilityButton(capability)
-                        }
-                    },
-                )
-            }
-
+            get("a") { call.respondCached(pageA) }
+            get("b") { call.respondCached(pageB) }
+            get("c") { call.respondCached(pageC) }
+            get("d") { call.respondCached(pageD) }
+            get("capabilities") { call.respondCached(pageCapabilities) }
             get("e") {
                 val data = call.receive<Map<String, JsonElement>>()
                 call.respond(Text(data.getValue("abTpuT").jsonPrimitive.content))
@@ -222,23 +107,8 @@ fun Application.configureRouting(backendClient: HttpClient) {
 
         post("/click{id}") {
             when (val id = call.parameters["id"]) {
-                "122" -> {
-                    call.respond(
-                        Column {
-                            TextField("abTuT", "some Texttt")
-                            Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
-                            Text("Helltthppo!", Modifier.padding(25, 77))
-                            Text("Umbertoooo", Modifier.padding(24, 56))
-                            TextField("abTuT", "some Texttt")
-                            Button("-- click after entering text") { click("333") }
-                            Column {
-                                Text("Helllo")
-                                Text("afasgrg")
-                            }
-                            Button("get data from DB") { click("333") }
-                        },
-                    )
-                }
+                "122" -> call.respondCached(pageClick122)
+                "112" -> call.respondCached(pageClick112)
 
                 "666" -> {
                     val enteredText = call.receive<Map<String, String>>()["abTuT"].orEmpty()
@@ -262,20 +132,171 @@ fun Application.configureRouting(backendClient: HttpClient) {
                     )
                 }
 
-                "112" -> {
-                    call.respond(
-                        LazyColumn {
-                            items(0..<10) {
-                                Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
-                            }
-                            TextField("abTT", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
-                            Text("Helltthppo!")
-                        },
-                    )
-                }
-
                 else -> call.respond(HttpStatusCode.NotFound, "Unknown click action $id")
             }
+        }
+    }
+}
+
+// --- static pages: built once and pre-serialized ---
+
+class CachedPage(component: AppComponent) {
+    val json: String = pageJson.encodeToString(AppComponent.serializer(), component)
+}
+
+private fun cached(build: () -> AppComponent) = CachedPage(build())
+
+private suspend fun ApplicationCall.respondCached(page: CachedPage) =
+    respondText(page.json, ContentType.Application.Json)
+
+private val pageA: CachedPage by lazy {
+    cached {
+        Column {
+            TextField("abTuT", "some zzTexttt", Modifier.padding(top = 50))
+            Box(Modifier.padding(200).color(0xFF553345)) {
+                Text("AAjjjjjAAAAA")
+                Text("AAAAAkkkkkkkkkkkAA")
+            }
+            TextField("abTpuT", "someio Texttt")
+            Text("AAAAAAA")
+            Box(Modifier.padding(40).color(0xFFAA66BB)) {
+                Text("Helooolo!")
+                Text("Hellppo!")
+            }
+            Button("click!!") { click("333") }
+            Button("This should carry over data.") {
+                carry("abTpuT")
+                navigate("e")
+            }
+        }
+    }
+}
+
+private val pageB: CachedPage by lazy {
+    cached {
+        Column(Modifier.padding(30)) {
+            Text(" --- BBB ---")
+            Box {
+                Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
+                Text("Hellppo!")
+            }
+            Button("navigate") { navigate("c") }
+            Divider()
+            Button("click!!") { click("333") }
+            Divider(Modifier.padding(20, 80))
+            Button("click for scrolll!!") { navigate("d") }
+        }
+    }
+}
+
+private val pageC: CachedPage by lazy {
+    cached {
+        LazyColumn {
+            Text("--- CCC ---")
+            Box {
+                Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
+                Text("Hellppo!")
+            }
+            Button("click!!") { click("333") }
+            Box {
+                Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
+                Text("Hellppo!")
+            }
+            Button("click!!") { click("333") }
+            Box {
+                Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
+                Text("Hellppo!")
+            }
+            Button("click!!") { click("333") }
+            Box {
+                Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
+                Text(
+                    "HellpHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppopo!",
+                    Modifier.fillMaxWidth().height(50),
+                )
+            }
+            LazyRow(Modifier.fillMaxWidth()) {
+                items(0..<16) { index ->
+                    Text("Hellppo!- $index")
+                }
+            }
+            Button("click!!") { click("333") }
+            Button("click for AAa!!") { navigate("a") }
+        }
+    }
+}
+
+private val pageD: CachedPage by lazy {
+    cached {
+        Row {
+            LazyColumn(Modifier.fillMaxWidth()) {
+                items(0..<16) { index ->
+                    Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg", Modifier.height(90).width(160))
+                    Text("Image $index")
+                }
+
+                Divider(Modifier.height(10).width(100).padding(12))
+
+                LazyRow(Modifier.fillMaxWidth().padding(45, 0)) {
+                    items(0..<21) { index ->
+                        Column {
+                            Text("ROW ROW")
+                            Text(
+                                "ROW lelelel ROW",
+                                Modifier.color(if (index % 2 == 0) 0xFF662234 else 0xFF887744),
+                            )
+                            Text("rowItem $index")
+                        }
+                    }
+                }
+
+                TextField("abTT", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
+                Text("Helltthppo!")
+            }
+
+            Text("You can scroll me down :D", Modifier.padding(start = 25).color(0xFF223344))
+            Text("lelelel", Modifier.color(0xFFFF0000))
+        }
+    }
+}
+
+private val pageCapabilities: CachedPage by lazy {
+    cached {
+        Column {
+            Text("Request a hardware capability from this client:")
+            Capability.entries.forEach { capability ->
+                CapabilityButton(capability)
+            }
+        }
+    }
+}
+
+private val pageClick122: CachedPage by lazy {
+    cached {
+        Column {
+            TextField("abTuT", "some Texttt")
+            Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
+            Text("Helltthppo!", Modifier.padding(25, 77))
+            Text("Umbertoooo", Modifier.padding(24, 56))
+            TextField("abTuT", "some Texttt")
+            Button("-- click after entering text") { click("333") }
+            Column {
+                Text("Helllo")
+                Text("afasgrg")
+            }
+            Button("get data from DB") { click("333") }
+        }
+    }
+}
+
+private val pageClick112: CachedPage by lazy {
+    cached {
+        LazyColumn {
+            items(0..<10) {
+                Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
+            }
+            TextField("abTT", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
+            Text("Helltthppo!")
         }
     }
 }

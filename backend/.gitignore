@@ -11,3 +11,8 @@
 /.gradle/checksums/md5-checksums.bin
 /.gradle/buildOutputCleanup/outputFiles.bin
 /.gradle/checksums/sha1-checksums.bin
+
+build/
+.gradle/
+.kotlin/
+local.properties

@@ -8,6 +8,7 @@ group = "sdui_frontend"
 version = "0.0.1"
 
 application {
+    applicationDefaultJvmArgs = listOf("-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError")
     mainClass.set("sdui_frontend.ApplicationKt")
 }
 
@@ -20,6 +21,10 @@ dependencies {
     implementation(libs.ktor.server.cio)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.server.call.logging)
+    implementation(libs.ktor.server.auto.head.response)
+    implementation(libs.ktor.server.compression)
+    implementation(libs.ktor.server.rate.limit)
+    implementation(libs.ktor.server.default.headers)
     implementation(libs.ktor.server.status.pages)
     implementation(libs.ktor.server.auth)
     implementation(libs.ktor.server.auth.jwt)
@@ -33,7 +38,6 @@ dependencies {
 
     implementation(libs.logback.classic)
     implementation(libs.java.jwt)
-    implementation(libs.jwks.rsa)
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.mock)

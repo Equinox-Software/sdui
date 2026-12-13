@@ -1,8 +1,14 @@
 package sdui_frontend
 
 import io.ktor.server.application.Application
+import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.plugins.autohead.AutoHeadResponse
+import io.ktor.server.plugins.compression.Compression
+import io.ktor.server.plugins.compression.deflate
+import io.ktor.server.plugins.compression.gzip
+import io.ktor.server.plugins.compression.minimumSize
 import sdui_frontend.config.ServerDependencies
 import sdui_frontend.plugins.configureMonitoring
 import sdui_frontend.plugins.configureRouting
@@ -19,6 +25,17 @@ fun Application.module() = module(ServerDependencies.fromEnvironment())
 fun Application.module(dependencies: ServerDependencies) {
     configureSerialization()
     configureMonitoring()
+    install(AutoHeadResponse)
+    install(Compression) {
+        gzip {
+            priority = 1.0
+            minimumSize(1024)
+        }
+        deflate {
+            priority = 0.5
+            minimumSize(1024)
+        }
+    }
     configureSecurity(dependencies.auth)
     configureRouting(dependencies.backendClient)
 }

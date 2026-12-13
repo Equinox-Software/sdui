@@ -1,7 +1,6 @@
 package sdui_backend.security
 
 import at.favre.lib.crypto.bcrypt.BCrypt
-import com.auth0.jwk.JwkProvider
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import java.security.interfaces.RSAPrivateKey
@@ -17,9 +16,11 @@ data class AuthConfig(
     val keyId: String,
     /** username to plain-text password, demo purposes only. */
     val users: Map<String, String>,
-    val jwkProvider: JwkProvider,
     val signingKey: RSAPrivateKey,
 ) {
+    /** Verification happens against the local key, so no JWKS round trip is needed. */
+    val publicKey: RSAPublicKey = signingKey.toPublicKey()
+
     companion object
 }
 
@@ -50,12 +51,9 @@ class AuthService(
             .withKeyId(config.keyId)
             .withClaim("username", username)
             .withExpiresAt(Date.from(expiresAt))
-            .sign(Algorithm.RSA256(config.publicKey(), config.signingKey))
+            .sign(Algorithm.RSA256(config.publicKey, config.signingKey))
         return LoginResult.Success(token, expiresAt.toEpochMilli())
     }
-
-    private fun AuthConfig.publicKey() =
-        jwkProvider.get(keyId).publicKey as RSAPublicKey
 
     private companion object {
         const val BCRYPT_COST = 10
