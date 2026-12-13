@@ -10,6 +10,8 @@ data class ServerSettings(
     val serverUrl: String? = null,
     val autoConnect: Boolean = false,
     val history: List<String> = emptyList(),
+    /** BCP-47 tag sent as Accept-Language, null = platform default. */
+    val language: String? = null,
 )
 
 interface ServerSettingsStore {
@@ -20,6 +22,9 @@ interface ServerSettingsStore {
      * and persists everything including [autoConnect].
      */
     fun connect(url: String, autoConnect: Boolean): ServerSettings
+
+    /** Persists the display language used for server content. */
+    fun setLanguage(languageTag: String?): ServerSettings
 }
 
 /**
@@ -54,11 +59,16 @@ class InMemoryServerSettingsStore(initial: ServerSettings = ServerSettings()) : 
         private set
 
     override fun connect(url: String, autoConnect: Boolean): ServerSettings {
-        current = ServerSettings(
+        current = current.copy(
             serverUrl = url,
             autoConnect = autoConnect,
             history = (listOf(url) + current.history).distinct(),
         )
+        return current
+    }
+
+    override fun setLanguage(languageTag: String?): ServerSettings {
+        current = current.copy(language = languageTag)
         return current
     }
 }

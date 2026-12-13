@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.setSingletonImageLoaderFactory
@@ -21,6 +22,13 @@ import nyx.sdui.screens.ErrorScreen
 import nyx.sdui.screens.LoadingScreen
 import nyx.sdui.screens.ServerSelectionScreen
 import nyx.sdui.screens.SignInScreen
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import nyx.sdui.screens.SettingsScreen
 import nyx.sdui.ui.ComponentActions
 import nyx.sdui.ui.ComponentRenderer
 import kotlinx.coroutines.launch
@@ -73,8 +81,12 @@ fun SduiApp(
         )
 
         is UiState.Content -> {
-            BackHandler(enabled = current.backStack.isNotEmpty()) {
-                viewModel.navigateBack()
+            var showSettings by rememberSaveable { mutableStateOf(false) }
+            val language by viewModel.language.collectAsStateWithLifecycle()
+            val exportStatus by viewModel.exportStatus.collectAsStateWithLifecycle()
+
+            BackHandler(enabled = current.backStack.isNotEmpty() || showSettings) {
+                if (showSettings) showSettings = false else viewModel.navigateBack()
             }
             val actions = remember(viewModel, notify) {
                 object : ComponentActions {
@@ -94,21 +106,47 @@ fun SduiApp(
                 }
             }
 
-            when {
-                current.error != null -> ErrorScreen(
-                    errorTitle = "Loading page ${current.currentRoute} failed.",
-                    errorMessage = current.error,
-                    onRetry = viewModel::retry,
-                    onChangeServer = viewModel::changeServer,
-                )
+            Box(Modifier.fillMaxSize()) {
+                when {
+                    current.error != null -> ErrorScreen(
+                        errorTitle = "Loading page ${current.currentRoute} failed.",
+                        errorMessage = current.error,
+                        onRetry = viewModel::retry,
+                        onChangeServer = viewModel::changeServer,
+                    )
 
-                current.page != null -> ComponentRenderer(
-                    component = current.page,
-                    actions = actions,
-                )
+                    current.page != null -> ComponentRenderer(
+                        component = current.page,
+                        actions = actions,
+                    )
 
-                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+
+                SmallFloatingActionButton(
+                    onClick = { showSettings = true },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp),
+                ) {
+                    Text("⚙")
+                }
+
+                if (showSettings) {
+                    SettingsScreen(
+                        username = viewModel.username,
+                        language = language,
+                        onLanguageChange = viewModel::setLanguage,
+                        exportStatus = exportStatus,
+                        onExportLogs = viewModel::exportLogs,
+                        onLogout = {
+                            showSettings = false
+                            viewModel.logout()
+                        },
+                        onClose = { showSettings = false },
+                    )
                 }
             }
         }

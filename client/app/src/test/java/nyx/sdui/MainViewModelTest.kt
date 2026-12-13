@@ -293,6 +293,43 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `logout clears credentials and returns to sign in`() = runTest(dispatcher) {
+        val repository = loggedInRepository()
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.logout()
+
+        assertIs<UiState.SignIn>(viewModel.uiState.value)
+        assertEquals(null, repository.savedLogin)
+        assertEquals(null, repository.savedToken)
+    }
+
+    @Test
+    fun `language selection is persisted and exposed`() = runTest(dispatcher) {
+        val store = InMemoryServerSettingsStore()
+        val viewModel = MainViewModel(FakeSduiRepository(), serverSettings = store)
+
+        viewModel.setLanguage("de")
+
+        assertEquals("de", store.current.language)
+        assertEquals("de", viewModel.language.value)
+    }
+
+    @Test
+    fun `export logs reports the exporter status`() = runTest(dispatcher) {
+        val viewModel = MainViewModel(
+            FakeSduiRepository(),
+            logExporter = nyx.sdui.logging.LogExporter { "Logs saved to /tmp/logs.txt" },
+        )
+
+        viewModel.exportLogs()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("Logs saved to /tmp/logs.txt", viewModel.exportStatus.value)
+    }
+
+    @Test
     fun `content failure is exposed and retry reloads`() = runTest(dispatcher) {
         val repository = loggedInRepository()
         val viewModel = connected(repository)

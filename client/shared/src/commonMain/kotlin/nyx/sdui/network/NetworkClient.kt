@@ -13,6 +13,7 @@ import io.ktor.http.contentType
 import io.ktor.http.ContentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import nyx.sdui.logging.AppLog
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 
@@ -49,7 +50,9 @@ internal fun HttpClientConfig<*>.configureSduiClient() {
     }
     install(Logging) {
         logger = object : Logger {
-            override fun log(message: String) = println(message)
+            override fun log(message: String) {
+                AppLog.log("HTTP $message")
+            }
         }
         level = LogLevel.INFO
     }

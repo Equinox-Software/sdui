@@ -111,6 +111,28 @@ class HttpSduiRepositoryTest {
     }
 
     @Test
+    fun `content requests carry the token and the selected language`() = runTest {
+        val credentials = FakeCredentialsStore().apply { token = "jwt-token" }
+        val settings = InMemoryServerSettingsStore(ServerSettings(serverUrl = "https://s.example", language = "de"))
+        var authorization: String? = null
+        var acceptLanguage: String? = null
+        val engine = MockEngine { request ->
+            authorization = request.headers[HttpHeaders.Authorization]
+            acceptLanguage = request.headers[HttpHeaders.AcceptLanguage]
+            respond(
+                """{"id":"p","type":"TEXT","data":"hi"}""",
+                HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+
+        HttpSduiRepository(createHttpClient(engine), credentials, settings).getContent("a", emptyMap())
+
+        assertEquals("Bearer jwt-token", authorization)
+        assertEquals("de", acceptLanguage)
+    }
+
+    @Test
     fun `click posts to the click route`() = runTest {
         var requestedUrl: String? = null
         var method: HttpMethod? = null

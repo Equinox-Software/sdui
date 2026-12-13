@@ -3,6 +3,7 @@ package nyx.sdui.network
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import kotlinx.serialization.json.JsonElement
@@ -40,10 +41,24 @@ class HttpSduiRepository(
     }
 
     override suspend fun getContent(route: String, data: Map<String, Any>): Component =
-        client.get("$baseUrl/content/$route") { setBody(data.toJsonBody()) }.body()
+        client.get("$baseUrl/content/$route") {
+            applySduiHeaders()
+            setBody(data.toJsonBody())
+        }.body()
 
     override suspend fun performClick(id: String, data: Map<String, Any>): Component =
-        client.post("$baseUrl/click$id") { setBody(data.toJsonBody()) }.body()
+        client.post("$baseUrl/click$id") {
+            applySduiHeaders()
+            setBody(data.toJsonBody())
+        }.body()
+
+    override fun logout() = credentials.clear()
+
+    /** Sends the token (for role-based content) and the selected language. */
+    private fun io.ktor.client.request.HttpRequestBuilder.applySduiHeaders() {
+        credentials.token()?.let { header(io.ktor.http.HttpHeaders.Authorization, "Bearer $it") }
+        serverSettings.current.language?.let { header(io.ktor.http.HttpHeaders.AcceptLanguage, it) }
+    }
 
     private fun Map<String, Any>.toJsonBody(): Map<String, JsonElement> =
         mapNotNull { (key, value) -> serializeAny(value)?.let { key to it } }.toMap()

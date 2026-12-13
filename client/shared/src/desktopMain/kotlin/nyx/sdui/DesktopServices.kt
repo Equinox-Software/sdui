@@ -2,6 +2,7 @@ package nyx.sdui
 
 import io.ktor.client.engine.cio.CIO
 import nyx.sdui.hardware.CapabilityManager
+import nyx.sdui.logging.FileLogExporter
 import nyx.sdui.network.HttpSduiRepository
 import nyx.sdui.network.PreferencesCredentialsStore
 import nyx.sdui.network.PreferencesServerSettingsStore
@@ -16,5 +17,6 @@ fun desktopAppServices(): AppServices {
         serverSettings = settings,
         capabilities = CapabilityManager(),
         httpClient = client,
+        logExporter = FileLogExporter(System.getProperty("user.home"), okio.FileSystem.SYSTEM),
     )
 }

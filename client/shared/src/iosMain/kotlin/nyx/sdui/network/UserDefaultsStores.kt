@@ -28,6 +28,10 @@ class UserDefaultsCredentialsStore(
 
     override fun token(): String? = defaults.stringForKey(KEY_TOKEN)
 
+    override fun clear() {
+        listOf(KEY_USERNAME, KEY_PASSWORD, KEY_TOKEN).forEach(defaults::removeObjectForKey)
+    }
+
     private companion object {
         const val KEY_USERNAME = "userLogin_MAIL"
         const val KEY_PASSWORD = "userLogin_PASSWORD"
@@ -44,7 +48,7 @@ class UserDefaultsServerSettingsStore(
         private set
 
     override fun connect(url: String, autoConnect: Boolean): ServerSettings {
-        val updated = ServerSettings(
+        val updated = current.copy(
             serverUrl = url,
             autoConnect = autoConnect,
             history = (listOf(url) + current.history).distinct().take(MAX_HISTORY),
@@ -59,18 +63,26 @@ class UserDefaultsServerSettingsStore(
         return updated
     }
 
+    override fun setLanguage(languageTag: String?): ServerSettings {
+        defaults.setObject(languageTag, forKey = KEY_LANGUAGE)
+        current = current.copy(language = languageTag)
+        return current
+    }
+
     private fun read(): ServerSettings = ServerSettings(
         serverUrl = defaults.stringForKey(KEY_SERVER_URL),
         autoConnect = defaults.boolForKey(KEY_AUTO_CONNECT),
         history = defaults.stringForKey(KEY_HISTORY)
             ?.let { runCatching { Json.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
             .orEmpty(),
+        language = defaults.stringForKey(KEY_LANGUAGE),
     )
 
     private companion object {
         const val KEY_SERVER_URL = "server_url"
         const val KEY_AUTO_CONNECT = "auto_connect"
         const val KEY_HISTORY = "server_history"
+        const val KEY_LANGUAGE = "language"
         const val MAX_HISTORY = 10
     }
 }

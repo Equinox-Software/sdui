@@ -19,6 +19,8 @@ import kotlin.reflect.KClass
 import nyx.sdui.hardware.CapabilityManager
 import nyx.sdui.hardware.CapabilityRequest
 import nyx.sdui.hardware.CapabilityResult
+import nyx.sdui.logging.AppLog
+import nyx.sdui.logging.LogExporter
 import nyx.sdui.model.UserLogin
 import nyx.sdui.network.AuthResult
 import nyx.sdui.network.InMemoryServerSettingsStore
@@ -36,6 +38,7 @@ class MainViewModel(
     private val repository: SduiRepository,
     private val capabilities: CapabilityManager = CapabilityManager(),
     private val serverSettings: ServerSettingsStore = InMemoryServerSettingsStore(),
+    private val logExporter: LogExporter = LogExporter { "Log export is not available on this platform." },
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
@@ -43,6 +46,14 @@ class MainViewModel(
 
     private val _events = Channel<UiEvent>(Channel.BUFFERED)
     val events: Flow<UiEvent> = _events.receiveAsFlow()
+
+    private val _language = MutableStateFlow(serverSettings.current.language)
+    val language: StateFlow<String?> = _language.asStateFlow()
+
+    private val _exportStatus = MutableStateFlow<String?>(null)
+    val exportStatus: StateFlow<String?> = _exportStatus.asStateFlow()
+
+    val username: String? get() = repository.getUserLogin()?.username
 
     /** Values entered in edit-text components and capability results, keyed by component id. */
     val pageData = mutableStateMapOf<String, Any>()
@@ -96,6 +107,24 @@ class MainViewModel(
             history = settings.history,
             autoConnect = settings.autoConnect,
         )
+    }
+
+    // --- settings ---
+
+    fun setLanguage(languageTag: String?) {
+        serverSettings.setLanguage(languageTag)
+        _language.value = languageTag
+    }
+
+    fun logout() {
+        repository.logout()
+        _uiState.value = UiState.SignIn()
+    }
+
+    fun exportLogs() {
+        viewModelScope.launch {
+            _exportStatus.value = logExporter.export(AppLog.asText())
+        }
     }
 
     // --- login ---
@@ -223,10 +252,11 @@ class MainViewModel(
             repository: SduiRepository,
             capabilities: CapabilityManager,
             serverSettings: ServerSettingsStore,
+            logExporter: LogExporter,
         ) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
-                MainViewModel(repository, capabilities, serverSettings) as T
+                MainViewModel(repository, capabilities, serverSettings, logExporter) as T
         }
     }
 }

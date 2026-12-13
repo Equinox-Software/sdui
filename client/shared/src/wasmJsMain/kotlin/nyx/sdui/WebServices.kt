@@ -2,6 +2,7 @@ package nyx.sdui
 
 import io.ktor.client.engine.js.Js
 import nyx.sdui.hardware.CapabilityManager
+import nyx.sdui.logging.BrowserLogExporter
 import nyx.sdui.network.HttpSduiRepository
 import nyx.sdui.network.LocalStorageCredentialsStore
 import nyx.sdui.network.LocalStorageServerSettingsStore
@@ -16,5 +17,6 @@ fun webAppServices(): AppServices {
         serverSettings = settings,
         capabilities = CapabilityManager(),
         httpClient = client,
+        logExporter = BrowserLogExporter(),
     )
 }

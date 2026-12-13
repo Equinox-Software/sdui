@@ -27,14 +27,25 @@ class EncryptedServerSettingsStore(context: Context) : ServerSettingsStore {
 
     override fun connect(url: String, autoConnect: Boolean): ServerSettings {
         val history = (listOf(url) + current.history).distinct().take(MAX_HISTORY)
-        val updated = ServerSettings(serverUrl = url, autoConnect = autoConnect, history = history)
-        prefs.edit {
-            putString(KEY_SERVER_URL, updated.serverUrl)
-            putBoolean(KEY_AUTO_CONNECT, updated.autoConnect)
-            putString(KEY_HISTORY, Json.encodeToString(ListSerializer(String.serializer()), updated.history))
-        }
+        val updated = current.copy(serverUrl = url, autoConnect = autoConnect, history = history)
+        persist(updated)
         current = updated
         return updated
+    }
+
+    override fun setLanguage(languageTag: String?): ServerSettings {
+        val updated = current.copy(language = languageTag)
+        prefs.edit { putString(KEY_LANGUAGE, updated.language) }
+        current = updated
+        return updated
+    }
+
+    private fun persist(settings: ServerSettings) {
+        prefs.edit {
+            putString(KEY_SERVER_URL, settings.serverUrl)
+            putBoolean(KEY_AUTO_CONNECT, settings.autoConnect)
+            putString(KEY_HISTORY, Json.encodeToString(ListSerializer(String.serializer()), settings.history))
+        }
     }
 
     private fun readFromPrefs(): ServerSettings = ServerSettings(
@@ -43,12 +54,14 @@ class EncryptedServerSettingsStore(context: Context) : ServerSettingsStore {
         history = prefs.getString(KEY_HISTORY, null)
             ?.let { runCatching { Json.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
             .orEmpty(),
+        language = prefs.getString(KEY_LANGUAGE, null),
     )
 
     private companion object {
         const val KEY_SERVER_URL = "server_url"
         const val KEY_AUTO_CONNECT = "auto_connect"
         const val KEY_HISTORY = "server_history"
+        const val KEY_LANGUAGE = "language"
         const val MAX_HISTORY = 10
     }
 }

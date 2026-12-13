@@ -16,5 +16,6 @@ fun iosAppServices(): AppServices {
         serverSettings = settings,
         capabilities = CapabilityManager(),
         httpClient = client,
+        logExporter = FileLogExporter(platform.Foundation.NSHomeDirectory() + "/Documents", okio.FileSystem.SYSTEM),
     )
 }

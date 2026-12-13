@@ -2,6 +2,7 @@ package nyx.sdui
 
 import io.ktor.client.HttpClient
 import nyx.sdui.hardware.CapabilityManager
+import nyx.sdui.logging.LogExporter
 import nyx.sdui.network.ServerSettingsStore
 import nyx.sdui.network.SduiRepository
 
@@ -14,4 +15,5 @@ class AppServices(
     val serverSettings: ServerSettingsStore,
     val capabilities: CapabilityManager,
     val httpClient: HttpClient,
+    val logExporter: LogExporter = LogExporter { "Log export is not available on this platform." },
 )

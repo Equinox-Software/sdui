@@ -8,4 +8,5 @@ interface CredentialsStore {
     fun save(user: UserLogin)
     fun saveToken(token: String)
     fun token(): String?
+    fun clear()
 }

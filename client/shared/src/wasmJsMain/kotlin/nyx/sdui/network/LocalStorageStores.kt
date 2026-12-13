@@ -26,6 +26,10 @@ class LocalStorageCredentialsStore : CredentialsStore {
 
     override fun token(): String? = localStorage.getItem(KEY_TOKEN)
 
+    override fun clear() {
+        listOf(KEY_USERNAME, KEY_PASSWORD, KEY_TOKEN).forEach(localStorage::removeItem)
+    }
+
     private companion object {
         const val KEY_USERNAME = "userLogin_MAIL"
         const val KEY_PASSWORD = "userLogin_PASSWORD"
@@ -40,7 +44,7 @@ class LocalStorageServerSettingsStore : ServerSettingsStore {
         private set
 
     override fun connect(url: String, autoConnect: Boolean): ServerSettings {
-        val updated = ServerSettings(
+        val updated = current.copy(
             serverUrl = url,
             autoConnect = autoConnect,
             history = (listOf(url) + current.history).distinct().take(MAX_HISTORY),
@@ -52,18 +56,26 @@ class LocalStorageServerSettingsStore : ServerSettingsStore {
         return updated
     }
 
+    override fun setLanguage(languageTag: String?): ServerSettings {
+        if (languageTag == null) localStorage.removeItem(KEY_LANGUAGE) else localStorage.setItem(KEY_LANGUAGE, languageTag)
+        current = current.copy(language = languageTag)
+        return current
+    }
+
     private fun read(): ServerSettings = ServerSettings(
         serverUrl = localStorage.getItem(KEY_SERVER_URL)?.takeIf { it.isNotBlank() },
         autoConnect = localStorage.getItem(KEY_AUTO_CONNECT)?.toBooleanStrictOrNull() ?: false,
         history = localStorage.getItem(KEY_HISTORY)
             ?.let { runCatching { Json.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
             .orEmpty(),
+        language = localStorage.getItem(KEY_LANGUAGE),
     )
 
     private companion object {
         const val KEY_SERVER_URL = "server_url"
         const val KEY_AUTO_CONNECT = "auto_connect"
         const val KEY_HISTORY = "server_history"
+        const val KEY_LANGUAGE = "language"
         const val MAX_HISTORY = 10
     }
 }

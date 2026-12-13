@@ -18,4 +18,7 @@ interface SduiRepository {
     suspend fun signUp(user: UserLogin): AuthResult
     suspend fun getContent(route: String, data: Map<String, Any>): Component
     suspend fun performClick(id: String, data: Map<String, Any>): Component
+
+    /** Forgets the signed-in user (credentials and token). */
+    fun logout()
 }

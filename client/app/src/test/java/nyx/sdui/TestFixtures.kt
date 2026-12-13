@@ -30,6 +30,11 @@ class FakeCredentialsStore : CredentialsStore {
     }
 
     override fun token(): String? = token
+
+    override fun clear() {
+        user = null
+        token = null
+    }
 }
 
 class FakeSduiRepository : SduiRepository {
@@ -55,6 +60,11 @@ class FakeSduiRepository : SduiRepository {
     }
 
     override suspend fun performClick(id: String, data: Map<String, Any>): Component = textComponent(id)
+
+    override fun logout() {
+        savedLogin = null
+        savedToken = null
+    }
 }
 
 fun rejected(errorCode: Int) = AuthResult.Rejected(BackendError(errorCode, "backend says no"))

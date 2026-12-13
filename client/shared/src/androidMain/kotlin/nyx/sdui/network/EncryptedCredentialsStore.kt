@@ -39,6 +39,10 @@ class EncryptedCredentialsStore(context: Context) : CredentialsStore {
 
     override fun token(): String? = prefs.getString(KEY_TOKEN, null)
 
+    override fun clear() {
+        prefs.edit { clear() }
+    }
+
     private companion object {
         const val KEY_USERNAME = "userLogin_MAIL"
         const val KEY_PASSWORD = "userLogin_PASSWORD"

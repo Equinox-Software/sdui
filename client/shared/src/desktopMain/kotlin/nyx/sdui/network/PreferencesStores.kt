@@ -32,6 +32,11 @@ class PreferencesCredentialsStore(
 
     override fun token(): String? = prefs.get(KEY_TOKEN, null)
 
+    override fun clear() {
+        listOf(KEY_USERNAME, KEY_PASSWORD, KEY_TOKEN).forEach(prefs::remove)
+        prefs.flush()
+    }
+
     private companion object {
         const val KEY_USERNAME = "userLogin_MAIL"
         const val KEY_PASSWORD = "userLogin_PASSWORD"
@@ -48,7 +53,7 @@ class PreferencesServerSettingsStore(
         private set
 
     override fun connect(url: String, autoConnect: Boolean): ServerSettings {
-        val updated = ServerSettings(
+        val updated = current.copy(
             serverUrl = url,
             autoConnect = autoConnect,
             history = (listOf(url) + current.history).distinct().take(MAX_HISTORY),
@@ -61,18 +66,27 @@ class PreferencesServerSettingsStore(
         return updated
     }
 
+    override fun setLanguage(languageTag: String?): ServerSettings {
+        prefs.put(KEY_LANGUAGE, languageTag)
+        prefs.flush()
+        current = current.copy(language = languageTag)
+        return current
+    }
+
     private fun read(): ServerSettings = ServerSettings(
         serverUrl = prefs.get(KEY_SERVER_URL, null),
         autoConnect = prefs.getBoolean(KEY_AUTO_CONNECT, false),
         history = prefs.get(KEY_HISTORY, null)
             ?.let { runCatching { Json.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
             .orEmpty(),
+        language = prefs.get(KEY_LANGUAGE, null),
     )
 
     private companion object {
         const val KEY_SERVER_URL = "server_url"
         const val KEY_AUTO_CONNECT = "auto_connect"
         const val KEY_HISTORY = "server_history"
+        const val KEY_LANGUAGE = "language"
         const val MAX_HISTORY = 10
     }
 }

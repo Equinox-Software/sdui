@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val viewModel: MainViewModel by viewModels {
-        MainViewModel.factory(services.repository, services.capabilities, services.serverSettings)
+        MainViewModel.factory(services.repository, services.capabilities, services.serverSettings, services.logExporter)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
