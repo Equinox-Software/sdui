@@ -6,7 +6,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import kotlinx.serialization.json.JsonElement
-import nyx.sdui.BuildConfig
 import nyx.sdui.components.base.Component
 import nyx.sdui.model.BackendError
 import nyx.sdui.model.RouteTokenResponse
@@ -19,7 +18,7 @@ class HttpSduiRepository(
 ) : SduiRepository {
 
     private val baseUrl: String
-        get() = (serverSettings.current.serverUrl ?: BuildConfig.BACKEND_HOST).trimEnd('/')
+        get() = (serverSettings.current.serverUrl ?: DEFAULT_SERVER_URL).trimEnd('/')
 
     override fun getUserLogin(): UserLogin? = credentials.load()
 

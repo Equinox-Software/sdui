@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "sdui"
-include(":app")
+include(":app", ":shared")

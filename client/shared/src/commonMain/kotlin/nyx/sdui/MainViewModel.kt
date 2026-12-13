@@ -3,6 +3,7 @@ package nyx.sdui
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.reflect.KClass
 import nyx.sdui.hardware.CapabilityManager
 import nyx.sdui.hardware.CapabilityRequest
 import nyx.sdui.hardware.CapabilityResult
@@ -222,7 +224,7 @@ class MainViewModel(
             serverSettings: ServerSettingsStore,
         ) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
                 MainViewModel(repository, capabilities, serverSettings) as T
         }
     }
