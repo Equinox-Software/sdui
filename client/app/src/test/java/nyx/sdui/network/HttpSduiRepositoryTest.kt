@@ -95,28 +95,6 @@ class HttpSduiRepositoryTest {
     }
 
     @Test
-    fun `content request falls back to GET when the server does not accept POST`() = runTest {
-        val methods = mutableListOf<String>()
-        val engine = MockEngine { request ->
-            methods += request.method.value
-            if (request.method == io.ktor.http.HttpMethod.Post) {
-                respond("{}", HttpStatusCode.NotFound)
-            } else {
-                respond(
-                    """{"id":"p","type":"TEXT","data":"hi"}""",
-                    HttpStatusCode.OK,
-                    headersOf(HttpHeaders.ContentType, "application/json"),
-                )
-            }
-        }
-
-        val component = repository(engine).getContent("a", mapOf("field" to "value"))
-
-        assertEquals("p", component.id)
-        assertEquals(listOf("POST", "GET"), methods)
-    }
-
-    @Test
     fun `requests use the configured server url`() = runTest {
         var requestedUrl: String? = null
         val engine = MockEngine { request ->

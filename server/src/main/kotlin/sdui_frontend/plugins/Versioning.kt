@@ -9,11 +9,17 @@ import io.ktor.server.application.install
 import io.ktor.server.response.respond
 import kotlinx.serialization.Serializable
 
-/** SDUI protocol versions. The client mirrors these constants in its own SduiVersion. */
+/**
+ * SDUI protocol versions. The client mirrors these constants in its own SduiVersion.
+ *
+ * API 3 loads content with POST (browsers forbid bodies on GET), so apps below
+ * API 3 are rejected outright instead of being kept alive with fallbacks:
+ * app and server API versions must match.
+ */
 object SduiVersion {
-    const val SERVER = "2026.12.1"
-    const val API = 2
-    const val MIN_CLIENT_API = 2
+    const val SERVER = "2026.12.2"
+    const val API = 3
+    const val MIN_CLIENT_API = 3
     const val CLIENT_VERSION_HEADER = "X-SDUI-Client-Version"
 }
 

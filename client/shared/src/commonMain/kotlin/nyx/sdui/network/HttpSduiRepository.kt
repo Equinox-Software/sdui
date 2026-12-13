@@ -68,30 +68,14 @@ class HttpSduiRepository(
         AuthResult.Failure(e)
     }
 
-    override suspend fun getContent(route: String, data: Map<String, Any>): Component {
-        val body = data.toJsonBody()
-        val response = client.post("$baseUrl/content/$route") {
+    // Content loads are POSTs (with a body) because browsers forbid bodies on GET.
+    // Servers older than API 3 do not accept this - the app and server API versions
+    // must match; the server rejects older apps with a 426 naming both versions.
+    override suspend fun getContent(route: String, data: Map<String, Any>): Component =
+        client.post("$baseUrl/content/$route") {
             applySduiHeaders()
-            setBody(body)
-        }
-        // Older servers only accept GET (with a body) for content. Browsers forbid
-        // GET bodies, so this fallback can only ever fire on native clients that
-        // talk to a not-yet-redeployed server. New servers answer POST directly.
-        val effective = if (
-            response.status == HttpStatusCode.NotFound || response.status == HttpStatusCode.MethodNotAllowed
-        ) {
-            runCatching {
-                client.get("$baseUrl/content/$route") {
-                    applySduiHeaders()
-                    setBody(body)
-                }
-            }.getOrDefault(response)
-        } else {
-            response
-        }
-        effective.ensureOk()
-        return effective.body()
-    }
+            setBody(data.toJsonBody())
+        }.also { it.ensureOk() }.body()
 
     override suspend fun performClick(id: String, data: Map<String, Any>): Component =
         client.post("$baseUrl/click$id") {

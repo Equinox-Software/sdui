@@ -1,8 +1,12 @@
 package nyx.sdui
 
-/** SDUI protocol versions. The server mirrors these constants in its own SduiVersion. */
+/**
+ * SDUI protocol versions. The server mirrors these constants in its own SduiVersion.
+ * Must match the server's API version; the server rejects older apps with a
+ * 426 naming both versions instead of silently serving half-broken pages.
+ */
 object SduiVersion {
-    const val CLIENT_API = 2
+    const val CLIENT_API = 3
     const val CLIENT_VERSION_HEADER = "X-SDUI-Client-Version"
 }
 
