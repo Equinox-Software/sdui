@@ -2,7 +2,9 @@
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /workspace
 COPY . .
-RUN chmod +x gradlew && ./gradlew installDist --no-daemon
+RUN chmod +x gradlew
+RUN ./gradlew --version
+RUN ./gradlew installDist --no-daemon
 
 # Runtime image: Vercel Functions forward HTTP traffic to $PORT (default 80).
 FROM eclipse-temurin:21-jre
