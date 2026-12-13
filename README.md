@@ -74,7 +74,9 @@ call.respond(
 ```
 
 Ids are generated automatically, `Modifier` mirrors Compose (`padding`, `fillMaxWidth`, `color`, ...),
-and nested layouts open their own scope just like composables.
+and nested layouts open their own scope just like composables. Step-by-step checklist for a new page
+(route, messages, roles, tests, snapshots): [docs/adding-a-page.md](docs/adding-a-page.md). The
+`gallery` app page exercises every widget, dialog, toast and bottom sheet the protocol offers.
 
 ## Client start
 
@@ -151,6 +153,9 @@ The settings button at the bottom shows the signed-in user, lets you switch the 
   method, path and duration; logging runs through an async appender so I/O never blocks requests.
   Error responses carry that request id in the body too, and the client shows it to the user.
 - Responses are gzip/deflate compressed and static SDUI pages are built once and pre-serialized.
+- Optional distributed tracing: set `ZIPKIN_URL` (e.g. `http://zipkin:9411`) and the server exports
+  one Zipkin span per request (B3 headers honoured, sampled-out upstream stays sampled out,
+  `SDUI_SERVICE_NAME` overrides the service name). Unset means zero tracing overhead.
 
 Measured on this host (50 connections, 8 s, Ktor 3 on JDK 21, G1):
 
