@@ -9,7 +9,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.application.Application
-import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.request.receive
@@ -21,30 +20,49 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonPrimitive
+import sdui_frontend.demo.DemoShop
+import sdui_frontend.demo.DemoWarehouse
+import sdui_frontend.i18n.Messages
+import sdui_frontend.i18n.language
 import sdui_frontend.locations.Profile
 import sdui_frontend.locations.Type
 import sdui_frontend.login.RouteTokenResponse
 import sdui_frontend.login.UserLogin
 import sdui_frontend.model.BackendError
 import sdui_frontend.network.requestAndCatch
-import sdui_frontend.ui.capability.Capability
-import sdui_frontend.ui.component.AppComponent
-import sdui_frontend.ui.dsl.Box
+import sdui_frontend.pages.capabilitiesPage
+import sdui_frontend.pages.pageA
+import sdui_frontend.pages.pageB
+import sdui_frontend.pages.pageC
+import sdui_frontend.pages.pageCapabilities
+import sdui_frontend.pages.pageClick112
+import sdui_frontend.pages.pageClick122
+import sdui_frontend.pages.pageD
+import sdui_frontend.pages.pageImages
+import sdui_frontend.pages.pageIndex
+import sdui_frontend.pages.cartPage
+import sdui_frontend.pages.checkoutPage
+import sdui_frontend.pages.imagesPage
+import sdui_frontend.pages.indexPage
+import sdui_frontend.pages.orderPage
+import sdui_frontend.pages.pageData
+import sdui_frontend.pages.palletPage
+import sdui_frontend.pages.receivePage
+import sdui_frontend.pages.respondCached
+import sdui_frontend.pages.shopPage
+import sdui_frontend.pages.storagePage
+import sdui_frontend.pages.warehousePage
 import sdui_frontend.ui.dsl.Column
-import sdui_frontend.ui.dsl.LazyColumn
-import sdui_frontend.ui.dsl.LazyRow
-import sdui_frontend.ui.dsl.Modifier
-import sdui_frontend.ui.dsl.Row
 import sdui_frontend.ui.dsl.Text
-import sdui_frontend.ui.dsl.carry
-import sdui_frontend.ui.dsl.navigate
 import sdui_frontend.util.WRONG_MAIL
 import sdui_frontend.util.WRONG_PASSWORD
 
 fun Application.configureRouting(backendClient: HttpClient) {
     install(Resources)
+
+    val shop = DemoShop()
+    val warehouse = DemoWarehouse()
 
     routing {
         get("/") {
@@ -63,19 +81,70 @@ fun Application.configureRouting(backendClient: HttpClient) {
         // These pages should also be authorized: send "Bearer $token" when requesting them.
 
         route("content") {
+            get("index") { call.respondCached(pageIndex.forLanguage(call.language())) }
             get("a") { call.respondCached(pageA) }
             get("b") { call.respondCached(pageB) }
             get("c") { call.respondCached(pageC) }
             get("d") { call.respondCached(pageD) }
-            get("capabilities") { call.respondCached(pageCapabilities) }
+            get("images") { call.respondCached(pageImages.forLanguage(call.language())) }
+            get("capabilities") { call.respondCached(pageCapabilities.forLanguage(call.language())) }
+
             get("e") {
-                val data = call.receive<Map<String, JsonElement>>()
-                call.respond(Text(data.getValue("abTpuT").jsonPrimitive.content))
+                val data = call.pageData()
+                call.respond(Text(data["abTpuT"]?.jsonPrimitive?.content.orEmpty()))
+            }
+
+            route("shop") {
+                get { call.respond(shopPage(call.messages(), shop)) }
+
+                get("cart") {
+                    val data = call.pageData()
+                    data["add"]?.jsonPrimitive?.content?.let(shop::add)
+                    data["remove"]?.jsonPrimitive?.content?.let(shop::remove)
+                    call.respond(cartPage(call.messages(), shop))
+                }
+
+                get("checkout") { call.respond(checkoutPage(call.messages(), shop)) }
+
+                get("order") {
+                    val payment = call.pageData()["payment"]?.jsonPrimitive?.content ?: "on-delivery"
+                    call.respond(orderPage(call.messages(), shop, payment))
+                }
+            }
+
+            route("warehouse") {
+                get { call.respond(warehousePage(call.messages(), warehouse)) }
+
+                get("receive") { call.respond(receivePage(call.messages())) }
+
+                get("pallet") {
+                    val data = call.pageData()
+                    call.respond(
+                        palletPage(
+                            messages = call.messages(),
+                            warehouse = warehouse,
+                            sku = data["sku"]?.jsonPrimitive?.content,
+                            quantity = data["quantity"]?.jsonPrimitive?.content?.toIntOrNull(),
+                        ),
+                    )
+                }
+
+                get("storage") {
+                    val data = call.pageData()
+                    call.respond(
+                        storagePage(
+                            messages = call.messages(),
+                            warehouse = warehouse,
+                            palletId = data["pallet"]?.jsonPrimitive?.content,
+                            stellplatz = data["stellplatz"]?.jsonPrimitive?.content,
+                        ),
+                    )
+                }
             }
         }
 
         post("/capability-result") {
-            val result = call.receive<Map<String, JsonElement>>()
+            val result = call.pageData()
             call.respond(Column { Text(result.toString()) })
         }
 
@@ -92,7 +161,7 @@ fun Application.configureRouting(backendClient: HttpClient) {
                         val token = response.body<Map<String, String>>()["token"]
                             ?: error("Backend did not return a token")
                         // TODO validity should come from the server
-                        call.respond(RouteTokenResponse(token, 50000, listOf("a", "b", "c", "d", "e")))
+                        call.respond(RouteTokenResponse(token, 50000, listOf("index", "a", "b", "c", "d", "e")))
                     },
                     errorHandler = {
                         when (response.status) {
@@ -111,7 +180,7 @@ fun Application.configureRouting(backendClient: HttpClient) {
                 "112" -> call.respondCached(pageClick112)
 
                 "666" -> {
-                    val enteredText = call.receive<Map<String, String>>()["abTuT"].orEmpty()
+                    val enteredText = call.pageData()["abTuT"]?.jsonPrimitive?.content.orEmpty()
                     call.respond(
                         Column {
                             Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
@@ -122,7 +191,7 @@ fun Application.configureRouting(backendClient: HttpClient) {
                 }
 
                 "777" -> {
-                    val enteredText = call.receive<Map<String, String>>()["abTuT"].orEmpty()
+                    val enteredText = call.pageData()["abTuT"]?.jsonPrimitive?.content.orEmpty()
                     call.respond(
                         Column {
                             Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
@@ -138,165 +207,5 @@ fun Application.configureRouting(backendClient: HttpClient) {
     }
 }
 
-// --- static pages: built once and pre-serialized ---
-
-class CachedPage(component: AppComponent) {
-    val json: String = pageJson.encodeToString(AppComponent.serializer(), component)
-}
-
-private fun cached(build: () -> AppComponent) = CachedPage(build())
-
-private suspend fun ApplicationCall.respondCached(page: CachedPage) =
-    respondText(page.json, ContentType.Application.Json)
-
-private val pageA: CachedPage by lazy {
-    cached {
-        Column {
-            TextField("abTuT", "some zzTexttt", Modifier.padding(top = 50))
-            Box(Modifier.padding(200).color(0xFF553345)) {
-                Text("AAjjjjjAAAAA")
-                Text("AAAAAkkkkkkkkkkkAA")
-            }
-            TextField("abTpuT", "someio Texttt")
-            Text("AAAAAAA")
-            Box(Modifier.padding(40).color(0xFFAA66BB)) {
-                Text("Helooolo!")
-                Text("Hellppo!")
-            }
-            Button("click!!") { click("333") }
-            Button("This should carry over data.") {
-                carry("abTpuT")
-                navigate("e")
-            }
-        }
-    }
-}
-
-private val pageB: CachedPage by lazy {
-    cached {
-        Column(Modifier.padding(30)) {
-            Text(" --- BBB ---")
-            Box {
-                Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
-                Text("Hellppo!")
-            }
-            Button("navigate") { navigate("c") }
-            Divider()
-            Button("click!!") { click("333") }
-            Divider(Modifier.padding(20, 80))
-            Button("click for scrolll!!") { navigate("d") }
-        }
-    }
-}
-
-private val pageC: CachedPage by lazy {
-    cached {
-        LazyColumn {
-            Text("--- CCC ---")
-            Box {
-                Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
-                Text("Hellppo!")
-            }
-            Button("click!!") { click("333") }
-            Box {
-                Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
-                Text("Hellppo!")
-            }
-            Button("click!!") { click("333") }
-            Box {
-                Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
-                Text("Hellppo!")
-            }
-            Button("click!!") { click("333") }
-            Box {
-                Text("Helooolo!", Modifier.padding(40).color(0xFFAA66BB))
-                Text(
-                    "HellpHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppoHellppopo!",
-                    Modifier.fillMaxWidth().height(50),
-                )
-            }
-            LazyRow(Modifier.fillMaxWidth()) {
-                items(0..<16) { index ->
-                    Text("Hellppo!- $index")
-                }
-            }
-            Button("click!!") { click("333") }
-            Button("click for AAa!!") { navigate("a") }
-        }
-    }
-}
-
-private val pageD: CachedPage by lazy {
-    cached {
-        Row {
-            LazyColumn(Modifier.fillMaxWidth()) {
-                items(0..<16) { index ->
-                    Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg", Modifier.height(90).width(160))
-                    Text("Image $index")
-                }
-
-                Divider(Modifier.height(10).width(100).padding(12))
-
-                LazyRow(Modifier.fillMaxWidth().padding(45, 0)) {
-                    items(0..<21) { index ->
-                        Column {
-                            Text("ROW ROW")
-                            Text(
-                                "ROW lelelel ROW",
-                                Modifier.color(if (index % 2 == 0) 0xFF662234 else 0xFF887744),
-                            )
-                            Text("rowItem $index")
-                        }
-                    }
-                }
-
-                TextField("abTT", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
-                Text("Helltthppo!")
-            }
-
-            Text("You can scroll me down :D", Modifier.padding(start = 25).color(0xFF223344))
-            Text("lelelel", Modifier.color(0xFFFF0000))
-        }
-    }
-}
-
-private val pageCapabilities: CachedPage by lazy {
-    cached {
-        Column {
-            Text("Request a hardware capability from this client:")
-            Capability.entries.forEach { capability ->
-                CapabilityButton(capability)
-            }
-        }
-    }
-}
-
-private val pageClick122: CachedPage by lazy {
-    cached {
-        Column {
-            TextField("abTuT", "some Texttt")
-            Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
-            Text("Helltthppo!", Modifier.padding(25, 77))
-            Text("Umbertoooo", Modifier.padding(24, 56))
-            TextField("abTuT", "some Texttt")
-            Button("-- click after entering text") { click("333") }
-            Column {
-                Text("Helllo")
-                Text("afasgrg")
-            }
-            Button("get data from DB") { click("333") }
-        }
-    }
-}
-
-private val pageClick112: CachedPage by lazy {
-    cached {
-        LazyColumn {
-            items(0..<10) {
-                Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
-            }
-            TextField("abTT", "https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
-            Text("Helltthppo!")
-        }
-    }
-}
+private fun io.ktor.server.application.ApplicationCall.messages(): Messages =
+    Messages.forLanguage(language())

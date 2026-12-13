@@ -2,11 +2,31 @@ package sdui_frontend.ui.dsl
 
 import sdui_frontend.ui.action.CAction
 import sdui_frontend.ui.capability.Capability
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import sdui_frontend.ui.capability.CapabilityRequest
 
 /** Navigation: go to another server route. */
 fun CAction.navigate(destination: String) {
     navigate = destination
+}
+
+/** Navigation with data: the pairs are merged into the page data sent with the request. */
+fun CAction.navigate(destination: String, vararg data: Pair<String, Any>) {
+    navigate = destination
+    if (data.isNotEmpty()) {
+        payload = payload + data.associate { (key, value) -> key to value.toJsonElement() }
+    }
+}
+
+private fun Any.toJsonElement(): JsonElement = when (this) {
+    is JsonElement -> this
+    is String -> JsonPrimitive(this)
+    is Int -> JsonPrimitive(this)
+    is Long -> JsonPrimitive(this)
+    is Boolean -> JsonPrimitive(this)
+    is Double -> JsonPrimitive(this)
+    else -> JsonPrimitive(toString())
 }
 
 /** Data stream: send only these page-data keys with the next request. */

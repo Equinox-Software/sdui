@@ -1,0 +1,38 @@
+package sdui_frontend.pages
+
+import io.ktor.http.ContentType
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.receive
+import io.ktor.server.response.respondText
+import kotlinx.serialization.json.JsonElement
+import sdui_frontend.i18n.Language
+import sdui_frontend.i18n.Messages
+import sdui_frontend.plugins.pageJson
+import sdui_frontend.ui.component.AppComponent
+
+/** A page that is built once and then served pre-serialized. */
+class CachedPage(component: AppComponent) {
+    val json: String = pageJson.encodeToString(AppComponent.serializer(), component)
+}
+
+fun cached(build: () -> AppComponent) = CachedPage(build())
+
+suspend fun ApplicationCall.respondCached(page: CachedPage) =
+    respondText(page.json, ContentType.Application.Json)
+
+/** A page that exists once per supported language, each pre-serialized. */
+class LocalizedPage(build: (Messages) -> AppComponent) {
+    private val pages = Language.entries.associateWith { language ->
+        lazy { CachedPage(build(Messages.forLanguage(language))) }
+    }
+
+    fun forLanguage(language: Language): CachedPage = pages.getValue(language).value
+}
+
+/** Reads the page data the client sends along with a request (empty when there is none). */
+suspend fun ApplicationCall.pageData(): Map<String, JsonElement> =
+    try {
+        receive<Map<String, JsonElement>>()
+    } catch (_: Exception) {
+        emptyMap()
+    }

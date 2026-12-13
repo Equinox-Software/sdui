@@ -9,6 +9,8 @@ data class CAction(
     var navigate: String? = null,
     var select: String? = null,
     var keys: List<String>? = null,
+    /** Values merged into the page data sent with a navigation request. */
+    var payload: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap(),
     var request: CapabilityRequest? = null,
 ) {
     fun click(destination: String) {
