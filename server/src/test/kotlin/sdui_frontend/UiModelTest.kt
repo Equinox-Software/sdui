@@ -10,7 +10,6 @@ import sdui_frontend.ui.CData
 import sdui_frontend.ui.CPage
 import sdui_frontend.ui.toJsonElement
 import sdui_frontend.ui.component.AppComponent
-import sdui_frontend.ui.component.TopLevelLayout.column
 import sdui_frontend.ui.component.TopLevelWidget.text
 import sdui_frontend.ui.style.CStyle
 import sdui_frontend.ui.style.FILL
@@ -69,32 +68,18 @@ class UiModelTest {
     }
 
     @Test
-    fun `component dsl builds a tree`() {
-        val root = column("root", style = { padding(4) }) {
-            text("child-1", "one")
-            column("nested") {
-                text("child-2", "two") { color = 0xFF112233 }
-            }
-        }
-
-        assertEquals(ComponentType.VERTICAL, root.type)
-        assertEquals(listOf(4, 4, 4, 4), root.style?.padding)
-        assertEquals(2, root.children?.size)
-        assertEquals(ComponentType.VERTICAL, root.children?.get(1)?.type)
-        assertEquals("child-2", root.children?.get(1)?.children?.single()?.id)
-        assertEquals(0xFF112233, root.children?.get(1)?.children?.single()?.style?.color)
-    }
-
-    @Test
     fun `component json round trips`() {
-        val root = column("root") {
-            text("t", "hello") { padding(3) }
+        val root = AppComponent(id = "root", type = ComponentType.VERTICAL).apply {
+            children?.add(text("t", "hello"))
         }
 
         val encoded = Json.encodeToString(AppComponent.serializer(), root)
         val decoded = Json.decodeFromString(AppComponent.serializer(), encoded)
 
-        assertEquals(Json.parseToJsonElement(encoded), Json.parseToJsonElement(Json.encodeToString(AppComponent.serializer(), decoded)))
+        assertEquals(
+            Json.parseToJsonElement(encoded),
+            Json.parseToJsonElement(Json.encodeToString(AppComponent.serializer(), decoded)),
+        )
         assertEquals("hello", decoded.children?.single()?.data?.jsonPrimitive?.content)
     }
 

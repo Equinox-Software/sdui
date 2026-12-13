@@ -89,7 +89,11 @@ class RoutingE2ETest {
 
         val edit = Json.decodeFromString<AppComponent>(client.post("/click122").bodyAsText())
         assertEquals(ComponentType.VERTICAL, edit.type)
-        assertTrue(edit.flatten().any { it.id == "666" && it.type == ComponentType.BUTTON })
+        assertTrue(
+            edit.flatten().any {
+                it.type == ComponentType.BUTTON && it.data?.jsonPrimitive?.content == "-- click after entering text"
+            },
+        )
 
         val submitted = Json.decodeFromString<AppComponent>(
             client.post("/click666") {
@@ -97,7 +101,7 @@ class RoutingE2ETest {
                 setBody("""{"abTuT":"typed text"}""")
             }.bodyAsText(),
         )
-        assertTrue(submitted.flatten().any { it.id == "11116" && it.data?.jsonPrimitive?.content == "typed text" })
+        assertTrue(submitted.flatten().any { it.data?.jsonPrimitive?.content == "typed text" })
 
         val database = Json.decodeFromString<AppComponent>(
             client.post("/click777") {

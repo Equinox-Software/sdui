@@ -7,61 +7,61 @@ import sdui_frontend.ui.type.ComponentType
 object TopLevelLayout {
     fun lazyColumn(
         id: String,
-        action: (CAction.() -> Unit)? = null,
-        style: (CStyle.() -> Unit)? = null,
+        action: CAction? = null,
+        style: CStyle? = null,
         children: AppComponent.() -> Unit,
     ) = AppComponent(
         id = id,
         type = ComponentType.SCROLL_VERTICAL,
-        action = action?.let { CAction().apply(it) },
-        style = style?.let { CStyle().apply(it) },
+        action = action,
+        style = style,
     ).apply(children)
 
     fun lazyRow(
         id: String,
-        action: (CAction.() -> Unit)? = null,
-        style: (CStyle.() -> Unit)? = null,
+        action: CAction? = null,
+        style: CStyle? = null,
         children: AppComponent.() -> Unit,
     ) = AppComponent(
         id = id,
         type = ComponentType.SCROLL_HORIZONTAL,
-        action = action?.let { CAction().apply(it) },
-        style = style?.let { CStyle().apply(it) },
+        action = action,
+        style = style,
     ).apply(children)
 
     fun box(
         id: String,
-        action: (CAction.() -> Unit)? = null,
-        style: (CStyle.() -> Unit)? = null,
+        action: CAction? = null,
+        style: CStyle? = null,
         children: AppComponent.() -> Unit,
     ) = AppComponent(
         id = id,
         type = ComponentType.BOX,
-        action = action?.let { CAction().apply(it) },
-        style = style?.let { CStyle().apply(it) },
+        action = action,
+        style = style,
     ).apply(children)
 
     fun column(
         id: String,
-        action: (CAction.() -> Unit)? = null,
-        style: (CStyle.() -> Unit)? = null,
+        action: CAction? = null,
+        style: CStyle? = null,
         children: AppComponent.() -> Unit,
     ) = AppComponent(
         id = id,
         type = ComponentType.VERTICAL,
-        action = action?.let { CAction().apply(it) },
-        style = style?.let { CStyle().apply(it) },
+        action = action,
+        style = style,
     ).apply(children)
 
     fun row(
         id: String,
-        action: (CAction.() -> Unit)? = null,
-        style: (CStyle.() -> Unit)? = null,
+        action: CAction? = null,
+        style: CStyle? = null,
         children: AppComponent.() -> Unit,
     ) = AppComponent(
         id = id,
         type = ComponentType.HORIZONTAL,
-        action = action?.let { CAction().apply(it) },
-        style = style?.let { CStyle().apply(it) },
+        action = action,
+        style = style,
     ).apply(children)
 }
