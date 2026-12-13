@@ -8,7 +8,9 @@ data class SduiApp(
 )
 
 val SDUI_APPS = listOf(
-    SduiApp("shop", "index.shop", setOf("admin", "shop")),
+    SduiApp("pos", "index.pos", setOf("admin", "pos")),
+    SduiApp("delivery", "index.delivery", setOf("admin", "delivery")),
+    SduiApp("inhouse", "index.inhouse", setOf("admin", "inhouse")),
     SduiApp("warehouse", "index.warehouse", setOf("admin", "warehouse")),
     SduiApp("images", "index.images", setOf("admin", "user")),
     SduiApp("capabilities", "index.capabilities", setOf("admin", "user")),

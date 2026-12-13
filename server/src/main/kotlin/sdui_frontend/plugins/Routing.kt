@@ -27,8 +27,6 @@ import io.ktor.server.routing.routing
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
-import sdui_frontend.demo.DemoShop
-import sdui_frontend.demo.DemoWarehouse
 import sdui_frontend.i18n.Messages
 import sdui_frontend.i18n.language
 import sdui_frontend.locations.Profile
@@ -41,7 +39,11 @@ import sdui_frontend.security.AUTH_JWT
 import sdui_frontend.security.AuthService
 import sdui_frontend.security.LoginResult
 import sdui_frontend.pages.appsFor
+import sdui_frontend.backend.BackendApi
 import sdui_frontend.pages.capabilitiesPage
+import sdui_frontend.pages.deliveryPage
+import sdui_frontend.pages.inhousePage
+import sdui_frontend.pages.posPage
 import sdui_frontend.pages.pageA
 import sdui_frontend.pages.pageB
 import sdui_frontend.pages.pageC
@@ -60,7 +62,6 @@ import sdui_frontend.pages.pageData
 import sdui_frontend.pages.palletPage
 import sdui_frontend.pages.receivePage
 import sdui_frontend.pages.respondCached
-import sdui_frontend.pages.shopPage
 import sdui_frontend.pages.storagePage
 import sdui_frontend.pages.warehousePage
 import sdui_frontend.ui.dsl.Column
@@ -72,11 +73,9 @@ fun Application.configureRouting(
     backendClient: HttpClient,
     backendHost: String?,
     authService: AuthService,
+    backendApi: BackendApi,
 ) {
     install(Resources)
-
-    val shop = DemoShop()
-    val warehouse = DemoWarehouse()
 
     routing {
         get("/") {
@@ -112,26 +111,45 @@ fun Application.configureRouting(
                 call.respond(Text(data["abTpuT"]?.jsonPrimitive?.content.orEmpty()))
             }
 
-            route("shop") {
-                get { call.respond(shopPage(call.messages(), shop)) }
+            route("pos") {
+                get { call.respond(posPage(call.messages(), backendApi)) }
 
                 get("cart") {
                     val data = call.pageData()
-                    data["add"]?.jsonPrimitive?.content?.let(shop::add)
-                    data["remove"]?.jsonPrimitive?.content?.let(shop::remove)
-                    call.respond(cartPage(call.messages(), shop))
+                    call.respond(
+                        cartPage(
+                            messages = call.messages(),
+                            api = backendApi,
+                            add = data["add"]?.jsonPrimitive?.content,
+                            remove = data["remove"]?.jsonPrimitive?.content,
+                        ),
+                    )
                 }
 
-                get("checkout") { call.respond(checkoutPage(call.messages(), shop)) }
+                get("checkout") { call.respond(checkoutPage(call.messages(), backendApi)) }
 
                 get("order") {
                     val payment = call.pageData()["payment"]?.jsonPrimitive?.content ?: "on-delivery"
-                    call.respond(orderPage(call.messages(), shop, payment))
+                    call.respond(orderPage(call.messages(), backendApi, payment))
+                }
+            }
+
+            route("delivery") {
+                get {
+                    call.pageData()["advance"]?.jsonPrimitive?.content?.let { backendApi.advanceDelivery(it) }
+                    call.respond(deliveryPage(call.messages(), backendApi))
+                }
+            }
+
+            route("inhouse") {
+                get {
+                    call.pageData()["done"]?.jsonPrimitive?.content?.let { backendApi.completeTask(it) }
+                    call.respond(inhousePage(call.messages(), backendApi))
                 }
             }
 
             route("warehouse") {
-                get { call.respond(warehousePage(call.messages(), warehouse)) }
+                get { call.respond(warehousePage(call.messages(), backendApi)) }
 
                 get("receive") { call.respond(receivePage(call.messages())) }
 
@@ -140,7 +158,7 @@ fun Application.configureRouting(
                     call.respond(
                         palletPage(
                             messages = call.messages(),
-                            warehouse = warehouse,
+                            api = backendApi,
                             sku = data["sku"]?.jsonPrimitive?.content,
                             quantity = data["quantity"]?.jsonPrimitive?.content?.toIntOrNull(),
                         ),
@@ -152,7 +170,7 @@ fun Application.configureRouting(
                     call.respond(
                         storagePage(
                             messages = call.messages(),
-                            warehouse = warehouse,
+                            api = backendApi,
                             palletId = data["pallet"]?.jsonPrimitive?.content,
                             stellplatz = data["stellplatz"]?.jsonPrimitive?.content,
                         ),

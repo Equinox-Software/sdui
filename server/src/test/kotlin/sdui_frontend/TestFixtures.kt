@@ -30,7 +30,9 @@ fun testAuthConfig(
     users: Map<String, String> = mapOf(
         "abc" to "123",
         "admin" to "admin",
-        "shop" to "shop",
+        "pos" to "pos",
+        "delivery" to "delivery",
+        "inhouse" to "inhouse",
         "warehouse" to "warehouse",
         "user" to "user",
     ),
@@ -45,7 +47,7 @@ fun testAuthConfig(
 
 fun jsonEngine(
     status: HttpStatusCode = HttpStatusCode.OK,
-    body: String = """{"token":"backend-token","roles":["shop"]}""",
+    body: String = """{"token":"backend-token","roles":["pos"]}""",
 ) =
     MockEngine {
         respond(
@@ -59,10 +61,12 @@ fun testDependencies(
     backendEngine: MockEngine = jsonEngine(),
     auth: AuthConfig = testAuthConfig(),
     backendHost: String? = "backend.test",
+    backendApi: sdui_frontend.backend.BackendApi = sdui_frontend.backend.MockBackendApi(),
 ): ServerDependencies = ServerDependencies(
     backendClient = createBackendClient(backendEngine),
     auth = auth,
     backendHost = backendHost,
+    backendApi = backendApi,
 )
 
 /** Signed JWT the test server accepts, carrying roles. */

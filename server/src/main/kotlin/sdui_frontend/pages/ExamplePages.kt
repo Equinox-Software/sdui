@@ -1,9 +1,11 @@
 package sdui_frontend.pages
 
-import sdui_frontend.demo.DemoShop
-import sdui_frontend.demo.DemoWarehouse
+import sdui_frontend.backend.BackendApi
+import sdui_frontend.domain.DeliveryStatus
+import sdui_frontend.domain.toEuro
 import sdui_frontend.i18n.Messages
 import sdui_frontend.ui.capability.Capability
+import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.dsl.Column
 import sdui_frontend.ui.dsl.LazyRow
 import sdui_frontend.ui.dsl.Modifier
@@ -44,89 +46,159 @@ fun capabilitiesPage(messages: Messages) = Column {
     }
 }
 
-// --- shop ---
+// --- POS ---
 
-fun shopPage(messages: Messages, shop: DemoShop) = Column {
-    Text(messages["shop.title"])
-    Button(messages["shop.cart"]) { navigate("shop/cart") }
-    shop.catalog().forEach { product ->
-        Column {
-            Text(product.name)
-            Image(product.imageUrl, Modifier.width(64).height(64))
-            Text(product.price)
-            Button(messages["shop.add"]) {
-                navigate("shop/cart", "add" to product.id)
-            }
-        }
-    }
-}
-
-fun cartPage(messages: Messages, shop: DemoShop) = Column {
-    Text(messages["shop.cart"])
-    val lines = shop.lines()
-    if (lines.isEmpty()) {
-        Text(messages["shop.empty"])
-    } else {
-        lines.forEach { line ->
+suspend fun posPage(messages: Messages, api: BackendApi): AppComponent {
+    val products = api.products()
+    val cartSize = api.cart().sumOf { it.quantity }
+    return Column {
+        Text(messages["shop.title"])
+        Button("${messages["shop.cart"]} ($cartSize)") { navigate("pos/cart") }
+        products.forEach { product ->
             Column {
-                Text("${line.product.name} x${line.quantity}")
-                Text(line.subtotalCents.let { "%.2f €".format(it / 100.0) })
-                Button(messages["shop.remove"]) {
-                    navigate("shop/cart", "remove" to line.product.id)
+                Text(product.name)
+                Image(product.imageUrl, Modifier.width(64).height(64))
+                Text(product.price)
+                Button(messages["shop.add"]) {
+                    navigate("pos/cart", "add" to product.id)
                 }
             }
         }
-        Text("${messages["shop.total"]}: ${shop.total()}")
-        Button(messages["shop.checkout"]) { navigate("shop/checkout") }
     }
-    Button(messages["common.back"]) { navigate("shop") }
 }
 
-fun checkoutPage(messages: Messages, shop: DemoShop) = Column {
-    Text(messages["checkout.title"])
-    Text("${messages["shop.total"]}: ${shop.total()}")
-    TextField("address", value = "")
-    Text(messages["checkout.payment"])
-    Button(messages["checkout.payOnDelivery"]) {
-        carry("address")
-        navigate("shop/order", "payment" to "on-delivery")
+suspend fun cartPage(messages: Messages, api: BackendApi, add: String?, remove: String?): AppComponent {
+    add?.let { api.addToCart(it) }
+    remove?.let { api.removeFromCart(it) }
+    val lines = api.cart()
+    val total = lines.sumOf { it.subtotalCents }
+    return Column {
+        Text(messages["shop.cart"])
+        if (lines.isEmpty()) {
+            Text(messages["shop.empty"])
+        } else {
+            lines.forEach { line ->
+                Column {
+                    Text("${line.product.name} x${line.quantity}")
+                    Text(line.subtotalCents.toEuro())
+                    Button(messages["shop.remove"]) {
+                        navigate("pos/cart", "remove" to line.product.id)
+                    }
+                }
+            }
+            Text("${messages["shop.total"]}: ${total.toEuro()}")
+            Button(messages["shop.checkout"]) { navigate("pos/checkout") }
+        }
+        Button(messages["common.back"]) { navigate("pos") }
     }
-    Button(messages["checkout.payNow"]) {
-        requestCapability(Capability.PAYMENT, parameters = mapOf("amount" to shop.total()))
-    }
-    Button(messages["common.back"]) { navigate("shop/cart") }
 }
 
-fun orderPage(messages: Messages, shop: DemoShop, payment: String) = Column {
-    Text(messages["order.title"])
-    val lines = shop.checkout()
-    Text("${messages["order.number"]}: ${lines.size}-${lines.sumOf { it.quantity }}")
-    Text("${messages["order.payment"]}: ${if (payment == "on-delivery") messages["order.onDelivery"] else payment}")
-    Text(messages["order.thanks"])
-    Button(messages["index.shop"]) { navigate("shop") }
+suspend fun checkoutPage(messages: Messages, api: BackendApi): AppComponent {
+    val total = api.cart().sumOf { it.subtotalCents }
+    return Column {
+        Text(messages["checkout.title"])
+        Text("${messages["shop.total"]}: ${total.toEuro()}")
+        TextField("address", value = "")
+        Text(messages["checkout.payment"])
+        Button(messages["checkout.payOnDelivery"]) {
+            carry("address")
+            navigate("pos/order", "payment" to "on-delivery")
+        }
+        Button(messages["checkout.payNow"]) {
+            requestCapability(Capability.PAYMENT, parameters = mapOf("amount" to total.toEuro()))
+        }
+        Button(messages["common.back"]) { navigate("pos/cart") }
+    }
 }
 
-// --- warehouse ---
-
-fun warehousePage(messages: Messages, warehouse: DemoWarehouse) = Column {
-    Text(messages["warehouse.title"])
-
-    Text(messages["warehouse.stock"])
-    warehouse.stock().forEach { (sku, quantity) ->
-        Text("$sku: $quantity")
+suspend fun orderPage(messages: Messages, api: BackendApi, payment: String): AppComponent {
+    val order = api.checkout(payment)
+    return Column {
+        Text(messages["order.title"])
+        Text("${messages["order.number"]}: ${order.id}")
+        order.lines.forEach { line ->
+            Text("${line.product.name} x${line.quantity}")
+        }
+        Text("${messages["shop.total"]}: ${order.total}")
+        Text(
+            "${messages["order.payment"]}: " +
+                if (payment == "on-delivery") messages["order.onDelivery"] else payment,
+        )
+        Text(messages["order.thanks"])
+        Button(messages["index.pos"]) { navigate("pos") }
     }
+}
 
-    Text(messages["warehouse.pallets"])
-    warehouse.pallets().forEach { pallet ->
-        Text("${pallet.id} - ${pallet.sku} x${pallet.quantity} -> ${pallet.location ?: "-"}")
+// --- Delivery ---
+
+suspend fun deliveryPage(messages: Messages, api: BackendApi): AppComponent {
+    val deliveries = api.deliveries()
+    return Column {
+        Text(messages["delivery.title"])
+        deliveries.forEach { delivery ->
+            Column {
+                Text("${delivery.id} - ${delivery.customer}")
+                Text(delivery.address)
+                Text(messages["delivery.status." + delivery.status.name.lowercase()])
+                if (delivery.status != DeliveryStatus.DELIVERED) {
+                    Button(messages["delivery.advance"]) {
+                        navigate("delivery", "advance" to delivery.id)
+                    }
+                }
+            }
+        }
     }
+}
 
-    Text(messages["warehouse.locations"])
-    warehouse.locations().forEach { location ->
-        Text("${location.code}: ${location.pallets.size}/${location.capacity}")
+// --- Inhouse ---
+
+suspend fun inhousePage(messages: Messages, api: BackendApi): AppComponent {
+    val employees = api.employees()
+    val tasks = api.tasks()
+    return Column {
+        Text(messages["inhouse.title"])
+        Text(messages["inhouse.team"])
+        employees.forEach { employee ->
+            Text("${employee.name} (${employee.role})")
+        }
+        Text(messages["inhouse.tasks"])
+        tasks.forEach { task ->
+            Column {
+                Text((if (task.done) "[x] " else "[ ] ") + task.title + (task.assignee?.let { " - $it" } ?: ""))
+                if (!task.done) {
+                    Button(messages["inhouse.done"]) {
+                        navigate("inhouse", "done" to task.id)
+                    }
+                }
+            }
+        }
     }
+}
 
-    Button(messages["warehouse.receive"]) { navigate("warehouse/receive") }
+// --- Warehouse ---
+
+suspend fun warehousePage(messages: Messages, api: BackendApi): AppComponent {
+    val stock = api.stock()
+    val pallets = api.pallets()
+    val locations = api.locations()
+    return Column {
+        Text(messages["warehouse.title"])
+
+        Text(messages["warehouse.stock"])
+        if (stock.isEmpty()) Text("-") else stock.forEach { (sku, quantity) -> Text("$sku: $quantity") }
+
+        Text(messages["warehouse.pallets"])
+        pallets.forEach { pallet ->
+            Text("${pallet.id} - ${pallet.sku} x${pallet.quantity} -> ${pallet.location ?: "-"}")
+        }
+
+        Text(messages["warehouse.locations"])
+        locations.forEach { location ->
+            Text("${location.code}: ${location.pallets.size}/${location.capacity}")
+        }
+
+        Button(messages["warehouse.receive"]) { navigate("warehouse/receive") }
+    }
 }
 
 fun receivePage(messages: Messages) = Column {
@@ -140,51 +212,57 @@ fun receivePage(messages: Messages) = Column {
     Button(messages["common.back"]) { navigate("warehouse") }
 }
 
-fun palletPage(
+suspend fun palletPage(
     messages: Messages,
-    warehouse: DemoWarehouse,
+    api: BackendApi,
     sku: String?,
     quantity: Int?,
-) = Column {
-    if (sku.isNullOrBlank() || quantity == null || quantity <= 0) {
-        Text(messages["warehouse.invalid"])
+): AppComponent {
+    val locations = api.locations()
+    val pallet = if (sku.isNullOrBlank() || quantity == null || quantity <= 0) {
+        null
     } else {
-        val pallet = warehouse.receive(sku, quantity)
-        Text("${messages["warehouse.pallet"]} ${pallet.id}: ${pallet.sku} x${pallet.quantity}")
-        Text(messages["warehouse.locations"])
-        warehouse.locations().forEach { location ->
-            Text("${location.code}: ${messages["warehouse.free"]} ${location.free}")
-        }
-        TextField("stellplatz", value = "")
-        Button(messages["warehouse.putAway"]) {
-            carry("stellplatz")
-            navigate("warehouse/storage", "pallet" to pallet.id)
-        }
+        api.receive(sku, quantity)
     }
-    Button(messages["common.back"]) { navigate("warehouse") }
+    return Column {
+        if (pallet == null) {
+            Text(messages["warehouse.invalid"])
+        } else {
+            Text("${messages["warehouse.pallet"]} ${pallet.id}: ${pallet.sku} x${pallet.quantity}")
+            Text(messages["warehouse.locations"])
+            locations.forEach { location ->
+                Text("${location.code}: ${messages["warehouse.free"]} ${location.free}")
+            }
+            TextField("stellplatz", value = "")
+            Button(messages["warehouse.putAway"]) {
+                carry("stellplatz")
+                navigate("warehouse/storage", "pallet" to pallet.id)
+            }
+        }
+        Button(messages["common.back"]) { navigate("warehouse") }
+    }
 }
 
-fun storagePage(
+suspend fun storagePage(
     messages: Messages,
-    warehouse: DemoWarehouse,
+    api: BackendApi,
     palletId: String?,
     stellplatz: String?,
-) = Column {
-    if (palletId == null) {
-        Text(messages["warehouse.unknownPallet"])
-    } else {
-        val result = warehouse.putAway(palletId, stellplatz.orEmpty())
-        result.fold(
-            onSuccess = { location ->
-                Text("${messages["warehouse.pallet"]} $palletId -> ${messages["warehouse.location"]} ${location.code}")
-            },
-            onFailure = { error ->
-                Text(error.message ?: messages["warehouse.locationFull"])
-            },
-        )
-        warehouse.locations().forEach { location ->
+): AppComponent {
+    val result = palletId?.let { api.putAway(it, stellplatz.orEmpty()) }
+    val locations = api.locations()
+    return Column {
+        when {
+            palletId == null -> Text(messages["warehouse.unknownPallet"])
+            result == null -> Text(messages["warehouse.unknownPallet"])
+            result.isSuccess -> Text(
+                "${messages["warehouse.pallet"]} $palletId -> ${messages["warehouse.location"]} ${result.getOrThrow().code}",
+            )
+            else -> Text(result.exceptionOrNull()?.message ?: messages["warehouse.locationFull"])
+        }
+        locations.forEach { location ->
             Text("${location.code}: ${location.pallets.size}/${location.capacity}")
         }
+        Button(messages["common.back"]) { navigate("warehouse") }
     }
-    Button(messages["common.back"]) { navigate("warehouse") }
 }

@@ -4,9 +4,14 @@ Server-driven UI: the server describes screens as component trees, the Android c
 
 ## Layout
 
-Example pages are reachable through `/content/index`: shop with shopping cart and payment on
-delivery, warehouse inventory with pallet booking and put-away into storage locations
-(Stellplatz), image loading, layout basics and hardware capabilities.
+Example pages are reachable through `/content/index`: POS with shopping cart and payment on
+delivery, delivery tracking, inhouse team tasks, warehouse inventory with pallet booking and
+put-away into storage locations (Stellplatz), image loading, layout basics and hardware
+capabilities.
+
+The example pages get their data from a `BackendApi`. The Vercel deployment uses
+`MockBackendApi` (in-memory demo data for POS, delivery, inhouse and warehouse); when
+`BACKEND_HOST` is set, `HttpBackendApi` talks to a real backend over HTTP instead.
 
 | Path | What it is |
 |---|---|

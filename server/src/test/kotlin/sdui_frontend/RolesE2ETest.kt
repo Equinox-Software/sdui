@@ -41,18 +41,20 @@ class RolesE2ETest {
         application { module(deps) }
         val texts = indexTexts(listOf("admin"))
 
-        assertTrue(texts.contains("Shop and shopping cart"))
+        assertTrue(texts.contains("POS"))
+        assertTrue(texts.contains("Delivery"))
+        assertTrue(texts.contains("Inhouse"))
         assertTrue(texts.contains("Warehouse inventory"))
         assertTrue(texts.contains("Image loading"))
         assertTrue(texts.contains("Signed in as abc"))
     }
 
     @Test
-    fun `shop role only sees the shop`() = testApplication {
+    fun `pos role only sees the POS app`() = testApplication {
         application { module(deps) }
-        val texts = indexTexts(listOf("shop"))
+        val texts = indexTexts(listOf("pos"))
 
-        assertTrue(texts.contains("Shop and shopping cart"))
+        assertTrue(texts.contains("POS"))
         assertFalse(texts.contains("Warehouse inventory"))
         assertFalse(texts.contains("Image loading"))
     }
@@ -63,7 +65,7 @@ class RolesE2ETest {
         val texts = indexTexts(listOf("warehouse"))
 
         assertTrue(texts.contains("Warehouse inventory"))
-        assertFalse(texts.contains("Shop and shopping cart"))
+        assertFalse(texts.contains("POS"))
     }
 
     @Test
@@ -73,7 +75,7 @@ class RolesE2ETest {
         val texts = page.texts()
 
         assertTrue(texts.contains("Image loading"))
-        assertFalse(texts.contains("Shop and shopping cart"))
+        assertFalse(texts.contains("POS"))
         assertFalse(texts.any { it.startsWith("Signed in as") })
     }
 
@@ -89,7 +91,7 @@ class RolesE2ETest {
         val body = Json.parseToJsonElement(login.bodyAsText()).jsonObject
         val routes = body.getValue("routes").jsonArray.map { it.jsonPrimitive.content }
         assertTrue(routes.contains("warehouse"))
-        assertFalse(routes.contains("shop"))
+        assertFalse(routes.contains("pos"))
         assertEquals("index", routes.first())
     }
 
@@ -119,7 +121,7 @@ class RolesE2ETest {
 
         val login = client.post("/auth/login") {
             contentType(ContentType.Application.Json)
-            setBody("""{"username":"shop","password":"shop"}""")
+            setBody("""{"username":"pos","password":"pos"}""")
         }
         val token = Json.parseToJsonElement(login.bodyAsText()).jsonObject.getValue("token").jsonPrimitive.content
 
@@ -127,7 +129,7 @@ class RolesE2ETest {
             client.get("/content/index") { header(HttpHeaders.Authorization, "Bearer $token") }.bodyAsText(),
         )
         val texts = page.texts()
-        assertTrue(texts.contains("Shop and shopping cart"))
+        assertTrue(texts.contains("POS"))
         assertFalse(texts.contains("Warehouse inventory"))
     }
 }

@@ -1,6 +1,9 @@
 package sdui_frontend.config
 
 import io.ktor.client.HttpClient
+import sdui_frontend.backend.BackendApi
+import sdui_frontend.backend.HttpBackendApi
+import sdui_frontend.backend.MockBackendApi
 import sdui_frontend.network.createBackendClient
 import sdui_frontend.security.AuthConfig
 import java.security.KeyFactory
@@ -13,6 +16,12 @@ class ServerDependencies(
     val auth: AuthConfig,
     /** Backend to proxy logins to; null means the local mock users are used. */
     val backendHost: String? = null,
+    /** Data source for the apps: mocked on Vercel, HTTP when a backend is configured. */
+    val backendApi: BackendApi = if (backendHost == null) {
+        MockBackendApi()
+    } else {
+        HttpBackendApi(backendClient, "https://$backendHost")
+    },
 ) {
     companion object {
         fun fromEnvironment() = ServerDependencies(
@@ -42,7 +51,7 @@ fun AuthConfig.Companion.fromEnvironment(): AuthConfig {
         audience = System.getenv("JWT_AUDIENCE") ?: "$issuer/hello",
         realm = System.getenv("JWT_REALM") ?: "realmeeee",
         keyId = System.getenv("JWT_KEY_ID") ?: DEFAULT_KEY_ID,
-        users = (System.getenv("AUTH_USERS") ?: "admin:admin,shop:shop,warehouse:warehouse,user:user")
+        users = (System.getenv("AUTH_USERS") ?: "admin:admin,pos:pos,delivery:delivery,inhouse:inhouse,warehouse:warehouse,user:user")
             .split(',')
             .mapNotNull { entry -> entry.split(':').takeIf { it.size == 2 }?.let { it[0] to it[1] } }
             .toMap(),

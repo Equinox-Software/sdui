@@ -38,5 +38,5 @@ fun Application.module(dependencies: ServerDependencies) {
     }
     val authService = sdui_frontend.security.AuthService(dependencies.auth)
     configureSecurity(dependencies.auth, authService)
-    configureRouting(dependencies.backendClient, dependencies.backendHost, authService)
+    configureRouting(dependencies.backendClient, dependencies.backendHost, authService, dependencies.backendApi)
 }

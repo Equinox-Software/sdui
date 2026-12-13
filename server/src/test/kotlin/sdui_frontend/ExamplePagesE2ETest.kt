@@ -72,14 +72,14 @@ class ExamplePagesE2ETest {
     }
 
     @Test
-    fun `shop adds products to the cart and places an order`() = testApplication {
+    fun `pos adds products to the cart and places an order`() = testApplication {
         application { module(deps) }
 
-        val shop = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(client.get("/content/shop").bodyAsText())
+        val shop = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(client.get("/content/pos").bodyAsText())
         assertTrue(shop.texts().contains("Shop"))
 
         val cart = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(
-            client.get("/content/shop/cart") {
+            client.get("/content/pos/cart") {
                 contentType(ContentType.Application.Json)
                 setBody("""{"add":"espresso"}""")
             }.bodyAsText(),
@@ -88,15 +88,49 @@ class ExamplePagesE2ETest {
         assertTrue(cart.texts().any { it.startsWith("Total") })
 
         val order = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(
-            client.get("/content/shop/order") {
+            client.get("/content/pos/order") {
                 contentType(ContentType.Application.Json)
                 setBody("""{"payment":"on-delivery"}""")
             }.bodyAsText(),
         )
         assertTrue(order.texts().any { it.contains("Payment on delivery") })
 
-        val emptyCart = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(client.get("/content/shop/cart").bodyAsText())
+        val emptyCart = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(client.get("/content/pos/cart").bodyAsText())
         assertTrue(emptyCart.texts().contains("Your cart is empty."))
+    }
+
+    @Test
+    fun `delivery app advances a delivery`() = testApplication {
+        application { module(deps) }
+
+        val open = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(client.get("/content/delivery").bodyAsText())
+        assertTrue(open.texts().any { it.startsWith("D-1001") })
+
+        val advanced = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(
+            client.get("/content/delivery") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"advance":"D-1001"}""")
+            }.bodyAsText(),
+        )
+        val index = advanced.texts().indexOfFirst { it.startsWith("D-1001") }
+        assertEquals("On the way", advanced.texts()[index + 2])
+    }
+
+    @Test
+    fun `inhouse app lists the team and completes tasks`() = testApplication {
+        application { module(deps) }
+
+        val page = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(client.get("/content/inhouse").bodyAsText())
+        assertTrue(page.texts().any { it.contains("Anna Mayer") })
+        assertTrue(page.texts().contains("[ ] Clean the espresso machine - E-3"))
+
+        val done = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(
+            client.get("/content/inhouse") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"done":"T-1"}""")
+            }.bodyAsText(),
+        )
+        assertTrue(done.texts().contains("[x] Clean the espresso machine - E-3"))
     }
 
     @Test

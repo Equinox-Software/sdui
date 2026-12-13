@@ -39,7 +39,7 @@ fun SignInScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text("Sign In", fontSize = 18.sp)
-        Text("Demo users, password = username:\nadmin, shop, warehouse, user")
+        Text("Demo users, password = username:\nadmin, pos, delivery, inhouse, warehouse, user")
 
         TextField(
             value = username,
