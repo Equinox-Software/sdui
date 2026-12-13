@@ -1,106 +1,90 @@
 package sdui_backend.util
 
-import io.ktor.application.*
-import io.ktor.http.*
-import io.ktor.routing.*
-import io.ktor.util.*
-import kotlinx.coroutines.runBlocking
-import org.litote.kmongo.coroutine.CoroutineDatabase
+import com.mongodb.kotlin.client.coroutine.MongoDatabase
+import io.ktor.http.HttpMethod
+import io.ktor.server.application.Application
+import io.ktor.server.application.log
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.route
+import io.ktor.server.routing.routing
 import org.slf4j.Logger
-import kotlin.collections.component1
-import kotlin.collections.component2
-import kotlin.collections.set
 
+/**
+ * Small DSL to expose Mongo collections as REST endpoints.
+ *
+ * ```
+ * mongoRepositories {
+ *     collection<UserProfile>(database) {
+ *         addEndpoints(HttpMethod.Get, HttpMethod.Post)
+ *     }
+ * }
+ * ```
+ */
 class MongoDBRepositories private constructor(val configuration: Configuration) {
 
-    companion object Feature : ApplicationFeature<Application, Configuration, MongoDBRepositories> {
-
+    companion object {
         internal const val collectionIdTag = "collectionIdTag"
-
-        override val key = AttributeKey<MongoDBRepositories>("MongoDBRepositories")
-
-        override fun install(pipeline: Application, configure: Configuration.() -> Unit): MongoDBRepositories {
-            val conf = Configuration(pipeline.log).apply(configure)
-            assert(conf.repositoryPath.withoutWhitespaces.isNotBlank()) { "Repository path cannot be blank or empty" }
-            val feature = MongoDBRepositories(conf)
-
-            pipeline.routing {
-                conf.builtRoutes.forEach {
-                    route(conf.repositoryPath, it)
-                }
-            }
-
-            return feature
-        }
-
     }
 
     @MongoDBRepositoriesDSL
     class Configuration(val logger: Logger) {
 
         @PublishedApi
-        internal val entitiesConfigurationMap: MutableMap<Pair<String, HttpMethod>, Route.() -> Unit> = mutableMapOf()
+        internal val entitiesConfigurationMap: MutableMap<Pair<String, HttpMethod>, Route.() -> Unit> =
+            mutableMapOf()
 
         internal val builtRoutes
             get() = entitiesConfigurationMap.values.toList()
 
         var repositoryPath: String = "repositories"
             set(value) {
-                assert(value.withoutWhitespaces.isNotBlank()) { "Repository path cannot be blank or empty" }
+                require(value.withoutWhitespaces.isNotBlank()) { "Repository path cannot be blank or empty" }
                 field = value
             }
 
         inline fun <reified T : Any> collection(
-            database: CoroutineDatabase,
-            collectionName: String = T::class.simpleName!!.toLowerCase(),
-            httpMethodsConf: CollectionSetup<T>.() -> Unit
+            database: MongoDatabase,
+            collectionName: String = T::class.simpleName!!.lowercase(),
+            httpMethodsConf: CollectionSetup<T>.() -> Unit,
         ) {
-
-            runBlocking {
-                if (collectionName !in database.listCollectionNames())
-                    database.createCollection(collectionName)
-            }
-
-            CollectionSetup<T>(T::class.simpleName!!.toLowerCase())
+            CollectionSetup<T>(collectionName)
                 .apply(httpMethodsConf)
                 .apply {
-                    val logBuilder = StringBuilder()
-                    assert(collectionPath.withoutWhitespaces.isNotBlank()) { "${T::class.simpleName} path cannot be blank or empty" }
-                    logBuilder.appendln("Building methods for entity ${T::class.simpleName}:")
+                    require(collectionPath.withoutWhitespaces.isNotBlank()) {
+                        "${T::class.simpleName} path cannot be blank or empty"
+                    }
+                    this@Configuration.logger.info("Building methods for entity ${T::class.simpleName}:")
                     configuredMethods.forEach { (httpMethod, behaviour) ->
                         this@Configuration.entitiesConfigurationMap[collectionPath.withoutWhitespaces, httpMethod] =
                             getRouteActions(
                                 httpMethod,
                                 collectionName,
                                 database,
-                                behaviour.dataInterceptor
+                                behaviour.dataInterceptor,
                             ).toRoute(
                                 collectionPath.withoutWhitespaces,
                                 httpMethod,
                                 behaviour.isAuthenticated,
-                                behaviour.authNames
+                                behaviour.authNames,
                             )
-                        logBuilder.appendln(
-                            "     - ${httpMethod.value.padEnd(7)} | ${this@Configuration.repositoryPath.withoutWhitespaces}/${collectionPath.withoutWhitespaces} " +
-                                    "| Authentication realm/s: ${behaviour.authNames.joinToString { it ?: "Default" }}"
+                        this@Configuration.logger.info(
+                            "     - ${httpMethod.value.padEnd(7)} | ${this@Configuration.repositoryPath}/${collectionPath.withoutWhitespaces} " +
+                                "| Authentication realm/s: ${behaviour.authNames.joinToString { it ?: "Default" }}",
                         )
                     }
-                    this@Configuration.logger.info(logBuilder.toString())
                 }
         }
 
         @MongoDBRepositoriesDSL
         class CollectionSetup<T : Any>(
-            var collectionPath: String
+            var collectionPath: String,
         ) {
 
             @PublishedApi
             internal val configuredMethods = mutableMapOf<HttpMethod, Behaviour<T>>()
 
-            @OptIn(InternalAPI::class)
             fun addEndpoint(httpMethod: HttpMethod, behaviourConfiguration: Behaviour<T>.() -> Unit = {}) {
-                configuredMethods[httpMethod] = Behaviour<T>()
-                    .apply(behaviourConfiguration)
+                configuredMethods[httpMethod] = Behaviour<T>().apply(behaviourConfiguration)
             }
 
             fun addEndpoints(vararg httpMethods: HttpMethod, behaviourConfiguration: Behaviour<T>.() -> Unit = {}) =
@@ -109,10 +93,18 @@ class MongoDBRepositories private constructor(val configuration: Configuration) 
             data class Behaviour<T : Any>(
                 var isAuthenticated: Boolean = false,
                 var authNames: List<String?> = mutableListOf(null),
-                var dataInterceptor: DataInterceptor<T> = { it }
+                var dataInterceptor: DataInterceptor<T> = { it },
             )
-
         }
     }
+}
 
+/** Installs the routes configured by [MongoDBRepositories.Configuration] into this application. */
+fun Application.mongoRepositories(configure: MongoDBRepositories.Configuration.() -> Unit) {
+    val configuration = MongoDBRepositories.Configuration(log).apply(configure)
+    routing {
+        configuration.builtRoutes.forEach {
+            route(configuration.repositoryPath, it)
+        }
+    }
 }

@@ -1,23 +1,27 @@
 package sdui_backend.util
 
-import io.ktor.application.*
-import io.ktor.http.*
+import com.mongodb.client.model.Filters
+import com.mongodb.kotlin.client.coroutine.MongoDatabase
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpMethod.Companion.Delete
 import io.ktor.http.HttpMethod.Companion.Get
 import io.ktor.http.HttpMethod.Companion.Post
 import io.ktor.http.HttpMethod.Companion.Put
-import io.ktor.request.*
-import io.ktor.response.*
-import io.ktor.util.pipeline.*
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.method
+import io.ktor.server.routing.route
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
-import org.litote.kmongo.coroutine.CoroutineDatabase
 import sdui_backend.util.EndpointMultiplicity.MULTIPLE
 import sdui_backend.util.EndpointMultiplicity.SINGLE
 import sdui_backend.util.MongoDBRepositories.Configuration.CollectionSetup.Behaviour
-import kotlin.collections.set
 
 @DslMarker
 annotation class MongoDBRepositoriesDSL
@@ -26,53 +30,38 @@ val String.withoutWhitespaces
     get() = filter { !it.isWhitespace() }
 
 enum class EndpointMultiplicity {
-    SINGLE, MULTIPLE
+    SINGLE,
+    MULTIPLE,
 }
+
+typealias CallHandler = suspend ApplicationCall.() -> Unit
 
 val ApplicationCall.documentId
     get() = parameters[MongoDBRepositories.collectionIdTag]
         ?: error("Missing ${MongoDBRepositories.collectionIdTag} from url")
 
-suspend fun ApplicationCall.receiveEntityIds() =
-    receive<List<String>>()
+suspend fun ApplicationCall.receiveEntityIds() = receive<List<String>>()
 
 @PublishedApi
 internal inline fun <reified T : Any> getRouteActions(
     httpMethod: HttpMethod,
     collectionName: String,
-    database: CoroutineDatabase,
-    crossinline customAction: DataInterceptor<T>
+    database: MongoDatabase,
+    crossinline customAction: DataInterceptor<T>,
 ): InterceptorsContainer {
-    val single: suspend (PipelineContext<Unit, ApplicationCall>, Unit) -> Unit = {
-        getRouteActions(
-            SINGLE,
-            httpMethod,
-            database,
-            collectionName,
-            customAction
-        )
-    }()
-    val multiple: suspend (PipelineContext<Unit, ApplicationCall>, Unit) -> Unit = getRouteActions(
-        MULTIPLE,
-        httpMethod,
-        database,
-        collectionName,
-        customAction
-    )
-    return InterceptorsContainer(
-        single,
-        multiple
-    )
+    val single = getRouteActions(SINGLE, httpMethod, database, collectionName, customAction)
+    val multiple = getRouteActions(MULTIPLE, httpMethod, database, collectionName, customAction)
+    return InterceptorsContainer(single, multiple)
 }
 
 @PublishedApi
 internal inline fun <reified T : Any> getRouteActions(
     endpointMultiplicity: EndpointMultiplicity,
     httpMethod: HttpMethod,
-    database: CoroutineDatabase,
+    database: MongoDatabase,
     collectionName: String,
-    crossinline customAction: DataInterceptor<T>
-): PipelineInterceptor<Unit, ApplicationCall> = when (endpointMultiplicity) {
+    crossinline customAction: DataInterceptor<T>,
+): CallHandler = when (endpointMultiplicity) {
     SINGLE -> when (httpMethod) {
         Get -> httpGetDefaultSingleItemBehaviour<T>(database, collectionName, customAction)
         Post -> httpPostDefaultSingleItemBehaviour<T>(database, collectionName, customAction)
@@ -90,124 +79,119 @@ internal inline fun <reified T : Any> getRouteActions(
 }
 
 @PublishedApi
-internal inline fun
-        <reified T : Any> httpDeleteDefaultMultipleItemBehaviour(
-    database: CoroutineDatabase,
+internal inline fun <reified T : Any> httpDeleteDefaultMultipleItemBehaviour(
+    database: MongoDatabase,
     collectionName: String,
-    crossinline customAction: PipelineContext<Unit, ApplicationCall>.(T) -> T?
-): suspend PipelineContext<Unit, ApplicationCall>.(Unit) -> Unit = {
-    database.getCollection<T>(collectionName).run {
-        call.receiveEntityIds().asFlow()
-            .map { findOneById(it) }
-            .filterNotNull()
-            .map { customAction(it) }
-            .filterNotNull()
-            .map { deleteOneById(it) }
-    }
-    call.respond(HttpStatusCode.OK)
+    crossinline customAction: DataInterceptor<T>,
+): CallHandler = {
+    val collection = database.getCollection<T>(collectionName)
+    receiveEntityIds().asFlow()
+        .map { collection.find(Filters.eq("_id", it)).firstOrNull() }
+        .filterNotNull()
+        .map { customAction(it) }
+        .filterNotNull()
+        .map { collection.deleteOne(Filters.eq("_id", it)) }
+        .toList()
+    respond(HttpStatusCode.OK)
 }
 
 @PublishedApi
 internal inline fun <reified T : Any> httpPutDefaultMultipleItemBehaviour(
-    database: CoroutineDatabase,
+    database: MongoDatabase,
     collectionName: String,
-    crossinline customAction: PipelineContext<Unit, ApplicationCall>.(T) -> T?
-): suspend PipelineContext<Unit, ApplicationCall>.(Unit) -> Unit = {
-    val docs = database.getCollection<T>(collectionName).let { collection ->
-        call.receive<List<T>>()
-            .mapNotNull { customAction(it) }
-            .also { collection.insertMany(it) }
-    }
-    call.respond(docs)
+    crossinline customAction: DataInterceptor<T>,
+): CallHandler = {
+    val collection = database.getCollection<T>(collectionName)
+    val docs = receive<List<T>>()
+        .mapNotNull { customAction(it) }
+        .also { collection.insertMany(it) }
+    respond(docs)
 }
 
 @PublishedApi
 internal inline fun <reified T : Any> httpPostDefaultMultipleItemBehaviour(
-    database: CoroutineDatabase,
+    database: MongoDatabase,
     collectionName: String,
-    crossinline customAction: PipelineContext<Unit, ApplicationCall>.(T) -> T?
+    crossinline customAction: DataInterceptor<T>,
 ) = httpPutDefaultMultipleItemBehaviour(database, collectionName, customAction)
 
 @PublishedApi
 internal inline fun <reified T : Any> httpGetDefaultMultipleItemBehaviour(
-    database: CoroutineDatabase,
+    database: MongoDatabase,
     collectionName: String,
-    crossinline customAction: PipelineContext<Unit, ApplicationCall>.(T) -> T?
-): suspend PipelineContext<Unit, ApplicationCall>.(Unit) -> Unit = {
-    val docs: List<T> = database.getCollection<T>(collectionName).run {
-        call.receiveEntityIds().asFlow()
-            .map { findOneById(it) }
-            .filterNotNull()
-            .map { customAction(it) }
-            .filterNotNull()
-            .toList()
-    }
-    call.respond(docs)
+    crossinline customAction: DataInterceptor<T>,
+): CallHandler = {
+    val collection = database.getCollection<T>(collectionName)
+    val docs = receiveEntityIds().asFlow()
+        .map { collection.find(Filters.eq("_id", it)).firstOrNull() }
+        .filterNotNull()
+        .map { customAction(it) }
+        .filterNotNull()
+        .toList()
+    respond(docs)
 }
 
 @PublishedApi
 internal inline fun <reified T : Any> httpDeleteDefaultSingleItemBehaviour(
-    database: CoroutineDatabase,
+    database: MongoDatabase,
     collectionName: String,
-    crossinline customAction: PipelineContext<Unit, ApplicationCall>.(T) -> T?
-): suspend PipelineContext<Unit, ApplicationCall>.(Unit) -> Unit = {
+    crossinline customAction: DataInterceptor<T>,
+): CallHandler = {
     val collection = database.getCollection<T>(collectionName)
-    val doc = collection.findOneById(call.documentId)?.let { customAction(it) }
+    val doc = collection.find(Filters.eq("_id", documentId)).firstOrNull()?.let { customAction(it) }
     if (doc != null) {
-        collection.deleteOneById(call.documentId)
-        call.respond(doc)
-    } else
-        call.respond(HttpStatusCode.Forbidden)
+        collection.deleteOne(Filters.eq("_id", documentId))
+        respond(doc)
+    } else {
+        respond(HttpStatusCode.Forbidden)
+    }
 }
 
 @PublishedApi
 internal inline fun <reified T : Any> httpPutDefaultSingleItemBehaviour(
-    database: CoroutineDatabase,
+    database: MongoDatabase,
     collectionName: String,
-    crossinline customAction: PipelineContext<Unit, ApplicationCall>.(T) -> T?
-): suspend PipelineContext<Unit, ApplicationCall>.(Unit) -> Unit = {
-    customAction(call.receive())?.let {
-        val c = database.getCollection<T>(collectionName)
-        if (c.findOneById(call.documentId) == null) {
-            database.getCollection<T>(collectionName)
-                .insertOne(it)
-            call.respond(HttpStatusCode.OK)
-        } else
-            null
-    } ?: call.respond(HttpStatusCode.Forbidden)
-
+    crossinline customAction: DataInterceptor<T>,
+): CallHandler = {
+    val collection = database.getCollection<T>(collectionName)
+    customAction(receive())?.let {
+        if (collection.find(Filters.eq("_id", documentId)).firstOrNull() == null) {
+            collection.insertOne(it)
+            respond(HttpStatusCode.OK)
+        }
+    } ?: respond(HttpStatusCode.Forbidden)
 }
 
 @PublishedApi
 internal inline fun <reified T : Any> httpPostDefaultSingleItemBehaviour(
-    database: CoroutineDatabase,
+    database: MongoDatabase,
     collectionName: String,
-    crossinline customAction: PipelineContext<Unit, ApplicationCall>.(T) -> T?
-): suspend PipelineContext<Unit, ApplicationCall>.(Unit) -> Unit = {
-    customAction(call.receive())?.also {
-        val c = database.getCollection<T>(collectionName)
-        if (c.findOneById(call.documentId) == null)
-            c.insertOne(it)
-        else
-            c.updateOneById(call.documentId, it)
-        call.respond(it)
-    } ?: call.respond(HttpStatusCode.Forbidden)
+    crossinline customAction: DataInterceptor<T>,
+): CallHandler = {
+    val collection = database.getCollection<T>(collectionName)
+    customAction(receive())?.also {
+        if (collection.find(Filters.eq("_id", documentId)).firstOrNull() == null) {
+            collection.insertOne(it)
+        } else {
+            collection.replaceOne(Filters.eq("_id", documentId), it)
+        }
+        respond(it)
+    } ?: respond(HttpStatusCode.Forbidden)
 }
-
 
 @PublishedApi
 internal inline fun <reified T : Any> httpGetDefaultSingleItemBehaviour(
-    database: CoroutineDatabase,
+    database: MongoDatabase,
     collectionName: String,
-    crossinline customAction: PipelineContext<Unit, ApplicationCall>.(T) -> T?
-): suspend PipelineContext<Unit, ApplicationCall>.(Unit) -> Unit = {
+    crossinline customAction: DataInterceptor<T>,
+): CallHandler = {
     database.getCollection<T>(collectionName)
-        .findOneById(call.documentId)
+        .find(Filters.eq("_id", documentId))
+        .firstOrNull()
         ?.let { customAction(it) }
-        ?.let { call.respond(it) }
-        ?: call.respond(HttpStatusCode.NotFound)
+        ?.let { respond(it) }
+        ?: respond(HttpStatusCode.NotFound)
 }
-
 
 internal operator fun <K1, K2, V> Map<Pair<K1, K2>, V>.get(key1: K1, key2: K2) =
     get(key1 to key2)
@@ -217,7 +201,7 @@ internal operator fun <K1, K2, V> MutableMap<Pair<K1, K2>, V>.set(key1: K1, key2
     this[key1 to key2] = value
 }
 
-typealias DataInterceptor<K> = PipelineContext<Unit, ApplicationCall>.(K) -> K?
+typealias DataInterceptor<K> = suspend ApplicationCall.(K) -> K?
 
 fun <T : Any> Behaviour<T>.dataInterceptor(action: DataInterceptor<T>) {
     dataInterceptor = action

@@ -1,39 +1,50 @@
 package sdui_backend.plugins
 
-import io.ktor.application.*
-import io.ktor.features.*
-import io.ktor.http.*
-import io.ktor.locations.*
-import io.ktor.response.*
-import io.ktor.routing.*
-import io.ktor.serialization.*
-import kotlinx.serialization.json.Json
-import sdui_backend.Repository
+import io.ktor.resources.Resource
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.call
+import io.ktor.server.http.content.singlePageApplication
+import io.ktor.server.request.receive
+import io.ktor.server.resources.Resources
+import io.ktor.server.resources.get
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
+import io.ktor.server.routing.put
+import io.ktor.server.routing.routing
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.install
+import sdui_backend.data.ProfileRepository
 
+@Resource("/location/{name}")
+class MyLocation(val name: String, val arg1: Int = 42, val arg2: String = "default")
 
-@OptIn(KtorExperimentalLocationsAPI::class)
-fun Application.configureRouting() {
+@Resource("/type/{name}")
+data class Type(val name: String) {
+    @Resource("/edit")
+    data class Edit(val type: Type)
 
+    @Resource("/list/{page}")
+    data class List(val type: Type, val page: Int)
+}
 
-    install(Locations) {
-    }
+@Resource("/profile/{id}")
+data class UserProfileLocation(val id: String)
 
-    install(ContentNegotiation) {
-        json(Json {
-            prettyPrint = true
-            isLenient = true
-            ignoreUnknownKeys = true
-        })
-    }
+fun Application.configureRouting(profiles: ProfileRepository) {
+    install(Resources)
 
     routing {
         get("/") {
             call.respondText("Hello World!")
         }
+        get("/json/kotlinx-serialization") {
+            call.respond(mapOf("hello" to "world"))
+        }
         get<MyLocation> {
             call.respondText("Location: name=${it.name}, arg1=${it.arg1}, arg2=${it.arg2}")
         }
-        // Register nested routes
         get<Type.Edit> {
             call.respondText("Inside $it")
         }
@@ -41,95 +52,29 @@ fun Application.configureRouting() {
             call.respondText("Inside $it")
         }
 
-
-
-
         get("/profile/{id}/createGET") {
-
-
-            call.parameters["id"]?.let { id ->
-                call.getData(Repository.createProfile(id), "Couldn't createeee")
-
-            }
-
+            val id = call.parameters["id"] ?: return@get call.respond(HttpStatusCode.BadRequest)
+            call.respondData(runCatching { profiles.create(id) }.getOrElse { throw it }, "Couldn't create profile.")
         }
 
         get<UserProfileLocation> {
-            call.getData(Repository.getUserProfile(it.id), "UserProfile with ID ${it.id} does not exist.")
+            call.respondData(
+                profiles.findById(it.id),
+                "UserProfile with ID ${it.id} does not exist.",
+            )
         }
 
-
-        ////////
         put("/profile/{id}/create") {
-
-
-            call.parameters["id"]?.let { id ->
-                call.setData(Repository.createProfile(id), "Couldn't createeee")
-
-            }
+            val id = call.parameters["id"] ?: return@put call.respond(HttpStatusCode.BadRequest)
+            call.respondData(profiles.create(id), "Couldn't create profile.")
         }
     }
 }
 
-
-suspend inline fun <reified T> ApplicationCall.getData(value: T, message: String) {
-    return try {
-        value?.let { result -> this.respond(result) } ?: this.respond(HttpStatusCode.NotFound, message)
-    } catch (e: Exception) {
-        this.respond(HttpStatusCode.InternalServerError, e.message!!)
-    }
-}
-
-suspend inline fun <reified T> ApplicationCall.setData(value: T, message: String) {
-    return try {
-        value?.let { result -> this.respond(result) } ?: this.respond(HttpStatusCode.BadRequest, message)
-    } catch (e: Exception) {
-        this.respond(HttpStatusCode.InternalServerError, e.message!!)
-    }
-}
-
-
-/*
-
-private suspend fun addOne(id: String){
-    col.insertOne(User(id, 27))
-
-    println("------------\n\n DB: $db")
-
-
-
-
-  val ss=  col.findOne(User::name eq "NNNNNNN")
-
-    println("------------\n\n ss: $ss")
-}
-
-
-private fun getAll(): CoroutineFindPublisher<User> {
-
-
-
-
-
- //   val ss=  col.findOne(User::name eq "NNNNNNN")
-
-    val ss = col.find()
-
-    println("------------\n\n ss: $ss")
-
-    return ss
-}
-
-
+/**
+ * Responds with [value] or a 404 carrying [message]. Exceptions propagate to the
+ * StatusPages plugin, which turns them into 500 responses.
  */
-
-
-
-
-
-
-
-
-
-
-
+suspend inline fun <reified T : Any> ApplicationCall.respondData(value: T?, message: String) {
+    if (value != null) respond(value) else respond(HttpStatusCode.NotFound, message)
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="sdui_backend.AuthE2ETest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-13T11:59:06.569Z" hostname="apps" time="1.173">
+  <properties/>
+  <testcase name="hello with expired token is unauthorized()" classname="sdui_backend.AuthE2ETest" time="0.393"/>
+  <testcase name="unknown json fields in login payload are ignored()" classname="sdui_backend.AuthE2ETest" time="0.164"/>
+  <testcase name="unknown user returns bad request with backend error()" classname="sdui_backend.AuthE2ETest" time="0.061"/>
+  <testcase name="hello without token is unauthorized()" classname="sdui_backend.AuthE2ETest" time="0.059"/>
+  <testcase name="hello with garbage token is unauthorized()" classname="sdui_backend.AuthE2ETest" time="0.058"/>
+  <testcase name="wrong password returns unauthorized with backend error()" classname="sdui_backend.AuthE2ETest" time="0.112"/>
+  <testcase name="jwks endpoint serves the certificate()" classname="sdui_backend.AuthE2ETest" time="0.077"/>
+  <testcase name="hello with token signed by another key is unauthorized()" classname="sdui_backend.AuthE2ETest" time="0.128"/>
+  <testcase name="valid login grants access to protected hello()" classname="sdui_backend.AuthE2ETest" time="0.117"/>
+  <system-out><![CDATA[2026-12-13 11:59:06.800 [DefaultDispatcher-worker-2 @call-context#3] INFO  io.ktor.test - No ktor.deployment.watch patterns specified, automatic reload is not active.
+2026-12-13 11:59:06.967 [DefaultDispatcher-worker-2] TRACE i.k.c.plugins.defaultTransformers - Transformed with default transformers request body for http:///auth/login from class kotlin.String
+2026-12-13 11:59:06.967 [DefaultDispatcher-worker-2 @call-context#12] INFO  io.ktor.test - No ktor.deployment.watch patterns specified, automatic reload is not active.
+2026-12-13 11:59:07.129 [DefaultDispatcher-worker-5] TRACE i.k.c.plugins.defaultTransformers - Transformed with default transformers request body for http:///auth/login from class kotlin.String
+2026-12-13 11:59:07.130 [DefaultDispatcher-worker-5 @call-context#24] INFO  io.ktor.test - No ktor.deployment.watch patterns specified, automatic reload is not active.
+2026-12-13 11:59:07.191 [DefaultDispatcher-worker-8 @call-context#36] INFO  io.ktor.test - No ktor.deployment.watch patterns specified, automatic reload is not active.
+2026-12-13 11:59:07.251 [DefaultDispatcher-worker-8 @call-context#45] INFO  io.ktor.test - No ktor.deployment.watch patterns specified, automatic reload is not active.
+2026-12-13 11:59:07.309 [DefaultDispatcher-worker-8] TRACE i.k.c.plugins.defaultTransformers - Transformed with default transformers request body for http:///auth/login from class kotlin.String
+2026-12-13 11:59:07.310 [DefaultDispatcher-worker-8 @call-context#54] INFO  io.ktor.test - No ktor.deployment.watch patterns specified, automatic reload is not active.
+2026-12-13 11:59:07.422 [DefaultDispatcher-worker-6 @call-context#66] INFO  io.ktor.test - No ktor.deployment.watch patterns specified, automatic reload is not active.
+2026-12-13 11:59:07.568 [DefaultDispatcher-worker-4 @call-context#79] INFO  io.ktor.test - No ktor.deployment.watch patterns specified, automatic reload is not active.
+2026-12-13 11:59:07.627 [DefaultDispatcher-worker-2] TRACE i.k.c.plugins.defaultTransformers - Transformed with default transformers request body for http:///auth/login from class kotlin.String
+2026-12-13 11:59:07.628 [DefaultDispatcher-worker-2 @call-context#88] INFO  io.ktor.test - No ktor.deployment.watch patterns specified, automatic reload is not active.
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

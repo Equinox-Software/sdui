@@ -1,24 +1,20 @@
 package sdui_backend.util
 
-import io.ktor.application.*
-import io.ktor.auth.*
-import io.ktor.http.*
-import io.ktor.http.HttpMethod.Companion.Delete
-import io.ktor.http.HttpMethod.Companion.Get
-import io.ktor.http.HttpMethod.Companion.Post
-import io.ktor.http.HttpMethod.Companion.Put
-import io.ktor.routing.*
-import io.ktor.util.pipeline.*
+import io.ktor.http.HttpMethod
+import io.ktor.server.auth.authenticate
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.method
+import io.ktor.server.routing.route
 
 data class InterceptorsContainer(
-    val single: PipelineInterceptor<Unit, ApplicationCall>,
-    val multiple: PipelineInterceptor<Unit, ApplicationCall>
+    val single: CallHandler,
+    val multiple: CallHandler,
 ) {
     fun toRoute(
         entityPath: String,
         httpMethod: HttpMethod,
         isAuthenticated: Boolean,
-        authNames: List<String?>
+        authNames: List<String?>,
     ): Route.() -> Unit = if (isAuthenticated) {
         { authenticate(*authNames.toTypedArray(), build = buildRoutes(entityPath, httpMethod)) }
     } else {
@@ -28,21 +24,9 @@ data class InterceptorsContainer(
     private fun buildRoutes(collectionPath: String, httpMethod: HttpMethod): Route.() -> Unit = {
         route(collectionPath) {
             route("{${MongoDBRepositories.collectionIdTag}}") {
-                when (httpMethod) {
-                    Get, Delete -> method(httpMethod) { handle(single) }
-                    Post, Put -> method(httpMethod) {
-                        contentType(ContentType.Application.Json) {
-                            handle(single)
-                        }
-                    }
-                }
+                method(httpMethod) { handle { call.single() } }
             }
-            method(httpMethod) {
-                contentType(ContentType.Application.Json) {
-                    handle(multiple)
-                }
-            }
+            method(httpMethod) { handle { call.multiple() } }
         }
     }
-
 }

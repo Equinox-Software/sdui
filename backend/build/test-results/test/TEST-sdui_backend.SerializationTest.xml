@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="sdui_backend.SerializationTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-13T11:59:08.206Z" hostname="apps" time="0.004">
+  <properties/>
+  <testcase name="backend error factory keeps the numeric status code()" classname="sdui_backend.SerializationTest" time="0.001"/>
+  <testcase name="user login ignores unknown keys()" classname="sdui_backend.SerializationTest" time="0.0"/>
+  <testcase name="user profile serializes with id field()" classname="sdui_backend.SerializationTest" time="0.001"/>
+  <testcase name="default json does not ignore unknown keys()" classname="sdui_backend.SerializationTest" time="0.001"/>
+  <testcase name="backend error round trips()" classname="sdui_backend.SerializationTest" time="0.0"/>
+  <testcase name="route token response round trips()" classname="sdui_backend.SerializationTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
