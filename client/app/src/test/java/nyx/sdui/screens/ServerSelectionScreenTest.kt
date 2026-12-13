@@ -48,6 +48,39 @@ class ServerSelectionScreenTest {
     }
 
     @Test
+    fun `scan button invokes the scanner callback`() {
+        var scanned = false
+        compose.setContent {
+            ServerSelectionScreen(
+                state = UiState.ServerSelection(),
+                onUrlChange = {},
+                onAutoConnectChange = {},
+                onConnect = {},
+                onScanQr = { scanned = true },
+            )
+        }
+
+        compose.onNodeWithText("Scan QR code").performClick()
+
+        assertTrue(scanned)
+    }
+
+    @Test
+    fun `scan button is hidden without a scanner`() {
+        compose.setContent {
+            ServerSelectionScreen(
+                state = UiState.ServerSelection(),
+                onUrlChange = {},
+                onAutoConnectChange = {},
+                onConnect = {},
+                onScanQr = null,
+            )
+        }
+
+        assertTrue(runCatching { compose.onNodeWithText("Scan QR code").assertExists() }.isFailure)
+    }
+
+    @Test
     fun `invalid url is flagged`() {
         compose.setContent {
             ServerSelectionScreen(

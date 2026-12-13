@@ -13,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ fun ServerSelectionScreen(
     onUrlChange: (String) -> Unit,
     onAutoConnectChange: (Boolean) -> Unit,
     onConnect: () -> Unit,
+    onScanQr: (() -> Unit)? = null,
 ) {
     Column(
         Modifier
@@ -52,6 +54,17 @@ fun ServerSelectionScreen(
                 null
             },
         )
+
+        if (onScanQr != null) {
+            OutlinedButton(
+                onClick = onScanQr,
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .fillMaxWidth(),
+            ) {
+                Text("Scan QR code")
+            }
+        }
 
         Row(
             Modifier

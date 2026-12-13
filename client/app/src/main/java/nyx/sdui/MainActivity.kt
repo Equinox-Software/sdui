@@ -16,8 +16,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.CompletableDeferred
 import nyx.sdui.hardware.CapabilityManager
+import nyx.sdui.hardware.QrScanner
 import nyx.sdui.hardware.engines.BluetoothEngine
 import nyx.sdui.hardware.engines.CameraEngine
 import nyx.sdui.hardware.engines.LocationEngine
@@ -36,6 +39,13 @@ class MainActivity : ComponentActivity() {
 
     private var photoResult: CompletableDeferred<String?>? = null
     private var paymentResult: CompletableDeferred<PaymentOutcome>? = null
+    private var qrResult: CompletableDeferred<String?>? = null
+
+    private val scanQr = registerForActivityResult(ScanContract()) { result ->
+        val pending = qrResult
+        qrResult = null
+        pending?.complete(result.contents)
+    }
 
     private val takePicture: ActivityResultLauncher<Void?> =
         registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
@@ -100,9 +110,11 @@ class MainActivity : ComponentActivity() {
             }
 
             SduiTheme {
-                SduiApp(viewModel) { message ->
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                }
+                SduiApp(
+                    viewModel = viewModel,
+                    notify = { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() },
+                    qrScanner = QrScanner { scanQrCode() },
+                )
             }
         }
     }
@@ -118,6 +130,18 @@ class MainActivity : ComponentActivity() {
         val result = CompletableDeferred<String?>()
         photoResult = result
         takePicture.launch(null)
+        return result.await()
+    }
+
+    private suspend fun scanQrCode(): String? {
+        check(qrResult == null) { "A QR scan is already running" }
+        val result = CompletableDeferred<String?>()
+        qrResult = result
+        scanQr.launch(
+            ScanOptions()
+                .setPrompt("Scan the server URL QR code")
+                .setBeepEnabled(false),
+        )
         return result.await()
     }
 

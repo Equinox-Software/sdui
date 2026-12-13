@@ -7,18 +7,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import nyx.sdui.components.base.CAction
+import nyx.sdui.hardware.QrScanner
 import nyx.sdui.screens.ErrorScreen
 import nyx.sdui.screens.LoadingScreen
 import nyx.sdui.screens.ServerSelectionScreen
 import nyx.sdui.screens.SignInScreen
 import nyx.sdui.ui.ComponentActions
 import nyx.sdui.ui.ComponentRenderer
+import kotlinx.coroutines.launch
 
 /**
  * The whole app UI, shared by every platform. Platform entry points supply the
@@ -26,8 +29,13 @@ import nyx.sdui.ui.ComponentRenderer
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun SduiApp(viewModel: MainViewModel, notify: (String) -> Unit = {}) {
+fun SduiApp(
+    viewModel: MainViewModel,
+    notify: (String) -> Unit = {},
+    qrScanner: QrScanner? = null,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -46,6 +54,13 @@ fun SduiApp(viewModel: MainViewModel, notify: (String) -> Unit = {}) {
             onUrlChange = viewModel::selectServerUrl,
             onAutoConnectChange = viewModel::setAutoConnect,
             onConnect = viewModel::connect,
+            onScanQr = qrScanner?.let { scanner ->
+                {
+                    scope.launch {
+                        scanner.scan()?.let(viewModel::selectServerUrl)
+                    }
+                }
+            },
         )
 
         is UiState.SignIn -> SignInScreen(
