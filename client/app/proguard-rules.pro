@@ -48,3 +48,6 @@
 
 # @Serializable and @Polymorphic are used at runtime for polymorphic serialization.
 -keepattributes RuntimeVisibleAnnotations,AnnotationDefault
+# Annotation-only references from Tink (transitive of security-crypto).
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
