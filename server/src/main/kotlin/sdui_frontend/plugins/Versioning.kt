@@ -49,8 +49,9 @@ suspend fun ApplicationCall.checkClientVersion(): Boolean {
             serverVersion = SduiVersion.SERVER,
             serverApi = SduiVersion.API,
             clientApi = clientApi,
-            message = "App API version $clientApi is not compatible with server API version " +
-                "${SduiVersion.API} (server ${SduiVersion.SERVER}). This will cause failures - please update the app.",
+            message = "This app version ($clientApi) doesn't match the server version " +
+                "(${SduiVersion.API}, server ${SduiVersion.SERVER}). " +
+                "Please update the app so everything works as expected.",
             requestId = response.headers[HttpHeaders.XRequestId],
         ),
     )

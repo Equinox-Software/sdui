@@ -91,7 +91,7 @@ class ServerSelectionScreenTest {
             )
         }
 
-        compose.onNodeWithText("Enter a valid URL, e.g. https://sdui.example.com").assertIsDisplayed()
+        compose.onNodeWithText("That doesn't look like a complete address yet - e.g. https://sdui.example.com").assertIsDisplayed()
     }
 
     @Test

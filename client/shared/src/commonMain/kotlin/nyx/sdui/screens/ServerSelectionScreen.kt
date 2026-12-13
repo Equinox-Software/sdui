@@ -49,7 +49,7 @@ fun ServerSelectionScreen(
             isError = state.invalidUrl,
             label = { Text("Server URL") },
             supportingText = if (state.invalidUrl) {
-                { Text("Enter a valid URL, e.g. https://sdui.example.com") }
+                { Text("That doesn't look like a complete address yet - e.g. https://sdui.example.com") }
             } else {
                 null
             },

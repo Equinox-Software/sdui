@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.setSingletonImageLoaderFactory
 import nyx.sdui.image.createImageLoader
 import nyx.sdui.components.base.CAction
+import nyx.sdui.hardware.CapabilityResult
 import nyx.sdui.hardware.QrScanner
 import nyx.sdui.screens.ErrorScreen
 import nyx.sdui.screens.BigLoadingScreen
@@ -66,8 +67,16 @@ fun SduiApp(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is UiEvent.CapabilityFinished ->
-                    notify("${event.request.capability}: ${event.result.toPageValue()}")
+                is UiEvent.CapabilityFinished -> notify(
+                    when (event.result) {
+                        is CapabilityResult.Success ->
+                            "${event.request.capability.name.lowercase().replace('_', ' ')} worked"
+
+                        is CapabilityResult.Cancelled -> "Cancelled"
+                        is CapabilityResult.Failure, is CapabilityResult.Unsupported ->
+                            "That didn't work just now. Please try again."
+                    },
+                )
                 is UiEvent.DownloadFinished -> notify(event.message)
             }
         }
@@ -123,7 +132,7 @@ fun SduiApp(
 
                     override fun onAction(action: CAction) {
                         action.request?.let(viewModel::executeCapability)
-                        action.click?.let { message -> notify("Click --- $message") }
+                        action.click?.let { message -> notify(message) }
                         action.navigate?.let { route ->
                             viewModel.navigate(route, action.keys, action.payload)
                         }
@@ -137,7 +146,7 @@ fun SduiApp(
             Box(Modifier.fillMaxSize()) {
                 when {
                     current.error != null -> ErrorScreen(
-                        errorTitle = "Loading page ${current.currentRoute} failed.",
+                        errorTitle = "This page couldn't be loaded",
                         errorMessage = current.error,
                         onRetry = viewModel::retry,
                         onChangeServer = viewModel::changeServer,

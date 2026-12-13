@@ -51,7 +51,7 @@ fun Application.configureMonitoring() {
     install(StatusPages) {
         exception<Throwable> { call, cause ->
             // Friendly message for HTML-ish clients, no internals leaked beyond that.
-            val friendly = "Something went wrong on the server. Please try again later."
+            val friendly = "Sorry, something went wrong on our side. Please try again in a moment."
             call.application.log.error(
                 "Unhandled exception for ${call.request.path()} [requestId=${call.requestId()}]",
                 cause,

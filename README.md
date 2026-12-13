@@ -98,10 +98,12 @@ The settings button at the bottom shows the signed-in user, lets you switch the 
 - **Loading**: waiting for the backend shows the small spinner (sign-in button, page loads). If a page
   load takes longer than ~2 s - the backend is presumably waiting for its service - it escalates to a
   full-screen big spinner saying so. Live reloads behind a visible page only show a slim progress bar.
-- **Errors**: failures show a friendly title and message plus the server's request id
-  (`Request ID: ...`). The same id is in the `X-Request-Id` response header, in error response bodies
-  and in the server log (MDC), so a user report maps straight to the log line. Unexpected server
-  exceptions answer with a generic message instead of internals.
+- **Errors**: failures show a calm, plain-language page - what happened and what to do next,
+  with no HTTP codes, exception text or route names on screen (technical details stay in the app
+  log) - and the server's request id kept small at the bottom (`Request ID: ...`). The same id is
+  in the `X-Request-Id` response header, in error response bodies and in the server log (MDC), so
+  a user report maps straight to the log line. Unexpected server exceptions answer with a generic
+  friendly message instead of internals.
 
 ## Roles and authentication
 

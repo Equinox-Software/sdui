@@ -158,7 +158,7 @@ class PickingAndVersioningE2ETest {
         assertEquals(1, mismatch.clientApi)
         assertEquals(SduiVersion.API, mismatch.serverApi)
         assertEquals(SduiVersion.SERVER, mismatch.serverVersion)
-        assertTrue(mismatch.message.contains("will cause failures"))
+        assertTrue(mismatch.message.contains("Please update the app"))
     }
 
     @Test

@@ -138,7 +138,7 @@ class HttpSduiRepositoryTest {
     fun `incompatible server version raises a version mismatch with both versions`() = runTest {
         val engine = jsonEngine(
             HttpStatusCode.UpgradeRequired,
-            """{"serverVersion":"2026.12.1","serverApi":3,"clientApi":2,"message":"App API version 2 is not compatible with server API version 3. This will cause failures."}""",
+            """{"serverVersion":"2026.12.2","serverApi":3,"clientApi":2,"message":"This app version (2) doesn't match the server version (3, server 2026.12.2). Please update the app so everything works as expected."}""",
         )
 
         val error = assertFailsWith<nyx.sdui.VersionMismatchException> {
@@ -147,7 +147,7 @@ class HttpSduiRepositoryTest {
 
         assertEquals(3, error.serverApi)
         assertEquals(2, error.clientApi)
-        assertTrue(error.message!!.contains("will cause failures"))
+        assertTrue(error.message!!.contains("Please update the app"))
     }
 
     @Test
@@ -178,7 +178,7 @@ class HttpSduiRepositoryTest {
     fun `server error exposes the request id from the response header`() = runTest {
         val engine = MockEngine {
             respond(
-                """{"errorCode":500,"message":"Something went wrong on the server. Please try again later.","requestId":"req-42"}""",
+                """{"errorCode":500,"message":"Sorry, something went wrong on our side. Please try again in a moment.","requestId":"req-42"}""",
                 HttpStatusCode.InternalServerError,
                 headersOf(HttpHeaders.ContentType to listOf("application/json"), HttpHeaders.XRequestId to listOf("req-42")),
             )
@@ -190,7 +190,7 @@ class HttpSduiRepositoryTest {
 
         assertEquals("req-42", error.requestId)
         assertEquals(500, error.statusCode)
-        assertEquals("Something went wrong on the server. Please try again later.", error.message)
+        assertEquals("Sorry, something went wrong on our side. Please try again in a moment.", error.message)
     }
 
     @Test
@@ -208,7 +208,8 @@ class HttpSduiRepositoryTest {
         }
 
         assertEquals("req-plain", error.requestId)
-        assertTrue(error.message!!.contains("502"))
+        assertEquals("The server had a problem just now. Please try again in a moment.", error.message)
+        assertEquals(502, error.statusCode)
     }
 
     @Test

@@ -20,14 +20,17 @@ class ErrorAndLoadingTest {
     fun `error screen shows the request id`() {
         compose.setContent {
             ErrorScreen(
-                errorTitle = "Loading page a failed.",
-                errorMessage = "backend is down",
+                errorTitle = "This page couldn't be loaded",
+                errorMessage = "We couldn't reach the server. Please check your connection and try again.",
                 requestId = "req-42",
+                onRetry = {},
             )
         }
 
         compose.onNodeWithText("Request ID: req-42").assertIsDisplayed()
-        compose.onNodeWithText("backend is down").assertIsDisplayed()
+        compose.onNodeWithText("We couldn't reach the server. Please check your connection and try again.")
+            .assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
     }
 
     @Test

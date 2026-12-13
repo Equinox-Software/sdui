@@ -210,7 +210,11 @@ class MainViewModelTest {
         testScheduler.advanceUntilIdle()
 
         val state = assertIs<UiState.Error>(viewModel.uiState.value)
-        assertEquals("backend down", state.message)
+        assertEquals(
+            "We couldn't reach the server. Please check your internet connection " +
+                "and the server address, then try again.",
+            state.message,
+        )
     }
 
     @Test
@@ -320,7 +324,10 @@ class MainViewModelTest {
         collector.cancel()
 
         val event = assertIs<UiEvent.DownloadFinished>(received.single())
-        assertEquals("Download failed: offline", event.message)
+        assertEquals(
+            "Sorry, the download didn't work. Please check your connection and try again.",
+            event.message,
+        )
     }
 
     @Test
@@ -459,7 +466,7 @@ class MainViewModelTest {
         testScheduler.advanceUntilIdle()
 
         val failed = assertIs<UiState.Content>(viewModel.uiState.value)
-        assertEquals("backend is down", failed.error)
+        assertEquals("The server had a problem just now. Please try again in a moment.", failed.error)
         assertEquals("req-9", failed.errorRequestId)
     }
 
@@ -489,7 +496,11 @@ class MainViewModelTest {
         testScheduler.advanceUntilIdle()
 
         val failed = assertIs<UiState.Content>(viewModel.uiState.value)
-        assertEquals("page broke", failed.error)
+        assertEquals(
+            "We couldn't reach the server. Please check your internet connection " +
+                "and the server address, then try again.",
+            failed.error,
+        )
 
         repository.contentResults.remove("b")
         viewModel.retry()

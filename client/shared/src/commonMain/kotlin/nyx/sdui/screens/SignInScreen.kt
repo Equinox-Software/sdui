@@ -47,6 +47,11 @@ fun SignInScreen(
             modifier = Modifier.padding(top = 16.dp),
             isError = state.usernameError,
             label = { Text("username") },
+            supportingText = if (state.usernameError) {
+                { Text("We couldn't find this username - check the spelling and try again.") }
+            } else {
+                null
+            },
         )
 
         TextField(
@@ -56,6 +61,11 @@ fun SignInScreen(
             isError = state.passwordError,
             visualTransformation = PasswordVisualTransformation(),
             label = { Text("password") },
+            supportingText = if (state.passwordError) {
+                { Text("That password doesn't seem right - please try again.") }
+            } else {
+                null
+            },
         )
 
         Button(

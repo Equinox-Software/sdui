@@ -56,7 +56,7 @@ class HttpSduiRepository(
                         ?.copy(requestId = requestId)
                         ?: BackendError(
                             response.status.value,
-                            "Sign-in failed (HTTP ${response.status.value}).",
+                            "We couldn't sign you in just now. Please try again.",
                             requestId,
                         ),
                 )
@@ -149,15 +149,29 @@ class HttpSduiRepository(
                 serverApi = payload?.serverApi ?: -1,
                 clientApi = payload?.clientApi ?: SduiVersion.CLIENT_API,
                 message = payload?.message
-                    ?: "App API version ${SduiVersion.CLIENT_API} is not compatible with the server. This will cause failures.",
+                    ?: "This app version doesn't match the server. Please update the app to continue.",
                 requestId = requestId ?: payload?.requestId,
             )
         }
         val backendError = runCatching { body<BackendError>() }.getOrNull()
         AppLog.log("Request failed: HTTP ${status.value} [requestId=${requestId ?: backendError?.requestId}]")
+        // No usable server message: fall back to plain wording (the UI maps
+        // status codes to friendly text again and logs the raw details).
+        val fallback = when {
+            status.value == 401 -> "Your sign-in has expired. Please sign in again."
+            status.value == 403 ->
+                "You don't have access to this. If you think that's wrong, please contact your administrator."
+
+            status.value == 404 ->
+                "We couldn't find that on the server. It may have moved or been removed."
+
+            status.value in 500..599 ->
+                "The server had a problem just now. Please try again in a moment."
+
+            else -> "Something didn't work as expected. Please try again."
+        }
         throw SduiRequestException(
-            message = backendError?.message
-                ?: "The server returned HTTP ${status.value} (${status.description}).",
+            message = backendError?.message ?: fallback,
             requestId = requestId ?: backendError?.requestId,
             statusCode = status.value,
         )

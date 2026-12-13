@@ -175,7 +175,7 @@ class RoutingE2ETest {
         assertEquals(HttpStatusCode.InternalServerError, response.status)
 
         val error = Json.decodeFromString<BackendError>(response.bodyAsText())
-        assertEquals("Something went wrong on the server. Please try again later.", error.message)
+        assertEquals("Sorry, something went wrong on our side. Please try again in a moment.", error.message)
         assertEquals(response.headers[HttpHeaders.XRequestId], error.requestId)
         assertTrue(error.requestId!!.isNotBlank())
     }
@@ -188,7 +188,7 @@ class RoutingE2ETest {
 
         val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
         assertEquals(response.headers[HttpHeaders.XRequestId], body["requestId"]?.jsonPrimitive?.content)
-        assertTrue(body.getValue("message").jsonPrimitive.content.contains("will cause failures"))
+        assertTrue(body.getValue("message").jsonPrimitive.content.contains("Please update the app"))
     }
 
     @Test

@@ -211,8 +211,8 @@ class MainViewModel(
 
                 is AuthResult.Failure -> {
                     _uiState.value = UiState.Error(
-                        title = "Login failed.",
-                        message = result.cause.message ?: "Unknown error",
+                        title = "We couldn't sign you in",
+                        message = result.cause.toFriendlyMessage(),
                         requestId = result.cause.requestIdOrNull(),
                     )
                 }
@@ -255,8 +255,9 @@ class MainViewModel(
                 val file = repository.download(route, data)
                 fileSaver.save(file.fileName, file.mimeType, file.bytes)
             }.getOrElse { error ->
-                val requestId = error.requestIdOrNull()?.let { " (request $it)" }.orEmpty()
-                "Download failed: ${error.message}$requestId"
+                AppLog.log("Download failed: ${error.message}")
+                val reference = error.requestIdOrNull()?.let { " Reference code: $it." }.orEmpty()
+                "Sorry, the download didn't work. Please check your connection and try again.$reference"
             }
             _events.send(UiEvent.DownloadFinished(message))
         }
@@ -334,7 +335,7 @@ class MainViewModel(
                             ?.copy(
                                 loading = false,
                                 loadingSlow = false,
-                                error = error.message ?: "Unknown error",
+                                error = error.toFriendlyMessage(),
                                 errorRequestId = error.requestIdOrNull(),
                             ) ?: current
                     }
@@ -362,6 +363,47 @@ class MainViewModel(
                 MainViewModel(repository, capabilities, serverSettings, logExporter, fileSaver) as T
         }
     }
+}
+
+/**
+ * Turns technical failures into calm, user-facing wording: what happened in
+ * plain words, plus what the user can do next. The raw error always goes to
+ * the app log first - the screen never shows exception text, HTTP codes or
+ * platform fetch failures.
+ */
+private fun Throwable.toFriendlyMessage(): String = when (this) {
+    is VersionMismatchException -> if (serverApi > 0) {
+        "This app version ($clientApi) doesn't match the server version ($serverApi). " +
+            "Please update the app so everything works as expected."
+    } else {
+        "This app version doesn't match the server. Please update the app to continue."
+    }
+
+    is SduiRequestException -> {
+        val serverText = message?.takeIf { it.isNotBlank() && !it.contains("HTTP") }
+        when {
+            statusCode == 401 -> "Your sign-in has expired. Please sign in again."
+            statusCode == 403 ->
+                "You don't have access to this. If you think that's wrong, please contact your administrator."
+
+            statusCode == 404 ->
+                "We couldn't find that on the server. It may have moved or been removed."
+
+            statusCode != null && statusCode in 500..599 ->
+                "The server had a problem just now. Please try again in a moment."
+
+            serverText != null -> serverText
+            else -> "Something didn't work as expected. Please try again."
+        }
+    }
+
+    is kotlinx.coroutines.CancellationException ->
+        "Something didn't work as expected. Please try again."
+
+    // Everything else is a transport problem: no connection, a timeout, or
+    // the platform fetch failing before any server answer existed.
+    else -> "We couldn't reach the server. Please check your internet connection " +
+        "and the server address, then try again."
 }
 
 /** The server request id carried by [SduiRequestException] / version errors, if any. */
