@@ -47,6 +47,15 @@ android {
     }
 }
 
+// Name the APK after version and build number, e.g. sdui-2026.12.3-20261203-debug.apk
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            output.outputFileName.set("sdui-$calver-$calverCode-${variant.name}.apk")
+        }
+    }
+}
+
 dependencies {
     implementation(project(":shared"))
 
