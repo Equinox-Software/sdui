@@ -8,6 +8,8 @@ import nyx.sdui.model.RouteTokenResponse
 import nyx.sdui.model.UserLogin
 import nyx.sdui.network.AuthResult
 import nyx.sdui.network.CredentialsStore
+import nyx.sdui.network.DownloadedFile
+import nyx.sdui.network.FileSaver
 import nyx.sdui.network.SduiRepository
 
 fun textComponent(id: String, text: String = "text") = Component(
@@ -61,9 +63,28 @@ class FakeSduiRepository : SduiRepository {
 
     override suspend fun performClick(id: String, data: Map<String, Any>): Component = textComponent(id)
 
+    val downloadRequests = mutableListOf<Pair<String, Map<String, Any>>>()
+    var downloadResult: Result<DownloadedFile> = Result.success(
+        DownloadedFile("contract.pdf", "application/pdf", byteArrayOf(1, 2, 3)),
+    )
+
+    override suspend fun download(route: String, data: Map<String, Any>): DownloadedFile {
+        downloadRequests += route to data
+        return downloadResult.getOrThrow()
+    }
+
     override fun logout() {
         savedLogin = null
         savedToken = null
+    }
+}
+
+class FakeFileSaver : FileSaver {
+    val saved = mutableListOf<Triple<String, String, ByteArray>>()
+
+    override suspend fun save(fileName: String, mimeType: String, bytes: ByteArray): String {
+        saved += Triple(fileName, mimeType, bytes)
+        return "Saved $fileName"
     }
 }
 

@@ -11,6 +11,7 @@ import sdui_frontend.ui.dsl.LazyRow
 import sdui_frontend.ui.dsl.Modifier
 import sdui_frontend.ui.dsl.Text
 import sdui_frontend.ui.dsl.carry
+import sdui_frontend.ui.dsl.download
 import sdui_frontend.ui.dsl.navigate
 import sdui_frontend.ui.dsl.requestCapability
 import sdui_frontend.ui.style.FILL
@@ -127,6 +128,21 @@ suspend fun orderPage(messages: Messages, api: BackendApi, payment: String): App
         Text(messages["order.thanks"])
         Button(messages["index.pos"]) { navigate("pos") }
     }
+}
+
+// --- Contract ---
+
+fun contractPage(messages: Messages) = Column {
+    Text(messages["contract.title"])
+    Text(messages["contract.text"])
+    TextField("name", value = "")
+    Text(messages["contract.signature"])
+    Signature("signature")
+    Button(messages["contract.finish"]) {
+        carry("name", "signature")
+        download("content/contract/pdf")
+    }
+    Button(messages["common.back"]) { navigate("index") }
 }
 
 // --- Delivery ---

@@ -3,9 +3,13 @@ package nyx.sdui.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import kotlinx.serialization.json.JsonPrimitive
 import nyx.sdui.components.base.CAction
 import nyx.sdui.components.base.Component
@@ -16,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -178,6 +183,32 @@ class ComponentRendererTest {
         }
 
         compose.onNodeWithText("fallback").assertIsDisplayed()
+    }
+
+    @Test
+    fun `signature pad reports drawn strokes as normalized data`() {
+        var pageData: Pair<String, String>? = null
+        val actions = object : ComponentActions {
+            override fun onPageDataChanged(id: String, value: String) {
+                pageData = id to value
+            }
+
+            override fun onAction(action: CAction) {}
+        }
+        compose.setContent {
+            ComponentRenderer(Component(id = "signature", type = ComponentType.SIGNATURE), actions)
+        }
+
+        compose.onNodeWithTag("signature").performTouchInput {
+            swipe(start = Offset(10f, 10f), end = Offset(100f, 50f), durationMillis = 100)
+        }
+
+        val (id, json) = pageData!!
+        assertEquals("signature", id)
+        val data = kotlinx.serialization.json.Json.decodeFromString<nyx.sdui.components.base.SignatureData>(json)
+        assertTrue(data.strokes.isNotEmpty())
+        assertTrue(data.strokes.first().size > 1)
+        assertTrue(data.strokes.first().all { it.x in 0f..1f && it.y in 0f..1f })
     }
 
     @Test

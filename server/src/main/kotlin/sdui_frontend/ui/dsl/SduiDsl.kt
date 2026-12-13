@@ -144,6 +144,22 @@ class UiScope internal constructor(
         Button(label, modifier) { requestCapability(capability, parameters) }
     }
 
+    /** Free-hand drawing area (e.g. a contract signature); the value flows back under [key]. */
+    fun Signature(
+        key: String,
+        label: String? = null,
+        modifier: SduiModifier = Modifier,
+    ) {
+        parent.children?.add(
+            AppComponent(
+                id = key,
+                type = ComponentType.SIGNATURE,
+                style = modifier.toCStyle(),
+                data = label?.let { kotlinx.serialization.json.JsonPrimitive(it) },
+            ),
+        )
+    }
+
     fun Divider(modifier: SduiModifier = Modifier) {
         parent.children?.add(TopLevelGeneric.divider(ids.next("divider"), modifier.toCStyle()))
     }

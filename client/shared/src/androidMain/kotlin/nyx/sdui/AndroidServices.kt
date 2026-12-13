@@ -8,6 +8,7 @@ import nyx.sdui.network.EncryptedCredentialsStore
 import nyx.sdui.network.EncryptedServerSettingsStore
 import nyx.sdui.network.HttpSduiRepository
 import nyx.sdui.logging.FileLogExporter
+import nyx.sdui.network.AndroidFileSaver
 import nyx.sdui.network.createHttpClient
 
 /** Android entry wiring: encrypted stores, CIO engine and the hardware engines. */
@@ -23,6 +24,7 @@ fun androidAppServices(
         serverSettings = settings,
         capabilities = capabilities,
         httpClient = client,
+        fileSaver = AndroidFileSaver(context),
         logExporter = FileLogExporter(context.getExternalFilesDir(null)?.absolutePath ?: context.cacheDir.absolutePath, okio.FileSystem.SYSTEM),
     )
 }

@@ -2,6 +2,7 @@ package nyx.sdui.network
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.http.contentType
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -51,6 +52,22 @@ class HttpSduiRepository(
             applySduiHeaders()
             setBody(data.toJsonBody())
         }.body()
+
+    override suspend fun download(route: String, data: Map<String, Any>): DownloadedFile {
+        val response = client.post("$baseUrl/${route.trimStart('/')}") {
+            applySduiHeaders()
+            setBody(data.toJsonBody())
+        }
+        return DownloadedFile(
+            fileName = response.headers[io.ktor.http.HttpHeaders.ContentDisposition]
+                ?.substringAfter("filename=\"", "")
+                ?.substringBefore('"')
+                ?.takeIf { it.isNotBlank() }
+                ?: "download.bin",
+            mimeType = response.contentType()?.toString() ?: "application/octet-stream",
+            bytes = response.body(),
+        )
+    }
 
     override fun logout() = credentials.clear()
 

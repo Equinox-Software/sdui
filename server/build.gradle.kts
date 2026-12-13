@@ -38,6 +38,7 @@ dependencies {
 
     implementation(libs.logback.classic)
     implementation(libs.java.jwt)
+    implementation(libs.pdfbox)
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.mock)

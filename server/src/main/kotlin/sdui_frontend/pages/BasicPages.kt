@@ -144,3 +144,4 @@ internal val pageClick112: CachedPage by lazy {
 
 internal val pageImages = LocalizedPage { messages -> imagesPage(messages) }
 internal val pageCapabilities = LocalizedPage { messages -> capabilitiesPage(messages) }
+internal val pageContract = LocalizedPage { messages -> contractPage(messages) }

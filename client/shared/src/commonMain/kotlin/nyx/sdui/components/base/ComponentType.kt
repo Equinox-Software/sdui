@@ -7,11 +7,10 @@ enum class ComponentType {
     BOX,
     VERTICAL,
 
-    //   SELECTABLE_LIST,
-    //   SELECTABLE_ROW,
     TEXT,
     BUTTON,
     IMAGE,
     EDIT_TEXT,
+    SIGNATURE,
     DIVIDER
 }

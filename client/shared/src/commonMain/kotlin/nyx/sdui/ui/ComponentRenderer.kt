@@ -28,6 +28,29 @@ import nyx.sdui.components.base.CAction
 import nyx.sdui.components.base.CStyle
 import nyx.sdui.components.base.Component
 import nyx.sdui.components.base.ComponentType
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import nyx.sdui.network.sduiJson
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.remember
+import nyx.sdui.components.base.SignatureData
+import nyx.sdui.components.base.SignaturePoint
 import nyx.sdui.util.applyStyle
 
 /** Callbacks a rendered SDUI page can trigger. */
@@ -88,6 +111,8 @@ fun ComponentRenderer(
             Text(component.stringData())
         }
 
+        ComponentType.SIGNATURE -> SignaturePad(component, actions, modifier)
+
         ComponentType.DIVIDER -> HorizontalDivider(modifier.applyStyle(style))
     }
 }
@@ -113,6 +138,79 @@ private fun EditTextComponent(component: Component, actions: ComponentActions, m
         modifier = modifier.applyStyle(component.style),
         label = { Text("what you enter here should appear on the next page (not yet)") },
     )
+}
+
+@Composable
+private fun SignaturePad(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val strokes = remember { mutableStateListOf<List<Offset>>() }
+    var currentStroke by remember { mutableStateOf<List<Offset>>(emptyList()) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+
+    fun publish() {
+        val width = canvasSize.width.takeIf { it > 0 } ?: 1
+        val height = canvasSize.height.takeIf { it > 0 } ?: 1
+        val data = SignatureData(
+            width = width,
+            height = height,
+            strokes = strokes.map { stroke ->
+                stroke.map { point ->
+                    SignaturePoint(
+                        x = (point.x / width).coerceIn(0f, 1f),
+                        y = (point.y / height).coerceIn(0f, 1f),
+                    )
+                }
+            },
+        )
+        actions.onPageDataChanged(component.id, sduiJson.encodeToString(data))
+    }
+
+    Column(modifier.applyStyle(component.style)) {
+        component.data?.let { Text(Json.decodeFromJsonElement<String>(it)) }
+        Canvas(
+            Modifier
+                .testTag(component.id)
+                .fillMaxWidth()
+                .height(160.dp)
+                .background(Color.White)
+                .border(1.dp, Color.Gray)
+                .onSizeChanged { canvasSize = it }
+                .pointerInput(Unit) {
+                    detectDragGestures(
+                        onDragStart = { offset -> currentStroke = listOf(offset) },
+                        onDrag = { change, _ ->
+                            change.consume()
+                            currentStroke = currentStroke + change.position
+                        },
+                        onDragEnd = {
+                            if (currentStroke.size > 1) strokes.add(currentStroke)
+                            currentStroke = emptyList()
+                            publish()
+                        },
+                        onDragCancel = {
+                            currentStroke = emptyList()
+                        },
+                    )
+                },
+        ) {
+            (strokes + listOf(currentStroke)).forEach { stroke ->
+                if (stroke.size < 2) return@forEach
+                val path = Path().apply {
+                    moveTo(stroke.first().x, stroke.first().y)
+                    stroke.drop(1).forEach { lineTo(it.x, it.y) }
+                }
+                drawPath(path, Color.Black, style = Stroke(width = 3f))
+            }
+        }
+        TextButton(
+            onClick = {
+                strokes.clear()
+                currentStroke = emptyList()
+                publish()
+            },
+        ) {
+            Text("Clear")
+        }
+    }
 }
 
 @Composable

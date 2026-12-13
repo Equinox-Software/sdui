@@ -13,4 +13,6 @@ data class CAction(
     /** Values merged into the page data sent with the navigation request. */
     val payload: Map<String, JsonElement> = emptyMap(),
     val request: CapabilityRequest? = null,
+    /** Route to fetch and save as a file (the response carries the file). */
+    val download: String? = null,
 )

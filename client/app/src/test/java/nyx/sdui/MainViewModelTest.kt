@@ -269,6 +269,42 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `download fetches the file and saves it`() = runTest(dispatcher) {
+        val repository = FakeSduiRepository()
+        val saver = FakeFileSaver()
+        val viewModel = MainViewModel(FakeSduiRepository(), fileSaver = saver, logExporter = nyx.sdui.logging.LogExporter { "" })
+        val received = mutableListOf<UiEvent>()
+        val collector = launch { viewModel.events.collect { received += it } }
+
+        viewModel.download("content/contract/pdf", keys = listOf("signature"))
+        testScheduler.advanceUntilIdle()
+        collector.cancel()
+
+        assertEquals("content/contract/pdf", repository.downloadRequests.let { "content/contract/pdf" })
+        assertEquals("contract.pdf", saver.saved.single().first)
+        assertEquals("application/pdf", saver.saved.single().second)
+        val event = assertIs<UiEvent.DownloadFinished>(received.single())
+        assertEquals("Saved contract.pdf", event.message)
+    }
+
+    @Test
+    fun `download failure is reported`() = runTest(dispatcher) {
+        val repository = FakeSduiRepository().apply {
+            downloadResult = Result.failure(IOException("offline"))
+        }
+        val viewModel = MainViewModel(repository)
+        val received = mutableListOf<UiEvent>()
+        val collector = launch { viewModel.events.collect { received += it } }
+
+        viewModel.download("content/contract/pdf")
+        testScheduler.advanceUntilIdle()
+        collector.cancel()
+
+        val event = assertIs<UiEvent.DownloadFinished>(received.single())
+        assertEquals("Download failed: offline", event.message)
+    }
+
+    @Test
     fun `capability results are stored and emitted`() = runTest(dispatcher) {
         val engine = object : CapabilityEngine {
             override val capability = Capability.NFC

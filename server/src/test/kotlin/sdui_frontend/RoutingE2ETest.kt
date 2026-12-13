@@ -153,7 +153,7 @@ class RoutingE2ETest {
         assertEquals(HttpStatusCode.OK, response.status)
         val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
         assertEquals("backend-token", body.getValue("token").jsonPrimitive.content)
-        assertEquals(listOf("index", "pos"), Json.decodeFromString<List<String>>(body.getValue("routes").toString()))
+        assertEquals(listOf("index", "pos", "contract"), Json.decodeFromString<List<String>>(body.getValue("routes").toString()))
     }
 
     @Test

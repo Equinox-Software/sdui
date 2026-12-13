@@ -12,6 +12,8 @@ data class CAction(
     /** Values merged into the page data sent with a navigation request. */
     var payload: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap(),
     var request: CapabilityRequest? = null,
+    /** Route the client should fetch and save as a file. */
+    var download: String? = null,
 ) {
     fun click(destination: String) {
         click = destination

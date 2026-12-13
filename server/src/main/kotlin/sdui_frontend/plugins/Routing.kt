@@ -6,6 +6,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.application.Application
@@ -18,7 +19,9 @@ import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.resources.Resources
 import io.ktor.server.resources.get
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
@@ -48,6 +51,7 @@ import sdui_frontend.pages.pageA
 import sdui_frontend.pages.pageB
 import sdui_frontend.pages.pageC
 import sdui_frontend.pages.pageCapabilities
+import sdui_frontend.pages.pageContract
 import sdui_frontend.pages.pageClick112
 import sdui_frontend.pages.pageClick122
 import sdui_frontend.pages.pageD
@@ -57,6 +61,8 @@ import sdui_frontend.pages.checkoutPage
 import sdui_frontend.pages.imagesPage
 import sdui_frontend.pages.indexPage
 import sdui_frontend.pages.routesFor
+import sdui_frontend.pdf.ContractPdf
+import sdui_frontend.domain.SignatureData
 import sdui_frontend.pages.orderPage
 import sdui_frontend.pages.pageData
 import sdui_frontend.pages.palletPage
@@ -105,6 +111,22 @@ fun Application.configureRouting(
             get("d") { call.respondCached(pageD) }
             get("images") { call.respondCached(pageImages.forLanguage(call.language())) }
             get("capabilities") { call.respondCached(pageCapabilities.forLanguage(call.language())) }
+            get("contract") { call.respondCached(pageContract.forLanguage(call.language())) }
+
+            post("contract/pdf") {
+                val data = call.pageData()
+                val name = data["name"]?.jsonPrimitive?.content?.trim()?.take(100).orEmpty().ifBlank { "Customer" }
+                val signature = SignatureData.parseOrNull(data["signature"]?.jsonPrimitive?.content)
+                val messages = call.messages()
+                val pdf = ContractPdf.create(
+                    title = messages["contract.title"],
+                    paragraphs = listOf(messages["contract.text"]),
+                    signer = name,
+                    signature = signature,
+                )
+                call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"contract.pdf\"")
+                call.respondBytes(pdf, ContentType.Application.Pdf)
+            }
 
             get("e") {
                 val data = call.pageData()

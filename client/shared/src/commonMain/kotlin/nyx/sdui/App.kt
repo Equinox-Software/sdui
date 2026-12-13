@@ -54,6 +54,7 @@ fun SduiApp(
             when (event) {
                 is UiEvent.CapabilityFinished ->
                     notify("${event.request.capability}: ${event.result.toPageValue()}")
+                is UiEvent.DownloadFinished -> notify(event.message)
             }
         }
     }
@@ -101,6 +102,9 @@ fun SduiApp(
                         action.click?.let { message -> notify("Click --- $message") }
                         action.navigate?.let { route ->
                             viewModel.navigate(route, action.keys, action.payload)
+                        }
+                        action.download?.let { route ->
+                            viewModel.download(route, action.keys)
                         }
                     }
                 }

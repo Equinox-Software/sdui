@@ -39,6 +39,11 @@ fun CAction.carryAll() {
     keys = null
 }
 
+/** Behavior: fetch the route and save the response as a file. */
+fun CAction.download(route: String) {
+    download = route
+}
+
 /** Behavior: ask the client to run a hardware capability. */
 fun CAction.requestCapability(
     capability: Capability,

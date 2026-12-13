@@ -12,5 +12,6 @@ enum class ComponentType {
     BUTTON,
     IMAGE,
     EDIT_TEXT,
+    SIGNATURE,
     DIVIDER
 }

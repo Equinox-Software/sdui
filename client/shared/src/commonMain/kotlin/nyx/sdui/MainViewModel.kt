@@ -23,6 +23,7 @@ import nyx.sdui.logging.AppLog
 import nyx.sdui.logging.LogExporter
 import nyx.sdui.model.UserLogin
 import nyx.sdui.network.AuthResult
+import nyx.sdui.network.FileSaver
 import nyx.sdui.network.InMemoryServerSettingsStore
 import nyx.sdui.network.SduiRepository
 import nyx.sdui.network.ServerSettingsStore
@@ -32,6 +33,7 @@ import nyx.sdui.util.WRONG_PASSWORD
 
 sealed interface UiEvent {
     data class CapabilityFinished(val request: CapabilityRequest, val result: CapabilityResult) : UiEvent
+    data class DownloadFinished(val message: String) : UiEvent
 }
 
 class MainViewModel(
@@ -39,6 +41,7 @@ class MainViewModel(
     private val capabilities: CapabilityManager = CapabilityManager(),
     private val serverSettings: ServerSettingsStore = InMemoryServerSettingsStore(),
     private val logExporter: LogExporter = LogExporter { "Log export is not available on this platform." },
+    private val fileSaver: FileSaver = FileSaver { fileName, _, _ -> "Saving $fileName is not supported on this platform." },
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
@@ -207,6 +210,20 @@ class MainViewModel(
         pageData[id] = value
     }
 
+    /** Fetches a file from the server and saves it on the device. */
+    fun download(route: String, keys: List<String>? = null) {
+        val data = keys
+            ?.let { selected -> pageData.filterKeys { it in selected }.toMap() }
+            ?: pageData.toMap()
+        viewModelScope.launch {
+            val message = runCatching {
+                val file = repository.download(route, data)
+                fileSaver.save(file.fileName, file.mimeType, file.bytes)
+            }.getOrElse { "Download failed: ${it.message}" }
+            _events.send(UiEvent.DownloadFinished(message))
+        }
+    }
+
     /** Executes a capability the server asked for and stores the result for the next request. */
     fun executeCapability(request: CapabilityRequest) {
         viewModelScope.launch {
@@ -253,10 +270,11 @@ class MainViewModel(
             capabilities: CapabilityManager,
             serverSettings: ServerSettingsStore,
             logExporter: LogExporter,
+            fileSaver: FileSaver,
         ) = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
-                MainViewModel(repository, capabilities, serverSettings, logExporter) as T
+                MainViewModel(repository, capabilities, serverSettings, logExporter, fileSaver) as T
         }
     }
 }

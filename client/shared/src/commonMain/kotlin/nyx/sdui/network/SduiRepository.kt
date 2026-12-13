@@ -19,6 +19,9 @@ interface SduiRepository {
     suspend fun getContent(route: String, data: Map<String, Any>): Component
     suspend fun performClick(id: String, data: Map<String, Any>): Component
 
+    /** Fetches [route] and returns the file the server responds with. */
+    suspend fun download(route: String, data: Map<String, Any>): DownloadedFile
+
     /** Forgets the signed-in user (credentials and token). */
     fun logout()
 }
