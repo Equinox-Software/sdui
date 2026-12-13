@@ -4,6 +4,10 @@ Server-driven UI: the server describes screens as component trees, the Android c
 
 ## Layout
 
+Example pages are reachable through `/content/index`: shop with shopping cart and payment on
+delivery, warehouse inventory with pallet booking and put-away into storage locations
+(Stellplatz), image loading, layout basics and hardware capabilities.
+
 | Path | What it is |
 |---|---|
 | `client/` | Kotlin Multiplatform client: `app/` is the Android app, `shared/` holds the Compose UI and logic for Android, desktop, iOS and web |
@@ -74,13 +78,23 @@ Connect, and with the "auto connect" checkbox the app skips the dialog on the ne
   (`id`, `type`, `data`, `children`, `action`, `style`).
 - **Actions**: a component action can `navigate` to another route, `click` a server action,
   or `request` a hardware capability.
-- **Capabilities**: `NFC`, `BLUETOOTH`, `LOCATION`, `CAMERA`, `BARCODE_SCANNER` (Zebra DataWedge), `PAYMENT`.
+- **Capabilities**: `NFC`, `BLUETOOTH`, `LOCATION`, `CAMERA`, `BARCODE_SCANNER`, `PAYMENT`.
   The client executes the request through `CapabilityManager` and stores the result in its page data
   under `resultKey` (or the request id), so the next request to the server carries it back.
-  Android engines live in `client/.../hardware/engines`. Payments go through the Volksbank
-  VR Payme app ([VrPaymeGateway](client/app/src/main/java/nyx/sdui/hardware/engines/VrPaymeGateway.kt)):
-  VR Payme has no in-process SDK, so the Volksbank app must be installed and is started with an
-  Intent (the contract constants live in `VrPaymeContract`).
+  Android engines live in `client/.../hardware/engines`. Barcode scanning is a composite: Zebra
+  DataWedge, keyboard-wedge scanners (Honeywell guns and other HID/Bluetooth scanners), then the
+  camera scanner UI (live bounding boxes, flash toggle when the device has one).
+  Payments go through the Volksbank VR Payme app
+  ([VrPaymeGateway](client/app/src/main/java/nyx/sdui/hardware/engines/VrPaymeGateway.kt)): VR Payme
+  has no in-process SDK, so the Volksbank app must be installed and is started with an Intent
+  (the contract constants live in `VrPaymeContract`).
+- **Payloads**: navigation actions can carry `payload` values that the client merges into the page
+  data of the next request, so buttons can drive server-side flows (add to cart, put away, ...).
+- **i18n**: the example pages are localized through `Accept-Language` with message files
+  (`server/src/main/resources/messages_en.properties`, `messages_de.properties`) and are cached
+  per language.
+- **Caching**: the client uses a shared Coil image loader with a memory cache (25% of app memory)
+  and a 100 MB disk cache, so images and icons are fetched once and reused across screens.
 - **Page data**: values entered in edit-text components are sent back with the next page request,
   optionally filtered by the `keys` of the navigation action.
 
