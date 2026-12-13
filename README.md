@@ -41,6 +41,10 @@ cd client && ./gradlew :app:testDebugUnitTest :app:assembleDebug
 
 The debug APK ends up in `client/app/build/outputs/apk/debug/`.
 
+Visual checks on the Android emulator (and iOS Simulator notes) are documented in
+[docs/visual-checks.md](docs/visual-checks.md) and automated by
+`scripts/android-ui-preview.sh`.
+
 Client platforms (all from `client/`):
 
 ```bash

@@ -45,9 +45,11 @@ class ExamplePagesE2ETest {
                 client.get("/content/index") { header(HttpHeaders.AcceptLanguage, "de-DE,de;q=0.9") }.bodyAsText(),
             ).texts()
 
-        assertTrue(english.contains("SDUI examples"))
-        assertTrue(german.contains("SDUI-Beispiele"))
-        assertEquals(english.size, german.size)
+        assertTrue(english.contains("SDUI - Server-driven UI"))
+        assertTrue(english.contains("Every screen is described by the server."))
+        assertTrue(german.contains("Jeder Bildschirm wird vom Server beschrieben."))
+        assertTrue(english.any { it.startsWith("Server running since") })
+        assertTrue(german.any { it.startsWith("Server läuft seit") })
     }
 
     @Test
@@ -57,7 +59,7 @@ class ExamplePagesE2ETest {
             client.get("/content/index") { header(HttpHeaders.AcceptLanguage, "fr-FR") }.bodyAsText(),
         )
 
-        assertTrue(page.texts().contains("SDUI examples"))
+        assertTrue(page.texts().contains("SDUI - Server-driven UI"))
     }
 
     @Test

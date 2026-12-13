@@ -89,6 +89,8 @@ fun Application.configureRouting(
     install(SSE)
     installVersionCheck()
 
+    val runtime = ServerRuntime()
+
     routing {
         get("/") {
             call.respondText("Hello World!")
@@ -117,9 +119,7 @@ fun Application.configureRouting(
                         messages = call.messages(),
                         apps = appsFor(roles),
                         username = call.username(),
-                        serverVersion = SduiVersion.SERVER,
-                        apiVersion = SduiVersion.API,
-                        demoData = backendHost == null,
+                        info = runtime.info(demoData = backendHost == null),
                     ),
                 )
             }

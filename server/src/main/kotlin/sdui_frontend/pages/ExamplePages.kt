@@ -5,6 +5,7 @@ import sdui_frontend.domain.DeliveryStatus
 import sdui_frontend.domain.PickingStatus
 import sdui_frontend.domain.toEuro
 import sdui_frontend.i18n.Messages
+import sdui_frontend.plugins.ServerInfo
 import sdui_frontend.ui.capability.Capability
 import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.dsl.Column
@@ -24,15 +25,15 @@ fun indexPage(
     messages: Messages,
     apps: List<SduiApp>,
     username: String?,
-    serverVersion: String,
-    apiVersion: Int,
-    demoData: Boolean,
+    info: ServerInfo,
 ) = Column {
     Text(messages["index.title"])
     Text(messages["index.subtitle"])
     username?.let { Text(messages.format("index.signedIn", it)) }
-    Text(messages.format("index.server", serverVersion, apiVersion))
-    if (demoData) Text(messages["index.demoData"])
+    Text(messages.format("index.server", info.serverVersion, info.apiVersion))
+    Text(messages.format("index.runningSince", info.startedAt, info.uptime))
+    Text(messages.format("index.deployed", info.builtAt))
+    if (info.demoData) Text(messages["index.demoData"])
     apps.forEach { app ->
         Button(messages[app.titleKey]) { navigate(app.route) }
     }

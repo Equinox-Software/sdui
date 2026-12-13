@@ -1,3 +1,7 @@
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+
 plugins {
     application
     alias(libs.plugins.kotlin.jvm)
@@ -14,6 +18,30 @@ application {
 
 kotlin {
     jvmToolchain(21)
+}
+
+val buildInfoDir = layout.buildDirectory.dir("generated/build-info")
+
+val generateBuildInfo = tasks.register("generateBuildInfo") {
+    val outputDir = buildInfoDir
+    outputs.dir(outputDir)
+    outputs.upToDateWhen { false }
+    doLast {
+        outputDir.get().file("build-info.properties").asFile.apply {
+            parentFile.mkdirs()
+            writeText(
+                "builtAt=" + DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'")
+                    .withZone(ZoneOffset.UTC)
+                    .format(Instant.now()) + "\n",
+            )
+        }
+    }
+}
+
+sourceSets {
+    main {
+        resources.srcDir(generateBuildInfo)
+    }
 }
 
 dependencies {
