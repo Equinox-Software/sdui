@@ -3,7 +3,8 @@
 # installs the debug APK, launches the app and captures a screenshot + UI hierarchy.
 #
 # Usage: scripts/android-ui-preview.sh
-# Env:   AVD (default: sdui), OUT (default: /tmp/opencode/ui-preview)
+# Env:   AVD (default: sdui), OUT (default: /tmp/opencode/ui-preview),
+#        KEEP_EMULATOR=1 leaves a self-booted emulator running (default: kill it on exit)
 set -euo pipefail
 
 ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/android-sdk}"
@@ -17,6 +18,22 @@ device_booted() {
   [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]
 }
 
+# Only kill an emulator this script started; a pre-existing one belongs to the user.
+EMULATOR_PID=""
+cleanup() {
+  if [ -n "$EMULATOR_PID" ] && [ "${KEEP_EMULATOR:-}" != "1" ]; then
+    kill "$EMULATOR_PID" 2>/dev/null || true
+    # Software emulation can ignore TERM for a while; escalate so no runaway
+    # emulator keeps eating this (memory-constrained) host after the script ends.
+    for _ in 1 2 3 4 5; do
+      kill -0 "$EMULATOR_PID" 2>/dev/null || break
+      sleep 2
+    done
+    kill -9 "$EMULATOR_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+
 if ! device_booted; then
   echo "Booting emulator '$AVD' (this takes minutes without KVM)..."
   ACCEL_ARGS=()
@@ -24,9 +41,13 @@ if ! device_booted; then
     export ANDROID_I_WANT_MY_TCG=yes
     ACCEL_ARGS=(-accel off)
   fi
+  # Modest resources: on hosts without KVM the emulator runs in TCG software
+  # emulation, where 2+ GiB and many cores starve the host and get OOM-killed.
+  # -no-window also avoids needing a display server over SSH.
   nohup emulator -avd "$AVD" -no-window -no-audio -no-boot-anim \
-    -gpu swiftshader_indirect -memory 2048 -no-snapshot "${ACCEL_ARGS[@]}" \
+    -gpu swiftshader_indirect -memory 1536 -cores 2 -no-snapshot "${ACCEL_ARGS[@]}" \
     > "$OUT/emulator.log" 2>&1 &
+  EMULATOR_PID=$!
   adb wait-for-device
   for _ in $(seq 1 120); do
     device_booted && break
@@ -45,6 +66,13 @@ adb install -r "$APK" > /dev/null
 for permission in android.permission.CAMERA android.permission.ACCESS_FINE_LOCATION android.permission.BLUETOOTH_CONNECT android.permission.BLUETOOTH_SCAN; do
   adb shell pm grant nyx.sdui "$permission" 2>/dev/null || true
 done
+
+# Wake the device and dismiss the keyguard/launcher prompts that otherwise
+# cover the app in the capture (notably the "Quickstep isn't responding" stall
+# seen with software emulation).
+adb shell input keyevent WAKEUP > /dev/null 2>&1 || true
+adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
+adb shell input keyevent 82 > /dev/null 2>&1 || true
 
 adb shell am force-stop nyx.sdui
 adb shell am start -n nyx.sdui/.MainActivity > /dev/null

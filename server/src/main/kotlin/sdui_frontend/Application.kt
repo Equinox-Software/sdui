@@ -14,6 +14,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import sdui_frontend.config.ServerDependencies
 import sdui_frontend.plugins.configureMonitoring
+import sdui_frontend.plugins.configureTracing
 import sdui_frontend.plugins.configureRouting
 import sdui_frontend.plugins.configureSerialization
 import sdui_frontend.security.configureSecurity
@@ -28,6 +29,7 @@ fun Application.module() = module(ServerDependencies.fromEnvironment())
 fun Application.module(dependencies: ServerDependencies) {
     configureSerialization()
     configureMonitoring()
+    configureTracing()
     install(AutoHeadResponse)
     // The KMP web client runs on a different origin; auth is a Bearer header (no cookies), so any host is fine.
     install(CORS) {
