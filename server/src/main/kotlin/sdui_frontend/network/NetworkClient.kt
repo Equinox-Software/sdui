@@ -36,6 +36,7 @@ fun createBackendClient(engine: HttpClientEngine? = null): HttpClient {
         install(ContentNegotiation) {
             json(jsonFormat)
         }
+        install(io.ktor.client.plugins.sse.SSE)
     }
     return if (engine != null) HttpClient(engine, configure) else HttpClient(CIO, configure)
 }

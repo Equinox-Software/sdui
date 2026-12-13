@@ -2,6 +2,7 @@ package sdui_frontend.pages
 
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.domain.DeliveryStatus
+import sdui_frontend.domain.PickingStatus
 import sdui_frontend.domain.toEuro
 import sdui_frontend.i18n.Messages
 import sdui_frontend.ui.capability.Capability
@@ -12,15 +13,26 @@ import sdui_frontend.ui.dsl.Modifier
 import sdui_frontend.ui.dsl.Text
 import sdui_frontend.ui.dsl.carry
 import sdui_frontend.ui.dsl.download
+import sdui_frontend.ui.dsl.live
+import sdui_frontend.ui.dsl.requestCapability
 import sdui_frontend.ui.dsl.navigate
 import sdui_frontend.ui.dsl.requestCapability
 import sdui_frontend.ui.style.FILL
 
 /** Home page linking to the apps the signed-in user may open. */
-fun indexPage(messages: Messages, apps: List<SduiApp>, username: String?) = Column {
+fun indexPage(
+    messages: Messages,
+    apps: List<SduiApp>,
+    username: String?,
+    serverVersion: String,
+    apiVersion: Int,
+    demoData: Boolean,
+) = Column {
     Text(messages["index.title"])
     Text(messages["index.subtitle"])
     username?.let { Text(messages.format("index.signedIn", it)) }
+    Text(messages.format("index.server", serverVersion, apiVersion))
+    if (demoData) Text(messages["index.demoData"])
     apps.forEach { app ->
         Button(messages[app.titleKey]) { navigate(app.route) }
     }
@@ -193,12 +205,51 @@ suspend fun inhousePage(messages: Messages, api: BackendApi): AppComponent {
 
 // --- Warehouse ---
 
-suspend fun warehousePage(messages: Messages, api: BackendApi): AppComponent {
+suspend fun warehousePage(
+    messages: Messages,
+    api: BackendApi,
+    warehouse: String,
+    username: String,
+    notice: String? = null,
+): AppComponent {
     val stock = api.stock()
     val pallets = api.pallets()
     val locations = api.locations()
+    val orders = api.pickingOrders(warehouse)
+    val warehouses = api.warehouseNames()
     return Column {
-        Text(messages["warehouse.title"])
+        Text("${messages["warehouse.title"]} - $warehouse")
+        Row {
+            warehouses.forEach { name ->
+                Button(name) { navigate("warehouse", "warehouse" to name) }
+            }
+        }
+
+        notice?.let { Text(it) }
+
+        Text(messages["warehouse.picking"])
+        Button(messages["warehouse.create"]) { navigate("warehouse", "create" to "1") }
+        orders.forEach { order ->
+            Column {
+                Text("${order.id}: ${order.sku} x${order.quantity} @ ${order.location} - ${order.status} ${order.assignee ?: ""}")
+                when {
+                    order.status == PickingStatus.OPEN -> Button(messages["warehouse.claim"]) {
+                        navigate("warehouse", "claim" to order.id)
+                    }
+                    order.status == PickingStatus.CLAIMED && order.assignee == username -> {
+                        Button(messages["warehouse.scan"]) {
+                            requestCapability(Capability.BARCODE_SCANNER, resultKey = "scan")
+                        }
+                        Text(bind = "scan")
+                        Button(messages["warehouse.confirmScan"]) {
+                            carry("scan")
+                            navigate("warehouse", "complete" to order.id)
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+        }
 
         Text(messages["warehouse.stock"])
         if (stock.isEmpty()) Text("-") else stock.forEach { (sku, quantity) -> Text("$sku: $quantity") }
@@ -214,7 +265,7 @@ suspend fun warehousePage(messages: Messages, api: BackendApi): AppComponent {
         }
 
         Button(messages["warehouse.receive"]) { navigate("warehouse/receive") }
-    }
+    }.live("/events/warehouse?warehouse=$warehouse")
 }
 
 fun receivePage(messages: Messages) = Column {

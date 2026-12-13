@@ -15,7 +15,9 @@ import nyx.sdui.model.UserLogin
 import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class HttpSduiRepositoryTest {
 
@@ -130,6 +132,22 @@ class HttpSduiRepositoryTest {
 
         assertEquals("Bearer jwt-token", authorization)
         assertEquals("de", acceptLanguage)
+    }
+
+    @Test
+    fun `incompatible server version raises a version mismatch with both versions`() = runTest {
+        val engine = jsonEngine(
+            HttpStatusCode.UpgradeRequired,
+            """{"serverVersion":"2026.12.1","serverApi":3,"clientApi":2,"message":"App API version 2 is not compatible with server API version 3. This will cause failures."}""",
+        )
+
+        val error = assertFailsWith<nyx.sdui.VersionMismatchException> {
+            repository(engine).getContent("a", emptyMap())
+        }
+
+        assertEquals(3, error.serverApi)
+        assertEquals(2, error.clientApi)
+        assertTrue(error.message!!.contains("will cause failures"))
     }
 
     @Test

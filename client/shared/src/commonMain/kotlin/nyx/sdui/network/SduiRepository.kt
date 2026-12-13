@@ -22,6 +22,9 @@ interface SduiRepository {
     /** Fetches [route] and returns the file the server responds with. */
     suspend fun download(route: String, data: Map<String, Any>): DownloadedFile
 
+    /** Server-sent events from [path], used for live pages. */
+    fun events(path: String): kotlinx.coroutines.flow.Flow<String>
+
     /** Forgets the signed-in user (credentials and token). */
     fun logout()
 }

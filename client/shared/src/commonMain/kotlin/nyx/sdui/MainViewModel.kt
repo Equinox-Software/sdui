@@ -63,6 +63,7 @@ class MainViewModel(
 
     private var keys: List<String>? = null
     private var contentJob: Job? = null
+    private var liveJob: Job? = null
 
     init {
         val settings = serverSettings.current
@@ -233,15 +234,39 @@ class MainViewModel(
         }
     }
 
-    private fun loadRoute(route: String, payload: Map<String, JsonElement> = emptyMap()) {
+    /** Subscribes to a page's event stream and reloads the page when events arrive. */
+    fun watchLive(path: String) {
+        liveJob?.cancel()
+        liveJob = viewModelScope.launch {
+            runCatching {
+                repository.events(path).collect {
+                    val content = _uiState.value as? UiState.Content ?: return@collect
+                    loadRoute(content.currentRoute, silent = true)
+                }
+            }
+        }
+    }
+
+    fun stopLive() {
+        liveJob?.cancel()
+        liveJob = null
+    }
+
+    private fun loadRoute(
+        route: String,
+        payload: Map<String, JsonElement> = emptyMap(),
+        silent: Boolean = false,
+    ) {
         contentJob?.cancel()
-        _uiState.update { current ->
-            (current as? UiState.Content)?.copy(
-                currentRoute = route,
-                page = null,
-                loading = true,
-                error = null,
-            ) ?: current
+        if (!silent) {
+            _uiState.update { current ->
+                (current as? UiState.Content)?.copy(
+                    currentRoute = route,
+                    page = null,
+                    loading = true,
+                    error = null,
+                ) ?: current
+            }
         }
         contentJob = viewModelScope.launch {
             runCatching { repository.getContent(route, selectedPageData() + payload) }

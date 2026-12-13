@@ -1,5 +1,6 @@
 package sdui_frontend.backend
 
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import sdui_frontend.domain.CartLine
@@ -9,6 +10,9 @@ import sdui_frontend.domain.Employee
 import sdui_frontend.domain.InhouseTask
 import sdui_frontend.domain.Order
 import sdui_frontend.domain.Pallet
+import sdui_frontend.domain.PickingOrder
+import sdui_frontend.domain.PickingStatus
+import sdui_frontend.domain.WarehouseEvent
 import sdui_frontend.domain.Product
 import sdui_frontend.domain.StorageLocation
 
@@ -56,6 +60,15 @@ class MockBackendApi : BackendApi {
     )
     private var palletCounter = 0
     private var orderCounter = 0
+    private var pickingCounter = 0
+
+    private val warehouses = listOf("WH-1", "WH-2")
+    private val pickingOrders = mutableListOf(
+        PickingOrder("A-1001", "WH-1", "WIDGET-1", 5, "A-01-1", "WIDGET-1"),
+        PickingOrder("A-1002", "WH-1", "GADGET-7", 2, "A-01-2", "GADGET-7"),
+        PickingOrder("A-1003", "WH-2", "SPROCKET-3", 9, "B-02-1", "SPROCKET-3"),
+    )
+    private val warehouseEventFlow = kotlinx.coroutines.flow.MutableSharedFlow<WarehouseEvent>(extraBufferCapacity = 64)
 
     // --- POS ---
 
@@ -114,6 +127,60 @@ class MockBackendApi : BackendApi {
         if (index < 0) return@withLock null
         taskList[index] = taskList[index].copy(done = true)
         taskList[index]
+    }
+
+    // --- Warehouse picking
+
+    override suspend fun warehouseNames(): List<String> = warehouses
+
+    override suspend fun pickingOrders(warehouse: String): List<PickingOrder> = mutex.withLock {
+        pickingOrders.filter { it.warehouse == warehouse }
+    }
+
+    override suspend fun createPicking(warehouse: String): PickingOrder = mutex.withLock {
+        val order = PickingOrder(
+            id = "A-${1000 + ++pickingCounter + pickingOrders.size}",
+            warehouse = warehouse,
+            sku = "SKU-${(1000..9999).random()}",
+            quantity = (1..10).random(),
+            location = locationMap.keys.random(),
+            expectedCode = "SKU-${(1000..9999).random()}",
+        )
+        pickingOrders += order
+        emit(order, "created")
+        order
+    }
+
+    override suspend fun claimPicking(id: String, user: String): PickingOrder? = mutex.withLock {
+        val index = pickingOrders.indexOfFirst { it.id == id }
+        if (index < 0) return@withLock null
+        val order = pickingOrders[index]
+        if (order.status != PickingStatus.OPEN) return@withLock order
+        pickingOrders[index] = order.copy(status = PickingStatus.CLAIMED, assignee = user)
+        emit(pickingOrders[index], "claimed")
+        pickingOrders[index]
+    }
+
+    override suspend fun completePicking(id: String, scannedCode: String): Result<PickingOrder> = mutex.withLock {
+        val index = pickingOrders.indexOfFirst { it.id == id }
+        if (index < 0) return@withLock Result.failure(NoSuchElementException("Unknown order $id"))
+        val order = pickingOrders[index]
+        if (scannedCode != order.expectedCode) {
+            return@withLock Result.failure(
+                IllegalArgumentException("Scanned $scannedCode does not match ${order.expectedCode}"),
+            )
+        }
+        pickingOrders[index] = order.copy(status = PickingStatus.DONE)
+        emit(pickingOrders[index], "done")
+        Result.success(pickingOrders[index])
+    }
+
+    override fun warehouseEvents(warehouse: String) = warehouseEventFlow.filter { it.warehouse == warehouse }
+
+    private fun emit(order: PickingOrder, type: String) {
+        warehouseEventFlow.tryEmit(
+            WarehouseEvent(order.warehouse, type, order.id, "Order ${order.id} $type by ${order.assignee ?: "system"}"),
+        )
     }
 
     // --- Warehouse ---

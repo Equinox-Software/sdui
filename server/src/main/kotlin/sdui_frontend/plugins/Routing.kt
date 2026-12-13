@@ -18,6 +18,10 @@ import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.resources.Resources
+import io.ktor.server.sse.SSE
+import io.ktor.server.sse.sse
+import io.ktor.sse.ServerSentEvent
+import sdui_frontend.domain.WarehouseEvent
 import io.ktor.server.resources.get
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
@@ -82,10 +86,15 @@ fun Application.configureRouting(
     backendApi: BackendApi,
 ) {
     install(Resources)
+    install(SSE)
+    installVersionCheck()
 
     routing {
         get("/") {
             call.respondText("Hello World!")
+        }
+        get("/version") {
+            call.respond(ServerVersion(SduiVersion.SERVER, SduiVersion.API, SduiVersion.MIN_CLIENT_API))
         }
         get<Profile> {
             call.respondText("Location: name=${it.name}, arg1=${it.arg1}, arg2=${it.arg2}")
@@ -103,7 +112,16 @@ fun Application.configureRouting(
         route("content") {
             get("index") {
                 val roles = call.roles()
-                call.respond(indexPage(call.messages(), appsFor(roles), call.username()))
+                call.respond(
+                    indexPage(
+                        messages = call.messages(),
+                        apps = appsFor(roles),
+                        username = call.username(),
+                        serverVersion = SduiVersion.SERVER,
+                        apiVersion = SduiVersion.API,
+                        demoData = backendHost == null,
+                    ),
+                )
             }
             get("a") { call.respondCached(pageA) }
             get("b") { call.respondCached(pageB) }
@@ -171,7 +189,19 @@ fun Application.configureRouting(
             }
 
             route("warehouse") {
-                get { call.respond(warehousePage(call.messages(), backendApi)) }
+                get {
+                    val data = call.pageData()
+                    val warehouse = data["warehouse"]?.jsonPrimitive?.content
+                        ?: backendApi.warehouseNames().first()
+                    val username = call.username() ?: "demo"
+                    data["create"]?.let { backendApi.createPicking(warehouse) }
+                    data["claim"]?.jsonPrimitive?.content?.let { backendApi.claimPicking(it, username) }
+                    val notice = data["complete"]?.jsonPrimitive?.content?.let { id ->
+                        backendApi.completePicking(id, data["scan"]?.jsonPrimitive?.content.orEmpty())
+                            .fold(onSuccess = { "Order ${it.id} done" }, onFailure = { it.message })
+                    }
+                    call.respond(warehousePage(call.messages(), backendApi, warehouse, username, notice))
+                }
 
                 get("receive") { call.respond(receivePage(call.messages())) }
 
@@ -200,6 +230,13 @@ fun Application.configureRouting(
                 }
             }
         }
+        }
+
+        sse("/events/warehouse") {
+            val warehouse = call.request.queryParameters["warehouse"] ?: "WH-1"
+            backendApi.warehouseEvents(warehouse).collect { event ->
+                send(ServerSentEvent(data = pageJson.encodeToString(WarehouseEvent.serializer(), event), event = "warehouse"))
+            }
         }
 
         post("/capability-result") {

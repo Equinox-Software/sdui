@@ -68,6 +68,10 @@ class FakeSduiRepository : SduiRepository {
         DownloadedFile("contract.pdf", "application/pdf", byteArrayOf(1, 2, 3)),
     )
 
+    val eventFlow = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8)
+
+    override fun events(path: String): kotlinx.coroutines.flow.Flow<String> = eventFlow
+
     override suspend fun download(route: String, data: Map<String, Any>): DownloadedFile {
         downloadRequests += route to data
         return downloadResult.getOrThrow()

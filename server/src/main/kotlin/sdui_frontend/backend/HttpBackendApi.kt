@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.post
+import io.ktor.client.plugins.sse.sse
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -13,6 +14,8 @@ import sdui_frontend.domain.Employee
 import sdui_frontend.domain.InhouseTask
 import sdui_frontend.domain.Order
 import sdui_frontend.domain.Pallet
+import sdui_frontend.domain.PickingOrder
+import sdui_frontend.domain.WarehouseEvent
 import sdui_frontend.domain.Product
 import sdui_frontend.domain.StorageLocation
 
@@ -53,6 +56,38 @@ class HttpBackendApi(
 
     override suspend fun completeTask(id: String): InhouseTask? =
         client.post("$base/api/inhouse/tasks/$id/complete").body()
+
+    override suspend fun warehouseNames(): List<String> = client.get("$base/api/warehouses").body()
+
+    override suspend fun pickingOrders(warehouse: String): List<PickingOrder> =
+        client.get("$base/api/warehouse/picking?warehouse=$warehouse").body()
+
+    override suspend fun createPicking(warehouse: String): PickingOrder =
+        client.post("$base/api/warehouse/picking") {
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("warehouse" to warehouse))
+        }.body()
+
+    override suspend fun claimPicking(id: String, user: String): PickingOrder? =
+        client.post("$base/api/warehouse/picking/$id/claim").body()
+
+    override suspend fun completePicking(id: String, scannedCode: String): Result<PickingOrder> = runCatching {
+        client.post("$base/api/warehouse/picking/$id/complete") {
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("code" to scannedCode))
+        }.body<PickingOrder>()
+    }
+
+    override fun warehouseEvents(warehouse: String): kotlinx.coroutines.flow.Flow<WarehouseEvent> =
+        kotlinx.coroutines.flow.flow {
+            client.sse("$base/api/warehouse/events?warehouse=$warehouse") {
+                incoming.collect { event ->
+                    event.data?.let { data ->
+                        emit(kotlinx.serialization.json.Json.decodeFromString<WarehouseEvent>(data))
+                    }
+                }
+            }
+        }
 
     override suspend fun stock(): Map<String, Int> = client.get("$base/api/warehouse/stock").body()
 

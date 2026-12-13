@@ -188,6 +188,9 @@ class UiScope internal constructor(
     }
 }
 
+/** Marks the page as live: the client subscribes to [path] and refreshes on events. */
+fun AppComponent.live(path: String): AppComponent = apply { live = path }
+
 private fun textComponent(
     ids: IdGenerator,
     text: String,

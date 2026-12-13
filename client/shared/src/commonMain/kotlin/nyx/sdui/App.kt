@@ -86,6 +86,14 @@ fun SduiApp(
             val language by viewModel.language.collectAsStateWithLifecycle()
             val exportStatus by viewModel.exportStatus.collectAsStateWithLifecycle()
 
+            val livePage = current.page?.live
+            LaunchedEffect(livePage) {
+                if (livePage != null) viewModel.watchLive(livePage) else viewModel.stopLive()
+            }
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                onDispose { viewModel.stopLive() }
+            }
+
             BackHandler(enabled = current.backStack.isNotEmpty() || showSettings) {
                 if (showSettings) showSettings = false else viewModel.navigateBack()
             }

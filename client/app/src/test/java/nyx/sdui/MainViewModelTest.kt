@@ -269,6 +269,24 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `live events reload the current page silently`() = runTest(dispatcher) {
+        val repository = loggedInRepository()
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+        val requestsBefore = repository.contentRequests.size
+
+        viewModel.watchLive("/events/warehouse")
+        testScheduler.runCurrent()
+        repository.eventFlow.emit("""{"type":"claimed"}""")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(requestsBefore + 1, repository.contentRequests.size)
+        val content = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertEquals("a", content.page?.id)
+        viewModel.stopLive()
+    }
+
+    @Test
     fun `download fetches the file and saves it`() = runTest(dispatcher) {
         val repository = FakeSduiRepository()
         val saver = FakeFileSaver()

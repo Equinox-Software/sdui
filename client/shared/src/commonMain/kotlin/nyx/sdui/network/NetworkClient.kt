@@ -56,6 +56,7 @@ internal fun HttpClientConfig<*>.configureSduiClient() {
         }
         level = LogLevel.INFO
     }
+    install(io.ktor.client.plugins.sse.SSE)
     install(HttpTimeout) {
         requestTimeoutMillis = 15_000
         connectTimeoutMillis = 15_000

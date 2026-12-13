@@ -6,8 +6,10 @@ import sdui_frontend.domain.Employee
 import sdui_frontend.domain.InhouseTask
 import sdui_frontend.domain.Order
 import sdui_frontend.domain.Pallet
+import sdui_frontend.domain.PickingOrder
 import sdui_frontend.domain.Product
 import sdui_frontend.domain.StorageLocation
+import sdui_frontend.domain.WarehouseEvent
 
 /**
  * Everything the example pages need from a backend. The Vercel deployment uses
@@ -30,6 +32,14 @@ interface BackendApi {
     suspend fun employees(): List<Employee>
     suspend fun tasks(): List<InhouseTask>
     suspend fun completeTask(id: String): InhouseTask?
+
+    // Warehouse picking
+    suspend fun warehouseNames(): List<String>
+    suspend fun pickingOrders(warehouse: String): List<PickingOrder>
+    suspend fun createPicking(warehouse: String): PickingOrder
+    suspend fun claimPicking(id: String, user: String): PickingOrder?
+    suspend fun completePicking(id: String, scannedCode: String): Result<PickingOrder>
+    fun warehouseEvents(warehouse: String): kotlinx.coroutines.flow.Flow<WarehouseEvent>
 
     // Warehouse
     suspend fun stock(): Map<String, Int>

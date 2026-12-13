@@ -1,0 +1,56 @@
+package sdui_frontend.plugins
+
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.call
+import io.ktor.server.application.install
+import io.ktor.server.response.respond
+import kotlinx.serialization.Serializable
+
+/** SDUI protocol versions. The client mirrors these constants in its own SduiVersion. */
+object SduiVersion {
+    const val SERVER = "2026.12.1"
+    const val API = 2
+    const val MIN_CLIENT_API = 2
+    const val CLIENT_VERSION_HEADER = "X-SDUI-Client-Version"
+}
+
+@Serializable
+data class ServerVersion(val server: String, val api: Int, val minClient: Int)
+
+@Serializable
+data class VersionMismatch(
+    val serverVersion: String,
+    val serverApi: Int,
+    val clientApi: Int,
+    val message: String,
+)
+
+/**
+ * Rejects requests from clients with an incompatible API version and tells them
+ * both versions, so the app can show why things would fail.
+ */
+suspend fun ApplicationCall.checkClientVersion(): Boolean {
+    val clientApi = request.headers[SduiVersion.CLIENT_VERSION_HEADER]?.toIntOrNull() ?: return true
+    if (clientApi >= SduiVersion.MIN_CLIENT_API) return true
+
+    respond(
+        HttpStatusCode.UpgradeRequired,
+        VersionMismatch(
+            serverVersion = SduiVersion.SERVER,
+            serverApi = SduiVersion.API,
+            clientApi = clientApi,
+            message = "App API version $clientApi is not compatible with server API version " +
+                "${SduiVersion.API} (server ${SduiVersion.SERVER}). This will cause failures - please update the app.",
+        ),
+    )
+    return false
+}
+
+fun ApplicationCallPipeline.installVersionCheck() {
+    // Setup runs before routing, so incompatible clients never reach a route.
+    intercept(ApplicationCallPipeline.Setup) {
+        if (!call.checkClientVersion()) finish()
+    }
+}
