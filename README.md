@@ -6,7 +6,7 @@ Server-driven UI: the server describes screens as component trees, the Android c
 
 | Path | What it is |
 |---|---|
-| `client/` | Android app (Jetpack Compose) rendering SDUI pages and executing hardware capability requests |
+| `client/` | Kotlin Multiplatform client: `app/` is the Android app, `shared/` holds the Compose UI and logic for Android, desktop, iOS and web |
 | `server/` | Ktor server serving SDUI pages, proxying auth to the backend |
 | `backend/` | Ktor backend with JWT auth and profile storage (MongoDB) |
 | `examples/irene/` | The original Irene demo app (`client` + `backend`), kept for reference |
@@ -31,6 +31,15 @@ cd client && ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
 The debug APK ends up in `client/app/build/outputs/apk/debug/`.
+
+Client platforms (all from `client/`):
+
+```bash
+./gradlew :app:assembleDebug                 # Android APK
+./gradlew :shared:run                       # Desktop window
+./gradlew :shared:wasmJsBrowserDistribution # Web bundle in shared/build/dist/wasmJs
+./gradlew :shared:linkDebugFrameworkIosArm64  # iOS framework (macOS only)
+```
 
 ## Writing pages (server)
 
