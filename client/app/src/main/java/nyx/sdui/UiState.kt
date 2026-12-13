@@ -7,6 +7,13 @@ sealed interface UiState {
 
     data object Loading : UiState
 
+    data class ServerSelection(
+        val url: String = "",
+        val history: List<String> = emptyList(),
+        val autoConnect: Boolean = false,
+        val invalidUrl: Boolean = false,
+    ) : UiState
+
     data class SignIn(
         val username: String = "",
         val password: String = "",

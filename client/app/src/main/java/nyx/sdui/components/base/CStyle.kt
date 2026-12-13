@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class CStyle(
     var padding: List<Int>? = null,
-    var color: Long = 0xFF000000,
+    var color: Long? = null,
     var width: Int? = null,
     var height: Int? = null,
 )

@@ -12,12 +12,10 @@ import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.http.contentType
 import io.ktor.http.ContentType
-import io.ktor.http.URLProtocol
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.encodeToJsonElement
-import nyx.sdui.BuildConfig
 
 val sduiJson = Json {
     prettyPrint = true
@@ -42,10 +40,6 @@ fun serializeAny(value: Any): JsonElement? = when (value) {
 fun createHttpClient(engine: HttpClientEngine? = null): HttpClient {
     val configure: HttpClientConfig<*>.() -> Unit = {
         defaultRequest {
-            host = BuildConfig.BACKEND_HOST
-            url {
-                protocol = URLProtocol.HTTPS
-            }
             contentType(ContentType.Application.Json)
         }
         install(ContentNegotiation) {

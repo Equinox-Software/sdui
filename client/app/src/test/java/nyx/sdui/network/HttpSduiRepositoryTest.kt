@@ -20,8 +20,9 @@ import kotlin.test.assertIs
 class HttpSduiRepositoryTest {
 
     private val credentials = FakeCredentialsStore()
+    private val settings = InMemoryServerSettingsStore()
 
-    private fun repository(engine: MockEngine) = HttpSduiRepository(createHttpClient(engine), credentials)
+    private fun repository(engine: MockEngine) = HttpSduiRepository(createHttpClient(engine), credentials, settings)
 
     private fun jsonEngine(status: HttpStatusCode = HttpStatusCode.OK, body: String) = MockEngine {
         respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
@@ -89,6 +90,24 @@ class HttpSduiRepositoryTest {
         assertEquals("value", body.getValue("field").jsonPrimitive.content)
         assertEquals(3, body.getValue("count").jsonPrimitive.content.toInt())
         assertEquals(setOf("field", "count"), body.keys)
+    }
+
+    @Test
+    fun `requests use the configured server url`() = runTest {
+        var requestedUrl: String? = null
+        val engine = MockEngine { request ->
+            requestedUrl = request.url.toString()
+            respond(
+                """{"id":"p","type":"TEXT","data":"hi"}""",
+                HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val configured = InMemoryServerSettingsStore(ServerSettings(serverUrl = "https://my-server.example"))
+
+        HttpSduiRepository(createHttpClient(engine), credentials, configured).getContent("a", emptyMap())
+
+        assertEquals("https://my-server.example/content/a", requestedUrl)
     }
 
     @Test

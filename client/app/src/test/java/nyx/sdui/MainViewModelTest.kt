@@ -1,14 +1,21 @@
 package nyx.sdui
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import nyx.sdui.hardware.Capability
+import nyx.sdui.hardware.CapabilityEngine
+import nyx.sdui.hardware.CapabilityManager
+import nyx.sdui.hardware.CapabilityRequest
+import nyx.sdui.hardware.CapabilityResult
 import nyx.sdui.model.UserLogin
 import nyx.sdui.network.AuthResult
+import nyx.sdui.network.InMemoryServerSettingsStore
+import nyx.sdui.network.ServerSettings
 import nyx.sdui.util.WRONG_MAIL
 import nyx.sdui.util.WRONG_PASSWORD
 import org.junit.After
@@ -31,18 +38,121 @@ class MainViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private fun loggedInRepository() = FakeSduiRepository().apply { savedLogin = UserLogin("abc", "123") }
+
+    private fun connected(
+        repository: FakeSduiRepository = FakeSduiRepository(),
+        store: InMemoryServerSettingsStore = InMemoryServerSettingsStore(
+            ServerSettings(serverUrl = "https://test.local", autoConnect = true),
+        ),
+    ) = MainViewModel(repository, serverSettings = store)
+
     @Test
-    fun `starts on sign in without saved credentials`() = runTest(dispatcher) {
+    fun `starts on server selection without saved settings`() = runTest(dispatcher) {
         val viewModel = MainViewModel(FakeSduiRepository())
 
-        assertEquals(UiState.SignIn(), viewModel.uiState.value)
+        val state = assertIs<UiState.ServerSelection>(viewModel.uiState.value)
+        assertEquals("", state.url)
+        assertTrue(state.history.isEmpty())
+        assertFalse(state.autoConnect)
     }
 
     @Test
-    fun `auto logs in with saved credentials`() = runTest(dispatcher) {
+    fun `saved settings prefill the server selection`() = runTest(dispatcher) {
+        val store = InMemoryServerSettingsStore(
+            ServerSettings(serverUrl = "https://old.example", history = listOf("https://old.example")),
+        )
+
+        val viewModel = MainViewModel(FakeSduiRepository(), serverSettings = store)
+
+        val state = assertIs<UiState.ServerSelection>(viewModel.uiState.value)
+        assertEquals("https://old.example", state.url)
+        assertEquals(listOf("https://old.example"), state.history)
+        assertFalse(state.autoConnect)
+    }
+
+    @Test
+    fun `auto connect skips the selection and loads the content`() = runTest(dispatcher) {
+        val viewModel = connected(loggedInRepository())
+        testScheduler.advanceUntilIdle()
+
+        assertIs<UiState.Content>(viewModel.uiState.value)
+    }
+
+    @Test
+    fun `auto connect without saved credentials lands on sign in`() = runTest(dispatcher) {
+        val viewModel = connected()
+        testScheduler.advanceUntilIdle()
+
+        assertIs<UiState.SignIn>(viewModel.uiState.value)
+    }
+
+    @Test
+    fun `connect normalizes, persists and starts login`() = runTest(dispatcher) {
+        val store = InMemoryServerSettingsStore()
+        val viewModel = MainViewModel(FakeSduiRepository(), serverSettings = store)
+
+        viewModel.selectServerUrl("  my-server.example/  ")
+        viewModel.setAutoConnect(true)
+        viewModel.connect()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("https://my-server.example", store.current.serverUrl)
+        assertTrue(store.current.autoConnect)
+        assertEquals(listOf("https://my-server.example"), store.current.history)
+        assertIs<UiState.SignIn>(viewModel.uiState.value)
+    }
+
+    @Test
+    fun `connect with invalid url keeps the selection and flags it`() = runTest(dispatcher) {
+        val store = InMemoryServerSettingsStore()
+        val viewModel = MainViewModel(FakeSduiRepository(), serverSettings = store)
+
+        viewModel.selectServerUrl("not a url")
+        viewModel.connect()
+
+        val state = assertIs<UiState.ServerSelection>(viewModel.uiState.value)
+        assertTrue(state.invalidUrl)
+        assertEquals(null, store.current.serverUrl)
+    }
+
+    @Test
+    fun `history keeps the most recent address first without duplicates`() = runTest(dispatcher) {
+        val store = InMemoryServerSettingsStore()
+        val viewModel = MainViewModel(FakeSduiRepository(), serverSettings = store)
+
+        viewModel.selectServerUrl("https://one.example")
+        viewModel.connect()
+        viewModel.changeServer()
+        viewModel.selectServerUrl("https://two.example")
+        viewModel.connect()
+        viewModel.changeServer()
+        viewModel.selectServerUrl("https://one.example")
+        viewModel.connect()
+
+        assertEquals(listOf("https://one.example", "https://two.example"), store.current.history)
+    }
+
+    @Test
+    fun `change server returns from an error to the selection`() = runTest(dispatcher) {
+        val repository = FakeSduiRepository().apply { authResult = AuthResult.Failure(IOException("down")) }
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.signIn("abc", "123")
+        testScheduler.advanceUntilIdle()
+        assertIs<UiState.Error>(viewModel.uiState.value)
+
+        viewModel.changeServer()
+
+        assertIs<UiState.ServerSelection>(viewModel.uiState.value)
+    }
+
+    @Test
+    fun `auto logs in with saved credentials once connected`() = runTest(dispatcher) {
         val repository = FakeSduiRepository().apply { savedLogin = UserLogin("abc", "123") }
 
-        val viewModel = MainViewModel(repository)
+        val viewModel = connected(repository)
         testScheduler.advanceUntilIdle()
 
         val state = assertIs<UiState.Content>(viewModel.uiState.value)
@@ -57,7 +167,8 @@ class MainViewModelTest {
     fun `sign in stores the token and opens the first route`() = runTest(dispatcher) {
         val repository = FakeSduiRepository()
 
-        val viewModel = MainViewModel(repository)
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
         viewModel.signIn("abc", "123")
         testScheduler.advanceUntilIdle()
 
@@ -68,7 +179,8 @@ class MainViewModelTest {
     @Test
     fun `sign in error flags the matching fields`() = runTest(dispatcher) {
         val repository = FakeSduiRepository().apply { authResult = rejected(WRONG_MAIL) }
-        val viewModel = MainViewModel(repository)
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
 
         viewModel.signIn("ghost", "123")
         testScheduler.advanceUntilIdle()
@@ -90,7 +202,8 @@ class MainViewModelTest {
     @Test
     fun `sign in failure shows the error screen`() = runTest(dispatcher) {
         val repository = FakeSduiRepository().apply { authResult = AuthResult.Failure(IOException("backend down")) }
-        val viewModel = MainViewModel(repository)
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
 
         viewModel.signIn("abc", "123")
         testScheduler.advanceUntilIdle()
@@ -101,8 +214,7 @@ class MainViewModelTest {
 
     @Test
     fun `navigate loads the route and keeps a back stack`() = runTest(dispatcher) {
-        val repository = FakeSduiRepository().apply { savedLogin = UserLogin("abc", "123") }
-        val viewModel = MainViewModel(repository)
+        val viewModel = connected(loggedInRepository())
         testScheduler.advanceUntilIdle()
 
         viewModel.navigate("b")
@@ -123,8 +235,8 @@ class MainViewModelTest {
 
     @Test
     fun `page data is filtered by the keys of the navigation action`() = runTest(dispatcher) {
-        val repository = FakeSduiRepository().apply { savedLogin = UserLogin("abc", "123") }
-        val viewModel = MainViewModel(repository)
+        val repository = loggedInRepository()
+        val viewModel = connected(repository)
         testScheduler.advanceUntilIdle()
 
         viewModel.onPageDataChanged("kept", "one")
@@ -137,31 +249,32 @@ class MainViewModelTest {
 
     @Test
     fun `capability results are stored and emitted`() = runTest(dispatcher) {
-        val engine = object : nyx.sdui.hardware.CapabilityEngine {
-            override val capability = nyx.sdui.hardware.Capability.NFC
+        val engine = object : CapabilityEngine {
+            override val capability = Capability.NFC
             override fun isAvailable() = true
-            override suspend fun execute(request: nyx.sdui.hardware.CapabilityRequest) =
-                nyx.sdui.hardware.CapabilityResult.Success("tag-1")
+            override suspend fun execute(request: CapabilityRequest) = CapabilityResult.Success("tag-1")
         }
-        val viewModel = MainViewModel(FakeSduiRepository(), nyx.sdui.hardware.CapabilityManager(listOf(engine)))
+        val viewModel = MainViewModel(
+            FakeSduiRepository(),
+            CapabilityManager(listOf(engine)),
+            InMemoryServerSettingsStore(ServerSettings(serverUrl = "https://test.local", autoConnect = true)),
+        )
         val received = mutableListOf<UiEvent>()
         val collector = launch { viewModel.events.collect { received += it } }
 
-        viewModel.executeCapability(
-            nyx.sdui.hardware.CapabilityRequest("scan", nyx.sdui.hardware.Capability.NFC, resultKey = "nfc"),
-        )
+        viewModel.executeCapability(CapabilityRequest("scan", Capability.NFC, resultKey = "nfc"))
         testScheduler.advanceUntilIdle()
         collector.cancel()
 
         assertEquals("tag-1", viewModel.pageData["nfc"])
         val event = assertIs<UiEvent.CapabilityFinished>(received.single())
-        assertEquals(nyx.sdui.hardware.CapabilityResult.Success("tag-1"), event.result)
+        assertEquals(CapabilityResult.Success("tag-1"), event.result)
     }
 
     @Test
     fun `content failure is exposed and retry reloads`() = runTest(dispatcher) {
-        val repository = FakeSduiRepository().apply { savedLogin = UserLogin("abc", "123") }
-        val viewModel = MainViewModel(repository)
+        val repository = loggedInRepository()
+        val viewModel = connected(repository)
         testScheduler.advanceUntilIdle()
 
         repository.contentResults["b"] = Result.failure(IOException("page broke"))

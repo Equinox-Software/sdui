@@ -24,7 +24,9 @@ class ComponentRendererTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private class RecordingActions : ComponentActions {
+    private class RecordingActions(
+        private val pageData: Map<String, Any> = emptyMap(),
+    ) : ComponentActions {
         var lastAction: CAction? = null
         var lastPageData: Pair<String, String>? = null
 
@@ -35,6 +37,8 @@ class ComponentRendererTest {
         override fun onAction(action: CAction) {
             lastAction = action
         }
+
+        override fun pageValue(key: String): String? = pageData[key]?.toString()
     }
 
     @Test
@@ -129,6 +133,51 @@ class ComponentRendererTest {
         compose.onNode(hasSetTextAction()).performTextInput("typed")
 
         assertEquals("field" to "typed", actions.lastPageData)
+    }
+
+    @Test
+    fun `bound text shows the page data value`() {
+        val data = androidx.compose.runtime.mutableStateMapOf<String, Any>("username" to "live value")
+        val actions = object : ComponentActions {
+            override fun onPageDataChanged(id: String, value: String) {}
+            override fun onAction(action: CAction) {}
+            override fun pageValue(key: String): String? = data[key]?.toString()
+        }
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "t",
+                    type = ComponentType.TEXT,
+                    data = JsonPrimitive("fallback"),
+                    dataKey = "username",
+                ),
+                actions,
+            )
+        }
+
+        compose.onNodeWithText("live value").assertIsDisplayed()
+
+        compose.runOnIdle { data["username"] = "updated value" }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("updated value").assertIsDisplayed()
+    }
+
+    @Test
+    fun `bound text falls back to static data`() {
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "t",
+                    type = ComponentType.TEXT,
+                    data = JsonPrimitive("fallback"),
+                    dataKey = "missing",
+                ),
+                RecordingActions(),
+            )
+        }
+
+        compose.onNodeWithText("fallback").assertIsDisplayed()
     }
 
     @Test

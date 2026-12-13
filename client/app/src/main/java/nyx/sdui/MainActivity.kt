@@ -34,10 +34,12 @@ import nyx.sdui.hardware.engines.NfcEngine
 import nyx.sdui.hardware.engines.PaymentEngine
 import nyx.sdui.hardware.engines.ZebraScannerEngine
 import nyx.sdui.network.EncryptedCredentialsStore
+import nyx.sdui.network.EncryptedServerSettingsStore
 import nyx.sdui.network.HttpSduiRepository
 import nyx.sdui.network.createHttpClient
 import nyx.sdui.screens.ErrorScreen
 import nyx.sdui.screens.LoadingScreen
+import nyx.sdui.screens.ServerSelectionScreen
 import nyx.sdui.screens.SignInScreen
 import nyx.sdui.ui.ComponentActions
 import nyx.sdui.ui.ComponentRenderer
@@ -72,13 +74,19 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private val serverSettings: EncryptedServerSettingsStore by lazy {
+        EncryptedServerSettingsStore(applicationContext)
+    }
+
     private val viewModel: MainViewModel by viewModels {
         MainViewModel.factory(
             HttpSduiRepository(
                 client = createHttpClient(),
                 credentials = EncryptedCredentialsStore(applicationContext),
+                serverSettings = serverSettings,
             ),
             capabilityManager,
+            serverSettings,
         )
     }
 
@@ -145,6 +153,13 @@ private fun SduiApp(state: UiState, viewModel: MainViewModel) {
     when (val current = state) {
         UiState.Loading -> LoadingScreen()
 
+        is UiState.ServerSelection -> ServerSelectionScreen(
+            state = current,
+            onUrlChange = viewModel::selectServerUrl,
+            onAutoConnectChange = viewModel::setAutoConnect,
+            onConnect = viewModel::connect,
+        )
+
         is UiState.SignIn -> SignInScreen(
             state = current,
             onSignIn = viewModel::signIn,
@@ -156,6 +171,8 @@ private fun SduiApp(state: UiState, viewModel: MainViewModel) {
             }
             val actions = object : ComponentActions {
                 override fun onPageDataChanged(id: String, value: String) = viewModel.onPageDataChanged(id, value)
+
+                override fun pageValue(key: String): String? = viewModel.pageData[key]?.toString()
 
                 override fun onAction(action: CAction) {
                     action.request?.let(viewModel::executeCapability)
@@ -189,6 +206,7 @@ private fun SduiApp(state: UiState, viewModel: MainViewModel) {
         is UiState.Error -> ErrorScreen(
             errorTitle = current.title,
             errorMessage = current.message,
+            onChangeServer = viewModel::changeServer,
         )
     }
 }

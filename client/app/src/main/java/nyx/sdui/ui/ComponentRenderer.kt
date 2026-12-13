@@ -34,6 +34,9 @@ import nyx.sdui.util.applyStyle
 interface ComponentActions {
     fun onPageDataChanged(id: String, value: String)
     fun onAction(action: CAction)
+
+    /** Current page-data value for a key; read during composition so bound components update live. */
+    fun pageValue(key: String): String? = null
 }
 
 @Composable
@@ -69,7 +72,7 @@ fun ComponentRenderer(
         }
 
         ComponentType.TEXT -> Text(
-            text = component.stringData(),
+            text = component.dataKey?.let(actions::pageValue) ?: component.stringData(),
             modifier = modifier.applyStyle(style),
             color = style?.color?.let(::Color) ?: Color.Unspecified,
         )

@@ -18,7 +18,10 @@ import nyx.sdui.hardware.CapabilityRequest
 import nyx.sdui.hardware.CapabilityResult
 import nyx.sdui.model.UserLogin
 import nyx.sdui.network.AuthResult
+import nyx.sdui.network.InMemoryServerSettingsStore
 import nyx.sdui.network.SduiRepository
+import nyx.sdui.network.ServerSettingsStore
+import nyx.sdui.network.normalizeServerUrl
 import nyx.sdui.util.WRONG_MAIL
 import nyx.sdui.util.WRONG_PASSWORD
 
@@ -29,6 +32,7 @@ sealed interface UiEvent {
 class MainViewModel(
     private val repository: SduiRepository,
     private val capabilities: CapabilityManager = CapabilityManager(),
+    private val serverSettings: ServerSettingsStore = InMemoryServerSettingsStore(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
@@ -44,6 +48,56 @@ class MainViewModel(
     private var contentJob: Job? = null
 
     init {
+        val settings = serverSettings.current
+        if (settings.autoConnect && settings.serverUrl != null) {
+            startLogin()
+        } else {
+            _uiState.value = UiState.ServerSelection(
+                url = settings.serverUrl.orEmpty(),
+                history = settings.history,
+                autoConnect = settings.autoConnect,
+            )
+        }
+    }
+
+    // --- server selection ---
+
+    fun selectServerUrl(url: String) {
+        _uiState.update { current ->
+            (current as? UiState.ServerSelection)?.copy(url = url, invalidUrl = false) ?: current
+        }
+    }
+
+    fun setAutoConnect(enabled: Boolean) {
+        _uiState.update { current ->
+            (current as? UiState.ServerSelection)?.copy(autoConnect = enabled) ?: current
+        }
+    }
+
+    fun connect() {
+        val selection = _uiState.value as? UiState.ServerSelection ?: return
+        val normalized = normalizeServerUrl(selection.url)
+        if (normalized == null) {
+            _uiState.value = selection.copy(invalidUrl = true)
+            return
+        }
+        serverSettings.connect(normalized, selection.autoConnect)
+        startLogin()
+    }
+
+    /** Leaves the error/sign-in flow and shows the server selection again. */
+    fun changeServer() {
+        val settings = serverSettings.current
+        _uiState.value = UiState.ServerSelection(
+            url = settings.serverUrl.orEmpty(),
+            history = settings.history,
+            autoConnect = settings.autoConnect,
+        )
+    }
+
+    // --- login ---
+
+    private fun startLogin() {
         val savedLogin = repository.getUserLogin()
         if (savedLogin != null) {
             authenticate { repository.logIn(savedLogin) }
@@ -95,6 +149,8 @@ class MainViewModel(
             }
         }
     }
+
+    // --- content ---
 
     fun navigate(route: String, keys: List<String>? = null) {
         val content = _uiState.value as? UiState.Content ?: return
@@ -160,11 +216,14 @@ class MainViewModel(
             ?: pageData.toMap()
 
     companion object {
-        fun factory(repository: SduiRepository, capabilities: CapabilityManager) =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    MainViewModel(repository, capabilities) as T
-            }
+        fun factory(
+            repository: SduiRepository,
+            capabilities: CapabilityManager,
+            serverSettings: ServerSettingsStore,
+        ) = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                MainViewModel(repository, capabilities, serverSettings) as T
+        }
     }
 }

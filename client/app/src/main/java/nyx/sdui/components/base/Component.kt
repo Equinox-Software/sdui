@@ -7,9 +7,11 @@ import kotlinx.serialization.json.JsonElement
 data class Component(
     val id: String,
     val type: ComponentType,
-    //might be better to use more parameters than packing it all into data
+    // might be better to use more parameters than packing it all into data
     val data: JsonElement? = null,
     val children: List<Component>? = null,
     val action: CAction? = null,
-    val style: CStyle? = CStyle()
+    val style: CStyle? = CStyle(),
+    /** Page-data key this component's value is bound to, for live data streams. */
+    val dataKey: String? = null,
 )

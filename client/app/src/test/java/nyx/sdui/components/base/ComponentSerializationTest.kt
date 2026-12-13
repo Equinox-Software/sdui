@@ -80,8 +80,32 @@ class ComponentSerializationTest {
     }
 
     @Test
-    fun `style color defaults to black`() {
+    fun `style defaults to null values`() {
         val style = Json.decodeFromString<CStyle>("{}")
-        assertEquals(0xFF000000, style.color)
+        assertNull(style.color)
+        assertNull(style.padding)
+    }
+
+    @Test
+    fun `server json with explicit nulls decodes`() {
+        // The SDUI server uses encodeDefaults, so it emits explicit nulls for empty fields.
+        val serverJson = """
+            {"id":"x","type":"TEXT","action":null,"style":{"padding":null,"color":null,"width":null,"height":null},
+             "data":"hi","dataKey":null,"children":null}
+        """.trimIndent()
+
+        val component = Json.decodeFromString<Component>(serverJson)
+
+        assertEquals("x", component.id)
+        assertEquals("hi", component.data?.jsonPrimitive?.content)
+        assertNull(component.dataKey)
+        assertNull(component.style?.color)
+    }
+
+    @Test
+    fun `bound component keeps its data key`() {
+        val component = Json.decodeFromString<Component>("""{"id":"t","type":"TEXT","data":"fallback","dataKey":"username"}""")
+
+        assertEquals("username", component.dataKey)
     }
 }
