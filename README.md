@@ -109,6 +109,8 @@ Payload for `/content/d` dropped from 57,638 to 16,262 bytes (1,077 bytes gzippe
 ## Deployment
 
 - **CI** (`.github/workflows/ci.yml`): tests backend and server, runs client tests and uploads the debug APK.
+- **Versioning**: calendar versioning in UTC - `YYYY.MM.N` (`v2026.12.1` = first release in December 2026).
+  Pushing such a tag builds, signs and publishes the release APK.
 - **Server on Vercel**: `vercel.json` declares the Ktor server as a container service
   (`server/Dockerfile`). Import the repo on Vercel (`Equinox-Software/sdui`) or run `vercel deploy --prod`.
   The container listens on `$PORT` (Vercel defaults to 80), the server reads it from the environment.

@@ -83,7 +83,9 @@ fun SduiApp(
                     override fun onAction(action: CAction) {
                         action.request?.let(viewModel::executeCapability)
                         action.click?.let { message -> notify("Click --- $message") }
-                        action.navigate?.let { route -> viewModel.navigate(route, action.keys) }
+                        action.navigate?.let { route ->
+                            viewModel.navigate(route, action.keys, action.payload)
+                        }
                     }
                 }
             }

@@ -3,6 +3,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Calendar versioning (UTC): YYYY.MM.N, N = release number within the month.
+// CI passes the version of the pushed tag; local builds fall back to the default below.
+val calver = providers.environmentVariable("APP_VERSION_NAME").orNull ?: "2026.12.3"
+val calverParts = calver.split(".").map { it.toInt() }
+val calverCode = calverParts[0] * 10000 + calverParts[1] * 100 + calverParts[2]
+
 android {
     namespace = "nyx.sdui"
     compileSdk = 37
@@ -12,8 +18,8 @@ android {
         applicationId = "nyx.sdui"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = calverCode
+        versionName = calver
     }
 
     buildTypes {

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 import kotlin.reflect.KClass
 import nyx.sdui.hardware.CapabilityManager
 import nyx.sdui.hardware.CapabilityRequest
@@ -154,11 +155,11 @@ class MainViewModel(
 
     // --- content ---
 
-    fun navigate(route: String, keys: List<String>? = null) {
+    fun navigate(route: String, keys: List<String>? = null, payload: Map<String, JsonElement> = emptyMap()) {
         val content = _uiState.value as? UiState.Content ?: return
         this.keys = keys ?: this.keys
         _uiState.value = content.copy(backStack = content.backStack + content.currentRoute)
-        loadRoute(route)
+        loadRoute(route, payload)
     }
 
     fun navigateBack() {
@@ -186,7 +187,7 @@ class MainViewModel(
         }
     }
 
-    private fun loadRoute(route: String) {
+    private fun loadRoute(route: String, payload: Map<String, JsonElement> = emptyMap()) {
         contentJob?.cancel()
         _uiState.update { current ->
             (current as? UiState.Content)?.copy(
@@ -197,7 +198,7 @@ class MainViewModel(
             ) ?: current
         }
         contentJob = viewModelScope.launch {
-            runCatching { repository.getContent(route, selectedPageData()) }
+            runCatching { repository.getContent(route, selectedPageData() + payload) }
                 .onSuccess { page ->
                     _uiState.update { current ->
                         (current as? UiState.Content)?.takeIf { it.currentRoute == route }
