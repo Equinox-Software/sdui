@@ -8,6 +8,9 @@ package nyx.sdui
 object SduiVersion {
     const val CLIENT_API = 3
     const val CLIENT_VERSION_HEADER = "X-SDUI-Client-Version"
+
+    /** Window size class this app currently shows ("compact"/"medium"/"expanded"); sent so the server can adapt layouts. */
+    const val VIEWPORT_HEADER = "X-SDUI-Viewport"
 }
 
 /** Raised when the server rejects this app's API version. */

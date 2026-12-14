@@ -3,6 +3,7 @@ package nyx.sdui.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.layout.ContentScale
@@ -26,12 +27,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
@@ -48,8 +52,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +77,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
 import nyx.sdui.components.base.SignatureData
 import nyx.sdui.components.base.SignaturePoint
 import nyx.sdui.util.applyStyle
@@ -141,6 +152,12 @@ fun ComponentRenderer(
                 ComponentRenderer(child, actions)
             }
         }
+
+        ComponentType.GRID -> GridComponent(component, actions, modifier)
+
+        ComponentType.IMAGE_SWIPER -> ImageSwiperComponent(component, actions, modifier)
+
+        ComponentType.CHIP_GROUP -> ChipGroupComponent(component, actions, modifier)
 
         ComponentType.TEXT -> Text(
             text = component.dataKey?.let(actions::pageValue) ?: component.stringData(),
@@ -218,6 +235,121 @@ fun ComponentRenderer(
         ComponentType.SELECTABLE_LIST, ComponentType.SELECTABLE_ROW -> Box(
             modifier.applyStyle(style).clickableAction(component, actions),
         ) { component.renderChildren(actions) }
+    }
+}
+
+/**
+ * Responsive grid: children reflow into as many columns as the available
+ * width allows, per the server's "phone:tablet:expanded" counts (see
+ * [resolveGridColumns]). Rendered as chunked rows (not a lazy grid) so it
+ * composes inside a LazyColumn like every other layout.
+ */
+@Composable
+private fun GridComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    BoxWithConstraints(
+        modifier.applyStyle(component.style).clickableAction(component, actions),
+    ) {
+        val columns = resolveGridColumns(component.stringData(), maxWidth.value)
+        val gap = component.style?.spacing?.dp ?: 12.dp
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            component.children.orEmpty().chunked(columns).forEach { rowChildren ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    rowChildren.forEach { child ->
+                        Box(Modifier.weight(1f)) {
+                            ComponentRenderer(child, actions, Modifier.fillMaxWidth())
+                        }
+                    }
+                    repeat(columns - rowChildren.size) { Box(Modifier.weight(1f)) {} }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Swipeable image carousel. The server sends images as IMAGE children; dots
+ * show the current page and the index is reported under the component's dataKey
+ * so a page can react to which photo is being viewed.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ImageSwiperComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val images = component.children.orEmpty().filter { it.type == ComponentType.IMAGE }
+    if (images.isEmpty()) return
+    val key = component.dataKey ?: component.id
+    val state = rememberPagerState(initialPage = 0) { images.size }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(state.currentPage) {
+        actions.onPageDataChanged(key, state.currentPage.toString())
+    }
+
+    Column(modifier.applyStyle(component.style, useBackground = false)) {
+        HorizontalPager(
+            state = state,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(240.dp)
+                .clip(RoundedCornerShape(component.style?.corner ?: 16)),
+        ) { page ->
+            ImageComponent(images[page], Modifier.fillMaxSize())
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            repeat(images.size) { index ->
+                val active = index == state.currentPage
+                Box(
+                    Modifier
+                        .padding(2.dp)
+                        .size(if (active) 10.dp else 7.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (active) androidx.compose.material3.MaterialTheme.colorScheme.primary
+                            else androidx.compose.material3.MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                        )
+                        .clickable { scope.launch { state.animateScrollToPage(index) } },
+                )
+            }
+        }
+        component.label?.let { caption ->
+            Text(
+                caption,
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+            )
+        }
+    }
+}
+
+/** Selectable chips; the option matching the bound page-data value is highlighted. */
+@Composable
+private fun ChipGroupComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val bound = component.dataKey ?: component.id
+    val options = component.options.orEmpty()
+    var current = actions.pageValue(bound) ?: component.stringData()
+    if (current !in options) current = options.firstOrNull().orEmpty()
+
+    Row(
+        modifier
+            .applyStyle(component.style, useBackground = false)
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { option ->
+            FilterChip(
+                selected = option == current,
+                onClick = {
+                    actions.onPageDataChanged(bound, option)
+                    component.action?.let(actions::onAction)
+                },
+                label = { Text(option) },
+            )
+        }
     }
 }
 

@@ -26,6 +26,14 @@ interface SduiRepository {
     fun clearToken() {}
     suspend fun logIn(user: UserLogin): AuthResult
     suspend fun signUp(user: UserLogin): AuthResult
+
+    /**
+     * Current window size class ("compact"/"medium"/"expanded", see
+     * [nyx.sdui.ui.ViewportBucket]), sent as X-SDUI-Viewport on content
+     * requests so the server can adapt page structure to the screen.
+     * Null = unknown size; servers then fall back to the compact layout.
+     */
+    fun setViewport(bucket: String?) {}
     suspend fun getContent(route: String, data: Map<String, Any>): Component
     suspend fun performClick(id: String, data: Map<String, Any>): Component
 

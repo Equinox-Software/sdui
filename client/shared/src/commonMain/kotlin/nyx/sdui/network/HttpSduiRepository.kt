@@ -33,6 +33,13 @@ class HttpSduiRepository(
     private val baseUrl: String
         get() = (serverSettings.current.serverUrl ?: DEFAULT_SERVER_URL).trimEnd('/')
 
+    /** Size class currently shown; read on every request (see [setViewport]). */
+    private val viewportBucket = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    override fun setViewport(bucket: String?) {
+        viewportBucket.value = bucket?.takeIf { it.isNotBlank() }
+    }
+
     override fun getUserLogin(): UserLogin? = credentials.load()
 
     override fun saveToken(token: String) = credentials.saveToken(token)
@@ -116,11 +123,12 @@ class HttpSduiRepository(
         }
     }
 
-    /** Sends the token (for role-based content), the language and the app API version. */
+    /** Sends the token (for role-based content), the language, the app API version and the window size class. */
     private fun io.ktor.client.request.HttpRequestBuilder.applySduiHeaders() {
         credentials.token()?.let { header(io.ktor.http.HttpHeaders.Authorization, "Bearer $it") }
         serverSettings.current.language?.let { header(io.ktor.http.HttpHeaders.AcceptLanguage, it) }
         header(SduiVersion.CLIENT_VERSION_HEADER, SduiVersion.CLIENT_API.toString())
+        viewportBucket.value?.let { header(SduiVersion.VIEWPORT_HEADER, it) }
     }
 
     override suspend fun getTheme(): ServerTheme? = try {

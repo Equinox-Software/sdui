@@ -3,9 +3,12 @@ package nyx.sdui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +41,7 @@ import androidx.compose.runtime.setValue
 import nyx.sdui.screens.SettingsScreen
 import nyx.sdui.ui.ComponentActions
 import nyx.sdui.ui.ComponentRenderer
+import nyx.sdui.ui.ViewportBucket
 import nyx.sdui.ui.theme.SduiTheme
 import kotlinx.coroutines.launch
 
@@ -160,6 +164,13 @@ fun SduiApp(
             }
 
             Box(Modifier.fillMaxSize()) {
+                // Measure the window: the size class goes to the server (which may
+                // restructure the page), and page content is capped at the expanded
+                // breakpoint so it stays readable instead of stretching edge to
+                // edge on tablets, desktop windows and wide web views.
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val bucket = ViewportBucket.fromWidthDp(maxWidth.value)
+                    LaunchedEffect(bucket) { viewModel.setViewport(bucket) }
                 when {
                     current.error != null -> ErrorScreen(
                         errorTitle = "This page couldn't be loaded",
@@ -169,7 +180,12 @@ fun SduiApp(
                         requestId = current.errorRequestId,
                     )
 
-                    current.page != null -> Column(Modifier.fillMaxSize()) {
+                    current.page != null -> Column(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .widthIn(max = 840.dp)
+                            .fillMaxHeight(),
+                    ) {
                         current.page.title?.let { title ->
                             Text(
                                 title,
@@ -284,6 +300,7 @@ fun SduiApp(
                         },
                         onClose = { showSettings = false },
                     )
+                }
                 }
             }
         }

@@ -31,6 +31,7 @@ import nyx.sdui.network.SduiRequestException
 import nyx.sdui.network.SduiRepository
 import nyx.sdui.network.ServerSettingsStore
 import nyx.sdui.network.normalizeServerUrl
+import nyx.sdui.ui.ViewportBucket
 import nyx.sdui.util.WRONG_MAIL
 import nyx.sdui.util.WRONG_PASSWORD
 
@@ -73,6 +74,10 @@ class MainViewModel(
     val pageData = mutableStateMapOf<String, Any>()
 
     private var keys: List<String>? = null
+
+    /** Size class last reported by the UI; requests carry it so the server can adapt. */
+    private var viewportBucket: ViewportBucket = ViewportBucket.COMPACT
+
     private var contentJob: Job? = null
     private var slowJob: Job? = null
     private var themeJob: Job? = null
@@ -265,6 +270,21 @@ class MainViewModel(
     fun retry() {
         val content = _uiState.value as? UiState.Content ?: return
         loadRoute(content.currentRoute)
+    }
+
+    /**
+     * Reports the window size class the app is currently drawn at. The value
+     * goes out on every content request (X-SDUI-Viewport); when the class
+     * changes while a page is shown (rotation, window resize, fold/unfold),
+     * the page silently reloads so server-side layouts can adapt - grid
+     * density needs no reload, the client reflows it locally.
+     */
+    fun setViewport(bucket: ViewportBucket) {
+        repository.setViewport(bucket.wireValue)
+        if (bucket == viewportBucket) return
+        viewportBucket = bucket
+        val content = _uiState.value as? UiState.Content ?: return
+        if (content.page != null) loadRoute(content.currentRoute, silent = true)
     }
 
     fun onPageDataChanged(id: String, value: String) {
