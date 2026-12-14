@@ -36,12 +36,19 @@ fun testAuthConfig(
         "warehouse" to "warehouse",
         "user" to "user",
     ),
+    roles: Map<String, Set<String>> = emptyMap(),
+    licenses: Map<String, Set<String>> = emptyMap(),
+    /** Most e2e tests exercise pages without signing in; keep that working by default. */
+    allowAnonymousModules: Boolean = true,
 ) = AuthConfig(
     issuer = TEST_ISSUER,
     audience = TEST_AUDIENCE,
     realm = "test",
     keyId = TEST_KEY_ID,
     users = users,
+    roles = roles,
+    licenses = licenses,
+    allowAnonymousModules = allowAnonymousModules,
     signingKey = TestKeys.privateKey,
 )
 
@@ -71,16 +78,18 @@ fun testDependencies(
     backendApi = backendApi,
 )
 
-/** Signed JWT the test server accepts, carrying roles. */
+/** Signed JWT the test server accepts, carrying roles and module licenses. */
 fun testToken(
     username: String = "abc",
     roles: List<String> = listOf("admin"),
+    modules: List<String> = sdui_frontend.pages.ALL_MODULES.toList(),
 ): String = com.auth0.jwt.JWT.create()
     .withIssuer(TEST_ISSUER)
     .withAudience(TEST_AUDIENCE)
     .withKeyId(TEST_KEY_ID)
     .withClaim("username", username)
     .withClaim("roles", roles)
+    .withClaim("licenses", modules)
     .withExpiresAt(java.util.Date(System.currentTimeMillis() + 60_000))
     .sign(com.auth0.jwt.algorithms.Algorithm.RSA256(TestKeys.publicKey, TestKeys.privateKey))
 

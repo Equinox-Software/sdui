@@ -555,8 +555,8 @@
             "children": []
         },
         {
-            "id": "horizontal-18",
-            "type": "HORIZONTAL",
+            "id": "grid-18",
+            "type": "GRID",
             "action": null,
             "style": {
                 "padding": null,
@@ -570,7 +570,7 @@
                 "weight": null,
                 "center": null
             },
-            "data": null,
+            "data": "2:3:4",
             "dataKey": null,
             "label": null,
             "live": null,
@@ -605,13 +605,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -768,13 +768,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -907,39 +907,9 @@
                             "children": []
                         }
                     ]
-                }
-            ]
-        },
-        {
-            "id": "horizontal-29",
-            "type": "HORIZONTAL",
-            "action": null,
-            "style": {
-                "padding": null,
-                "color": null,
-                "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": null,
-                "spacing": 12,
-                "weight": null,
-                "center": null
-            },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
-            "children": [
+                },
                 {
-                    "id": "vertical-30",
+                    "id": "vertical-29",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -961,13 +931,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -983,7 +953,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-31",
+                            "id": "box-30",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1011,7 +981,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-32",
+                                    "id": "text-31",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1042,7 +1012,7 @@
                             ]
                         },
                         {
-                            "id": "text-33",
+                            "id": "text-32",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1071,7 +1041,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-34",
+                            "id": "text-33",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1102,7 +1072,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-35",
+                    "id": "vertical-34",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -1124,13 +1094,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -1146,7 +1116,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-36",
+                            "id": "box-35",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1174,7 +1144,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-37",
+                                    "id": "text-36",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1205,7 +1175,7 @@
                             ]
                         },
                         {
-                            "id": "text-38",
+                            "id": "text-37",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1234,7 +1204,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-39",
+                            "id": "text-38",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1267,7 +1237,7 @@
             ]
         },
         {
-            "id": "text-40",
+            "id": "text-39",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -1301,8 +1271,8 @@
             "children": []
         },
         {
-            "id": "horizontal-41",
-            "type": "HORIZONTAL",
+            "id": "grid-40",
+            "type": "GRID",
             "action": null,
             "style": {
                 "padding": null,
@@ -1316,7 +1286,7 @@
                 "weight": null,
                 "center": null
             },
-            "data": null,
+            "data": "2:3:4",
             "dataKey": null,
             "label": null,
             "live": null,
@@ -1329,7 +1299,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "vertical-42",
+                    "id": "vertical-41",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -1351,13 +1321,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -1373,7 +1343,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-43",
+                            "id": "box-42",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1401,7 +1371,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-44",
+                                    "id": "text-43",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1432,7 +1402,7 @@
                             ]
                         },
                         {
-                            "id": "text-45",
+                            "id": "text-44",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1461,7 +1431,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-46",
+                            "id": "text-45",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1492,7 +1462,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-47",
+                    "id": "vertical-46",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -1514,13 +1484,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -1536,7 +1506,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-48",
+                            "id": "box-47",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1564,7 +1534,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-49",
+                                    "id": "text-48",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1595,7 +1565,7 @@
                             ]
                         },
                         {
-                            "id": "text-50",
+                            "id": "text-49",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1624,7 +1594,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-51",
+                            "id": "text-50",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1653,39 +1623,9 @@
                             "children": []
                         }
                     ]
-                }
-            ]
-        },
-        {
-            "id": "horizontal-52",
-            "type": "HORIZONTAL",
-            "action": null,
-            "style": {
-                "padding": null,
-                "color": null,
-                "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": null,
-                "spacing": 12,
-                "weight": null,
-                "center": null
-            },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
-            "children": [
+                },
                 {
-                    "id": "vertical-53",
+                    "id": "vertical-51",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -1707,13 +1647,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -1729,7 +1669,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-54",
+                            "id": "box-52",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1757,7 +1697,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-55",
+                                    "id": "text-53",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1788,7 +1728,7 @@
                             ]
                         },
                         {
-                            "id": "text-56",
+                            "id": "text-54",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1817,7 +1757,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-57",
+                            "id": "text-55",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1848,7 +1788,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-58",
+                    "id": "vertical-56",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -1870,13 +1810,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -1892,7 +1832,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-59",
+                            "id": "box-57",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1920,7 +1860,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-60",
+                                    "id": "text-58",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1951,7 +1891,7 @@
                             ]
                         },
                         {
-                            "id": "text-61",
+                            "id": "text-59",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1980,7 +1920,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-62",
+                            "id": "text-60",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2009,39 +1949,9 @@
                             "children": []
                         }
                     ]
-                }
-            ]
-        },
-        {
-            "id": "horizontal-63",
-            "type": "HORIZONTAL",
-            "action": null,
-            "style": {
-                "padding": null,
-                "color": null,
-                "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": null,
-                "spacing": 12,
-                "weight": null,
-                "center": null
-            },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
-            "children": [
+                },
                 {
-                    "id": "vertical-64",
+                    "id": "vertical-61",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -2063,13 +1973,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -2085,7 +1995,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-65",
+                            "id": "box-62",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -2113,7 +2023,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-66",
+                                    "id": "text-63",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -2144,7 +2054,7 @@
                             ]
                         },
                         {
-                            "id": "text-67",
+                            "id": "text-64",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2173,7 +2083,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-68",
+                            "id": "text-65",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2204,7 +2114,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-69",
+                    "id": "vertical-66",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -2226,13 +2136,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -2248,7 +2158,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-70",
+                            "id": "box-67",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -2276,7 +2186,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-71",
+                                    "id": "text-68",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -2307,7 +2217,7 @@
                             ]
                         },
                         {
-                            "id": "text-72",
+                            "id": "text-69",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2336,7 +2246,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-73",
+                            "id": "text-70",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2369,7 +2279,7 @@
             ]
         },
         {
-            "id": "text-74",
+            "id": "text-71",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -2403,8 +2313,8 @@
             "children": []
         },
         {
-            "id": "horizontal-75",
-            "type": "HORIZONTAL",
+            "id": "grid-72",
+            "type": "GRID",
             "action": null,
             "style": {
                 "padding": null,
@@ -2418,7 +2328,7 @@
                 "weight": null,
                 "center": null
             },
-            "data": null,
+            "data": "2:3:4",
             "dataKey": null,
             "label": null,
             "live": null,
@@ -2431,7 +2341,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "vertical-76",
+                    "id": "vertical-73",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -2453,13 +2363,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -2475,7 +2385,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-77",
+                            "id": "box-74",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -2503,7 +2413,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-78",
+                                    "id": "text-75",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -2534,7 +2444,7 @@
                             ]
                         },
                         {
-                            "id": "text-79",
+                            "id": "text-76",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2563,7 +2473,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-80",
+                            "id": "text-77",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2594,7 +2504,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-81",
+                    "id": "vertical-78",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -2616,13 +2526,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -2638,7 +2548,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-82",
+                            "id": "box-79",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -2666,7 +2576,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-83",
+                                    "id": "text-80",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -2697,7 +2607,7 @@
                             ]
                         },
                         {
-                            "id": "text-84",
+                            "id": "text-81",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2726,7 +2636,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-85",
+                            "id": "text-82",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2755,39 +2665,9 @@
                             "children": []
                         }
                     ]
-                }
-            ]
-        },
-        {
-            "id": "horizontal-86",
-            "type": "HORIZONTAL",
-            "action": null,
-            "style": {
-                "padding": null,
-                "color": null,
-                "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": null,
-                "spacing": 12,
-                "weight": null,
-                "center": null
-            },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
-            "children": [
+                },
                 {
-                    "id": "vertical-87",
+                    "id": "vertical-83",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -2809,13 +2689,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -2831,7 +2711,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-88",
+                            "id": "box-84",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -2859,7 +2739,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-89",
+                                    "id": "text-85",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -2890,7 +2770,7 @@
                             ]
                         },
                         {
-                            "id": "text-90",
+                            "id": "text-86",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2919,7 +2799,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-91",
+                            "id": "text-87",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2950,7 +2830,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-92",
+                    "id": "vertical-88",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -2972,13 +2852,13 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -2994,7 +2874,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-93",
+                            "id": "box-89",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -3022,7 +2902,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-94",
+                                    "id": "text-90",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -3053,7 +2933,7 @@
                             ]
                         },
                         {
-                            "id": "text-95",
+                            "id": "text-91",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -3082,7 +2962,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-96",
+                            "id": "text-92",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -3111,39 +2991,9 @@
                             "children": []
                         }
                     ]
-                }
-            ]
-        },
-        {
-            "id": "horizontal-97",
-            "type": "HORIZONTAL",
-            "action": null,
-            "style": {
-                "padding": null,
-                "color": null,
-                "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": null,
-                "spacing": 12,
-                "weight": null,
-                "center": null
-            },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
-            "children": [
+                },
                 {
-                    "id": "vertical-98",
+                    "id": "vertical-93",
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
@@ -3165,13 +3015,176 @@
                             16
                         ],
                         "color": 4294242298,
-                        "width": null,
+                        "width": -1,
                         "height": null,
                         "fontSize": null,
                         "bold": null,
                         "corner": 20,
                         "spacing": 8,
-                        "weight": 1.0,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": null,
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": [
+                        {
+                            "id": "box-94",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4278217069,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 17,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-95",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": null,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 25,
+                                        "bold": null,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "🎛️",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "text-96",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4280032031,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 16,
+                                "bold": true,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "Component gallery",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        },
+                        {
+                            "id": "text-97",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284636017,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 12,
+                                "bold": null,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "Every widget, live from the server",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        }
+                    ]
+                },
+                {
+                    "id": "vertical-98",
+                    "type": "VERTICAL",
+                    "action": {
+                        "click": null,
+                        "navigate": "b",
+                        "select": null,
+                        "keys": null,
+                        "payload": {},
+                        "request": null,
+                        "download": null,
+                        "dialog": null,
+                        "toast": null,
+                        "bottomSheet": null
+                    },
+                    "style": {
+                        "padding": [
+                            16,
+                            16,
+                            16,
+                            16
+                        ],
+                        "color": 4294242298,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": 20,
+                        "spacing": 8,
+                        "weight": null,
                         "center": null
                     },
                     "data": null,
@@ -3192,7 +3205,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": 4278217069,
+                                "color": 4285353025,
                                 "width": 52,
                                 "height": 52,
                                 "fontSize": null,
@@ -3230,7 +3243,7 @@
                                         "weight": null,
                                         "center": null
                                     },
-                                    "data": "🎛️",
+                                    "data": "🧩",
                                     "dataKey": null,
                                     "label": null,
                                     "live": null,
@@ -3261,169 +3274,6 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Component gallery",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
-                            "children": []
-                        },
-                        {
-                            "id": "text-102",
-                            "type": "TEXT",
-                            "action": null,
-                            "style": {
-                                "padding": null,
-                                "color": 4284636017,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 12,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
-                            },
-                            "data": "Every widget, live from the server",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
-                            "children": []
-                        }
-                    ]
-                },
-                {
-                    "id": "vertical-103",
-                    "type": "VERTICAL",
-                    "action": {
-                        "click": null,
-                        "navigate": "b",
-                        "select": null,
-                        "keys": null,
-                        "payload": {},
-                        "request": null,
-                        "download": null,
-                        "dialog": null,
-                        "toast": null,
-                        "bottomSheet": null
-                    },
-                    "style": {
-                        "padding": [
-                            16,
-                            16,
-                            16,
-                            16
-                        ],
-                        "color": 4294242298,
-                        "width": null,
-                        "height": null,
-                        "fontSize": null,
-                        "bold": null,
-                        "corner": 20,
-                        "spacing": 8,
-                        "weight": 1.0,
-                        "center": null
-                    },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
-                    "children": [
-                        {
-                            "id": "box-104",
-                            "type": "BOX",
-                            "action": null,
-                            "style": {
-                                "padding": null,
-                                "color": 4285353025,
-                                "width": 52,
-                                "height": 52,
-                                "fontSize": null,
-                                "bold": null,
-                                "corner": 17,
-                                "spacing": null,
-                                "weight": null,
-                                "center": true
-                            },
-                            "data": null,
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
-                            "children": [
-                                {
-                                    "id": "text-105",
-                                    "type": "TEXT",
-                                    "action": null,
-                                    "style": {
-                                        "padding": null,
-                                        "color": null,
-                                        "width": null,
-                                        "height": null,
-                                        "fontSize": 25,
-                                        "bold": null,
-                                        "corner": null,
-                                        "spacing": null,
-                                        "weight": null,
-                                        "center": null
-                                    },
-                                    "data": "🧩",
-                                    "dataKey": null,
-                                    "label": null,
-                                    "live": null,
-                                    "validation": null,
-                                    "visibleWhen": null,
-                                    "visibleEquals": null,
-                                    "options": null,
-                                    "title": null,
-                                    "refreshSeconds": null,
-                                    "cacheSeconds": null,
-                                    "children": []
-                                }
-                            ]
-                        },
-                        {
-                            "id": "text-106",
-                            "type": "TEXT",
-                            "action": null,
-                            "style": {
-                                "padding": null,
-                                "color": 4280032031,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 16,
-                                "bold": true,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
-                            },
                             "data": "Layout basics",
                             "dataKey": null,
                             "label": null,
@@ -3438,7 +3288,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-107",
+                            "id": "text-102",
                             "type": "TEXT",
                             "action": null,
                             "style": {

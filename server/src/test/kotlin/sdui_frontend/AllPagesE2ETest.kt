@@ -125,7 +125,7 @@ class AllPagesE2ETest {
             ComponentType.DROPDOWN, ComponentType.SLIDER, ComponentType.DATE,
             ComponentType.PROGRESS, ComponentType.CHART, ComponentType.QR_CODE,
             ComponentType.MAP_TRAIL, ComponentType.IMAGE_CAPTURE, ComponentType.BADGE,
-            ComponentType.SPACER,
+            ComponentType.SPACER, ComponentType.GRID,
         )
         assertTrue(types.containsAll(expected), "missing widget families: ${expected - types}")
         assertTrue(page.inputKeys().containsAll(listOf("gallery-name", "gallery-agree", "gallery-city")))

@@ -69,7 +69,7 @@ class ProtocolContractTest {
     private val inputTypes = setOf(
         ComponentType.EDIT_TEXT, ComponentType.SIGNATURE, ComponentType.CHECKBOX,
         ComponentType.SWITCH, ComponentType.SLIDER, ComponentType.DROPDOWN,
-        ComponentType.DATE, ComponentType.IMAGE_CAPTURE,
+        ComponentType.DATE, ComponentType.IMAGE_CAPTURE, ComponentType.CHIP_GROUP,
     )
 
     private val missingKey = Regex("""^[a-z][a-zA-Z0-9_]*\.[a-zA-Z0-9_.]+$""")
@@ -365,6 +365,34 @@ class ProtocolContractTest {
                 val request = node.action?.request
                 if (request?.capability != Capability.CAMERA) problems += "$where IMAGE_CAPTURE does not request CAMERA"
                 if (request?.resultKey != (node.dataKey ?: node.id)) problems += "$where IMAGE_CAPTURE resultKey != component key"
+            }
+            ComponentType.GRID -> {
+                val columns = node.text().orEmpty().split(":").map { it.toIntOrNull() }
+                if (columns.size != 3 || columns.any { it == null || it !in 1..6 }) {
+                    problems += "$where GRID data '${node.text()}' is not 1..6:1..6:1..6"
+                }
+                if (node.children.orEmpty().isEmpty()) problems += "$where GRID without children"
+            }
+            ComponentType.IMAGE_SWIPER -> {
+                val images = node.children.orEmpty()
+                if (images.isEmpty()) problems += "$where IMAGE_SWIPER without images"
+                images.filter { it.type != ComponentType.IMAGE }.forEach {
+                    problems += "$where IMAGE_SWIPER child ${it.id} is not an IMAGE"
+                }
+                images.mapNotNull { it.text() }.filter { url ->
+                    !url.startsWith("http://") && !url.startsWith("https://")
+                }.forEach { problems += "$where IMAGE_SWIPER url '$it' is not http(s)" }
+                if (node.dataKey.isNullOrBlank()) problems += "$where IMAGE_SWIPER has no dataKey"
+            }
+            ComponentType.CHIP_GROUP -> {
+                val options = node.options.orEmpty()
+                if (options.isEmpty()) problems += "$where CHIP_GROUP without options"
+                if (options.distinct().size != options.size) problems += "$where CHIP_GROUP duplicate options: $options"
+                val selected = node.text().orEmpty()
+                if (selected.isNotEmpty() && selected !in options) {
+                    problems += "$where CHIP_GROUP selected '$selected' not in options"
+                }
+                if (node.dataKey.isNullOrBlank()) problems += "$where CHIP_GROUP has no dataKey"
             }
             else -> Unit
         }
