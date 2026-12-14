@@ -47,7 +47,7 @@ class ProtocolSnapshotTest {
             "capabilities" to capabilitiesPage(en),
             "gallery" to galleryPage(en),
         )
-        assertEquals(SDUI_APPS.size, 10, "snapshot covers every registered app route")
+        assertEquals(SDUI_APPS.size, 16, "snapshot covers every registered app route")
 
         val dir = File("src/test/resources/protocol")
         val update = System.getenv("SDUI_UPDATE_SNAPSHOTS") == "true" ||

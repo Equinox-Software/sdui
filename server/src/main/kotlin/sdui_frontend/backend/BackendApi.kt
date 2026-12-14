@@ -11,6 +11,16 @@ import sdui_frontend.domain.Product
 import sdui_frontend.domain.StorageLocation
 import sdui_frontend.domain.Notification
 import sdui_frontend.domain.WarehouseEvent
+import sdui_frontend.domain.Agreement
+import sdui_frontend.domain.Customer
+import sdui_frontend.domain.InventoryItem
+import sdui_frontend.domain.Invoice
+import sdui_frontend.domain.PurchaseOrder
+import sdui_frontend.domain.RevenueSummary
+import sdui_frontend.domain.ServiceTicket
+import sdui_frontend.domain.StockMovement
+import sdui_frontend.domain.Supplier
+import sdui_frontend.domain.WorkOrder
 
 /**
  * Everything the example pages need from a backend. The Vercel deployment uses
@@ -20,10 +30,15 @@ interface BackendApi {
 
     // POS
     suspend fun products(): List<Product>
+    suspend fun product(id: String): Product?
     suspend fun cart(): List<CartLine>
-    suspend fun addToCart(productId: String)
+    suspend fun addToCart(productId: String, quantity: Int = 1, variant: String? = null)
     suspend fun removeFromCart(productId: String)
-    suspend fun checkout(payment: String): Order
+    /** Currently applied cart discount in percent (0 = none). */
+    suspend fun cartDiscountPercent(): Int = 0
+    /** Applies a discount code; returns the applied percent (0 = code unknown). */
+    suspend fun applyDiscount(code: String): Int = 0
+    suspend fun checkout(payment: String, customerId: String? = null): Order
 
     // Delivery
     suspend fun deliveries(): List<Delivery>
@@ -53,4 +68,59 @@ interface BackendApi {
     suspend fun locations(): List<StorageLocation>
     suspend fun receive(sku: String, quantity: Int): Pallet
     suspend fun putAway(palletId: String, locationCode: String): Result<StorageLocation>
+
+    // Customers (CRM + POS checkout selection)
+    suspend fun customers(): List<Customer>
+    suspend fun customer(id: String): Customer?
+    suspend fun searchCustomers(query: String): List<Customer>
+    suspend fun createCustomer(name: String, email: String, phone: String, address: String, city: String): Customer
+    suspend fun updateCustomer(id: String, email: String, phone: String, address: String, city: String): Customer?
+    suspend fun addCustomerNote(id: String, note: String): Customer?
+
+    // Revenue / invoices
+    suspend fun invoices(): List<Invoice>
+    suspend fun invoice(id: String): Invoice?
+    suspend fun recordPayment(id: String): Invoice?
+    suspend fun sendReminder(id: String): Invoice?
+    suspend fun revenueSummary(): RevenueSummary
+    suspend fun exportInvoicesCsv(): String
+
+    // Inventory
+    suspend fun inventoryItems(): List<InventoryItem>
+    suspend fun inventoryItem(sku: String): InventoryItem?
+    suspend fun stockMovements(sku: String): List<StockMovement>
+    suspend fun adjustStock(sku: String, delta: Int, reason: String): InventoryItem?
+    suspend fun reserveStock(sku: String, quantity: Int, release: Boolean): InventoryItem?
+    suspend fun transferStock(sku: String, toWarehouse: String, quantity: Int, fromWarehouse: String): InventoryItem?
+
+    // Purchasing
+    suspend fun suppliers(): List<Supplier>
+    suspend fun purchaseOrders(): List<PurchaseOrder>
+    suspend fun purchaseOrder(id: String): PurchaseOrder?
+    suspend fun receivePurchaseOrder(id: String, quantity: Int): PurchaseOrder?
+
+    // Production / workshop
+    suspend fun workOrders(): List<WorkOrder>
+    suspend fun workOrder(id: String): WorkOrder?
+    suspend fun advanceWorkOrder(id: String): WorkOrder?
+    suspend fun assignWorkOrder(id: String, assignee: String): WorkOrder?
+    suspend fun reportWorkOrderIssue(id: String, note: String): WorkOrder?
+
+    // Service & repairs
+    suspend fun serviceTickets(): List<ServiceTicket>
+    suspend fun serviceTicket(id: String): ServiceTicket?
+    suspend fun scheduleService(id: String, dateLabel: String, technician: String): ServiceTicket?
+    suspend fun startService(id: String): ServiceTicket?
+    suspend fun completeService(id: String): ServiceTicket?
+
+    // Team tasks (add beyond complete)
+    suspend fun addTask(title: String, assignee: String?, dueLabel: String): InhouseTask?
+
+    // Contracts
+    suspend fun agreements(): List<Agreement>
+    suspend fun recordAgreement(signer: String): Agreement
+
+    // Delivery detail data is carried on Delivery itself; advancing reuses advanceDelivery.
+    suspend fun reportDeliveryIssue(id: String, note: String): Delivery? = deliveryById(id)
+    suspend fun deliveryById(id: String): Delivery? = null
 }

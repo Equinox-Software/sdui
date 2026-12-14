@@ -83,10 +83,10 @@ class ExamplePagesE2ETest {
         val cart = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(
             client.get("/content/pos/cart") {
                 contentType(ContentType.Application.Json)
-                setBody("""{"add":"espresso"}""")
+                setBody("""{"add":"sofa-lennart"}""")
             }.bodyAsText(),
         )
-        assertTrue(cart.texts().any { it.startsWith("Espresso x1") })
+        assertTrue(cart.texts().any { it.startsWith("Lennart 3-seater sofa x1") })
         assertTrue(cart.texts().any { it.startsWith("Total") })
 
         val order = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(
@@ -124,7 +124,7 @@ class ExamplePagesE2ETest {
 
         val page = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(client.get("/content/inhouse").bodyAsText())
         assertTrue(page.texts().any { it.contains("Anna Mayer") })
-        assertTrue(page.texts().contains("[ ] Clean the espresso machine - E-3"))
+        assertTrue(page.texts().contains("[ ] Polish the showroom oak table - E-3"))
 
         val done = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(
             client.get("/content/inhouse") {
@@ -132,7 +132,7 @@ class ExamplePagesE2ETest {
                 setBody("""{"done":"T-1"}""")
             }.bodyAsText(),
         )
-        assertTrue(done.texts().contains("[x] Clean the espresso machine - E-3"))
+        assertTrue(done.texts().contains("[x] Polish the showroom oak table - E-3"))
     }
 
     @Test

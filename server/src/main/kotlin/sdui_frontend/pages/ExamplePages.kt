@@ -14,6 +14,7 @@ import sdui_frontend.ui.dsl.Column
 import sdui_frontend.ui.dsl.LazyColumn
 import sdui_frontend.ui.dsl.LazyRow
 import sdui_frontend.ui.dsl.Modifier
+import sdui_frontend.ui.dsl.SduiModifier
 import sdui_frontend.ui.dsl.Row
 import sdui_frontend.ui.dsl.Text
 import sdui_frontend.ui.dsl.UiScope
@@ -31,32 +32,38 @@ import sdui_frontend.ui.dsl.toast
 // --- design tokens (mirrors of the theme.json palette, so pages look branded
 //     even before the client has fetched /theme) ---
 
-private val C_PRIMARY = 0xFF6650A4
-private val C_PRIMARY_DARK = 0xFF381E72
-private val C_LAVENDER = 0xFFEADDFF
-private val C_WHITE = 0xFFFFFFFF
-private val C_WHITE_SOFT = 0xD9FFFFFF
-private val C_INK = 0xFF1C1B1F
-private val C_MUTED = 0xFF625B71
-private val C_CARD = 0xFFF4EFFA
-private val C_GHOST = 0xFFE8DEF8
-private val C_SUCCESS = 0xFF2E7D32
-private val C_SUCCESS_BG = 0xFFE4F2E7
-private val C_TEAL = 0xFF00696D
-private val C_BLUE = 0xFF1565C0
-private val C_AMBER = 0xFF8A5A00
-private val C_ROSE = 0xFF7D5260
-private val C_GREEN = 0xFF2E5E4E
-private val C_SLATE = 0xFF455A64
-private val C_BROWN = 0xFF6D4C41
+internal val C_PRIMARY = 0xFF6650A4
+internal val C_PRIMARY_DARK = 0xFF381E72
+internal val C_LAVENDER = 0xFFEADDFF
+internal val C_WHITE = 0xFFFFFFFF
+internal val C_WHITE_SOFT = 0xD9FFFFFF
+internal val C_INK = 0xFF1C1B1F
+internal val C_MUTED = 0xFF625B71
+internal val C_CARD = 0xFFF4EFFA
+internal val C_GHOST = 0xFFE8DEF8
+internal val C_SUCCESS = 0xFF2E7D32
+internal val C_SUCCESS_BG = 0xFFE4F2E7
+internal val C_TEAL = 0xFF00696D
+internal val C_BLUE = 0xFF1565C0
+internal val C_AMBER = 0xFF8A5A00
+internal val C_ROSE = 0xFF7D5260
+internal val C_GREEN = 0xFF2E5E4E
+internal val C_SLATE = 0xFF455A64
+internal val C_BROWN = 0xFF6D4C41
 
-private data class AppStyle(val icon: String, val color: Long, val descKey: String)
+internal data class AppStyle(val icon: String, val color: Long, val descKey: String)
 
-private val appStyles = mapOf(
+internal val appStyles = mapOf(
     "pos" to AppStyle("🛒", C_PRIMARY, "index.pos.desc"),
+    "revenue" to AppStyle("💶", C_GREEN, "index.revenue.desc"),
+    "customers" to AppStyle("🧑‍🤝‍🧑", C_BLUE, "index.customers.desc"),
     "delivery" to AppStyle("🚚", C_TEAL, "index.delivery.desc"),
     "inhouse" to AppStyle("👥", C_ROSE, "index.inhouse.desc"),
-    "warehouse" to AppStyle("📦", C_AMBER, "index.warehouse.desc"),
+    "inventory" to AppStyle("🗄️", C_AMBER, "index.inventory.desc"),
+    "warehouse" to AppStyle("📦", C_BROWN, "index.warehouse.desc"),
+    "production" to AppStyle("🪚", C_SLATE, "index.production.desc"),
+    "purchasing" to AppStyle("🧾", C_PRIMARY_DARK, "index.purchasing.desc"),
+    "service" to AppStyle("🔧", C_TEAL, "index.service.desc"),
     "contract" to AppStyle("✍️", C_GREEN, "index.contract.desc"),
     "images" to AppStyle("🖼️", C_SLATE, "index.images.desc"),
     "capabilities" to AppStyle("📟", C_PRIMARY_DARK, "index.capabilities.desc"),
@@ -67,7 +74,7 @@ private val appStyles = mapOf(
 
 // --- shared building blocks ---
 
-private fun UiScope.hero(
+internal fun UiScope.hero(
     title: String,
     subtitle: String? = null,
     badge: String? = null,
@@ -84,11 +91,11 @@ private fun UiScope.hero(
     }
 }
 
-private fun UiScope.sectionTitle(text: String) {
+internal fun UiScope.sectionTitle(text: String) {
     Text(text, Modifier.color(C_INK).fontSize(19).bold().padding(top = 14, bottom = 4))
 }
 
-private fun UiScope.card(
+internal fun UiScope.card(
     background: Long = C_CARD,
     content: UiScope.() -> Unit,
 ) {
@@ -99,7 +106,7 @@ private fun UiScope.card(
     }
 }
 
-private fun UiScope.primaryButton(text: String, onClick: CAction.() -> Unit) {
+internal fun UiScope.primaryButton(text: String, onClick: CAction.() -> Unit) {
     Button(
         text,
         Modifier.fillMaxWidth().color(C_PRIMARY).corner(16).fontSize(16).bold(),
@@ -107,7 +114,7 @@ private fun UiScope.primaryButton(text: String, onClick: CAction.() -> Unit) {
     )
 }
 
-private fun UiScope.ghostButton(text: String, onClick: CAction.() -> Unit) {
+internal fun UiScope.ghostButton(text: String, onClick: CAction.() -> Unit) {
     Button(
         text,
         Modifier.fillMaxWidth().color(C_GHOST).corner(16).fontSize(15).bold(),
@@ -115,7 +122,7 @@ private fun UiScope.ghostButton(text: String, onClick: CAction.() -> Unit) {
     )
 }
 
-private fun UiScope.totalCard(label: String, totalCents: Int) {
+internal fun UiScope.totalCard(label: String, totalCents: Int) {
     Column(
         Modifier.fillMaxWidth().color(C_PRIMARY).corner(20).padding(18).spacing(2),
     ) {
@@ -124,23 +131,24 @@ private fun UiScope.totalCard(label: String, totalCents: Int) {
     }
 }
 
-/** App tile on the index page: icon tile, title + description, chevron. Whole tile tappable. */
-private fun UiScope.appCard(app: SduiApp, messages: Messages) {
+/** App icon tile on the homescreen: big icon, title, one-line description. Whole tile tappable. */
+private fun UiScope.appTile(app: SduiApp, messages: Messages, modifier: SduiModifier) {
     val style = appStyles[app.route] ?: AppStyle("✨", C_PRIMARY, app.titleKey)
-    Row(
-        Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16),
-        action = { navigate(app.route) },
-    ) {
-        Box(Modifier.width(54).height(54).color(style.color).corner(18).center()) {
-            Text(style.icon, Modifier.fontSize(24))
+    Column(modifier.color(C_CARD).corner(20).padding(16).spacing(8), action = { navigate(app.route) }) {
+        Box(Modifier.width(52).height(52).color(style.color).corner(17).center()) {
+            Text(style.icon, Modifier.fontSize(25))
         }
-        Column(Modifier.padding(start = 16).weight(1f).spacing(2)) {
-            Text(messages[app.titleKey], Modifier.color(C_INK).fontSize(17).bold())
-            Text(messages[style.descKey], Modifier.color(C_MUTED).fontSize(13))
-        }
-        Text("›", Modifier.padding(start = 10, top = 6).color(C_MUTED).fontSize(28).bold())
+        Text(messages[app.titleKey], Modifier.color(C_INK).fontSize(16).bold())
+        Text(messages[style.descKey], Modifier.color(C_MUTED).fontSize(12))
     }
 }
+
+/** Homescreen groups (message key -> app routes), in display order. */
+internal val appGroups: List<Pair<String, List<String>>> = listOf(
+    "index.group.sales" to listOf("pos", "revenue", "customers", "contract"),
+    "index.group.operations" to listOf("inventory", "warehouse", "production", "purchasing", "delivery", "service"),
+    "index.group.system" to listOf("inhouse", "notifications", "images", "capabilities", "gallery", "b"),
+)
 
 /** Home page linking to the apps the signed-in user may open. */
 fun indexPage(
@@ -178,7 +186,20 @@ fun indexPage(
         }
     }
     sectionTitle(messages["index.apps"])
-    apps.forEach { app -> appCard(app, messages) }
+    appGroups.forEach { (groupKey, routes) ->
+        val groupApps = apps.filter { it.route in routes }
+        if (groupApps.isNotEmpty()) {
+            sectionTitle(messages[groupKey])
+            groupApps.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth().spacing(12)) {
+                    pair.forEach { app -> appTile(app, messages, Modifier.weight(1f)) }
+                    if (pair.size == 1) {
+                        Box(Modifier.weight(1f)) {}
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Shows images in different sizes to exercise loading and caching. */
@@ -247,28 +268,34 @@ fun capabilitiesPage(messages: Messages) = LazyColumn(
 
 // --- POS ---
 
-/** Deliberate emoji tile per product - the mock image URLs are random stock photos, a bear is not gnocchi. */
+/** Deliberate emoji tile per furniture article - the mock image URLs are random stock photos. */
 private fun UiScope.productTile(productId: String, size: Int) {
     val (emoji, tint) = when {
-        "espresso" in productId || "cappuccino" in productId || "latte" in productId -> "☕" to 0xFFEFDECD
-        "gnocchi" in productId || "lasagna" in productId || "pasta" in productId -> "🍝" to 0xFFFFF1DC
-        "cake" in productId || "tiramisu" in productId || "dessert" in productId -> "🍰" to 0xFFFCE7F3
-        "salad" in productId -> "🥗" to 0xFFE4F3E3
-        "burger" in productId -> "🍔" to 0xFFFFEFC2
-        "pizza" in productId -> "🍕" to 0xFFFFE3D3
-        "soup" in productId -> "🍲" to 0xFFE3F2FD
-        else -> "🍽️" to C_CARD
+        "sofa" in productId -> "🛋️" to 0xFFEADDFF
+        "table" in productId -> "🪵" to 0xFFFFF1DC
+        "wardrobe" in productId -> "🗄️" to 0xFFFCE7F3
+        "chair" in productId -> "🪑" to 0xFFFFEFC2
+        "shelf" in productId -> "📚" to 0xFFE3F2FD
+        "bed" in productId -> "🛏️" to 0xFFE4F3E3
+        "desk" in productId -> "🗂️" to 0xFFEFDECD
+        "lamp" in productId -> "💡" to 0xFFFFE3D3
+        "svc-" in productId -> "🧰" to C_GHOST
+        else -> "🪑" to C_CARD
     }
     Box(Modifier.width(size).height(size).color(tint).corner(16).center()) {
         Text(emoji, Modifier.fontSize(size / 2))
     }
 }
 
-suspend fun posPage(messages: Messages, api: BackendApi): AppComponent {
-    val products = api.products()
+suspend fun posPage(messages: Messages, api: BackendApi, room: String? = null): AppComponent {
+    val all = api.products()
+    val departments = all.filter { it.kind == "product" }.map { it.department }.distinct()
+    val products = all.filter { it.kind == "product" && (room.isNullOrBlank() || room == "All" || it.department == room) }
+    val services = all.filter { it.kind == "service" }
     val cart = api.cart()
     val cartSize = cart.sumOf { it.quantity }
     val cartTotal = cart.sumOf { it.subtotalCents }
+    val stockById = products.associate { it.id to api.inventoryItem(it.id) }
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(
             title = messages["shop.title"],
@@ -289,16 +316,47 @@ suspend fun posPage(messages: Messages, api: BackendApi): AppComponent {
             }
             Text("›", Modifier.padding(start = 10, top = 4).color(C_WHITE).fontSize(28).bold())
         }
+        // Room / collection filter chips.
+        LazyRow(Modifier.fillMaxWidth().spacing(8)) {
+            items(listOf("All") + departments) { dept ->
+                Button(
+                    if (dept == "All") messages["shop.all"] else dept,
+                    Modifier.color(if (dept == room || (dept == "All" && room.isNullOrBlank())) C_PRIMARY else C_CARD)
+                        .corner(14).fontSize(14).bold(),
+                ) { navigate("pos", "room" to dept) }
+            }
+        }
         sectionTitle(messages["shop.menu"])
+        if (products.isEmpty()) {
+            card { Text(messages["shop.noArticles"], Modifier.color(C_MUTED).fontSize(14)) }
+        }
         products.forEach { product ->
+            val stock = stockById[product.id]
             Column(
                 Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(14).spacing(12),
+                action = { navigate("pos/product", "id" to product.id) },
             ) {
                 Row(Modifier.spacing(14)) {
                     productTile(product.id, 88)
                     Column(Modifier.spacing(4)) {
                         Text(product.name, Modifier.color(C_INK).fontSize(19).bold())
+                        if (product.articleLabel.isNotBlank()) {
+                            Text(
+                                "${messages["shop.articleNo"]}: ${product.articleLabel}",
+                                Modifier.color(C_MUTED).fontSize(12),
+                            )
+                        }
+                        if (product.detail.isNotBlank()) {
+                            Text(product.detail, Modifier.color(C_MUTED).fontSize(12))
+                        }
                         Text(product.price, Modifier.color(C_PRIMARY).fontSize(18).bold())
+                        stock?.let { item ->
+                            Text(
+                                if (item.low) messages.format("shop.lowStock", item.available)
+                                else messages.format("shop.inStock", item.available),
+                                Modifier.color(if (item.low) C_AMBER else C_SUCCESS).fontSize(12).bold(),
+                            )
+                        }
                     }
                 }
                 Button(
@@ -309,14 +367,99 @@ suspend fun posPage(messages: Messages, api: BackendApi): AppComponent {
                 }
             }
         }
+        sectionTitle(messages["shop.services"])
+        Text(messages["shop.servicesHint"], Modifier.color(C_MUTED).fontSize(13))
+        services.forEach { service ->
+            Row(
+                Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14),
+                action = { navigate("pos/cart", "add" to service.id) },
+            ) {
+                productTile(service.id, 52)
+                Column(Modifier.padding(start = 12).weight(1f).spacing(2)) {
+                    Text(service.name, Modifier.color(C_INK).fontSize(16).bold())
+                    Text(service.detail, Modifier.color(C_MUTED).fontSize(12))
+                    Text(
+                        "${service.articleLabel} · ${service.price}",
+                        Modifier.color(C_PRIMARY).fontSize(14).bold(),
+                    )
+                }
+                Text("+", Modifier.padding(start = 8, top = 2).color(C_PRIMARY).fontSize(26).bold())
+            }
+        }
     }
 }
 
-suspend fun cartPage(messages: Messages, api: BackendApi, add: String?, remove: String?): AppComponent {
-    add?.let { api.addToCart(it) }
+/** Article detail: finish (variant), quantity, stock, and add-to-cart with variant + qty. */
+suspend fun productDetailPage(messages: Messages, api: BackendApi, productId: String?): AppComponent {
+    val product = productId?.let { api.product(it) }
+    val stockItem = productId?.let { api.inventoryItem(it) }
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+        if (product == null) {
+            hero(messages["shop.articleMissing"], color = C_SLATE)
+            ghostButton(messages["common.back"]) { navigate("pos") }
+            return@LazyColumn
+        }
+        hero(product.name, product.detail.ifBlank { null }, color = C_PRIMARY)
+        card {
+            productTile(product.id, 96)
+            if (product.articleLabel.isNotBlank()) {
+                Text(
+                    "${messages["shop.articleNo"]}: ${product.articleLabel}",
+                    Modifier.color(C_INK).fontSize(14).bold(),
+                )
+            }
+            Text("${messages["shop.department"]}: ${product.department}", Modifier.color(C_MUTED).fontSize(13))
+            Text(product.price, Modifier.color(C_PRIMARY).fontSize(22).bold())
+            stockItem?.let { item ->
+                Text(
+                    if (item.low) messages.format("shop.lowStock", item.available)
+                    else messages.format("shop.inStock", item.available),
+                    Modifier.color(if (item.low) C_AMBER else C_SUCCESS).fontSize(13).bold(),
+                )
+                Text(
+                    "${messages["warehouse.location"]}: ${item.location} · ${item.warehouse}",
+                    Modifier.color(C_MUTED).fontSize(12),
+                )
+            }
+        }
+        sectionTitle(messages["shop.finish"])
+        Dropdown(
+            key = "finish",
+            options = listOf("Oak oiled", "Walnut", "White lacquer", "Stone grey fabric", "Bouclé cream"),
+            selected = "Oak oiled",
+            label = messages["shop.finish"],
+            modifier = Modifier.fillMaxWidth(),
+        )
+        sectionTitle(messages["shop.quantity"])
+        Slider(key = "qty", min = 1f, max = 10f, value = 1f, label = messages["shop.quantity"])
+        Text(
+            messages["shop.reservedHint"],
+            Modifier.color(C_MUTED).fontSize(12),
+        )
+        primaryButton(messages["shop.add"]) {
+            carry("finish", "qty")
+            navigate("pos/cart", "add" to product.id)
+        }
+        ghostButton(messages["common.back"]) { navigate("pos") }
+    }
+}
+
+suspend fun cartPage(
+    messages: Messages,
+    api: BackendApi,
+    add: String?,
+    remove: String?,
+    qty: Int = 1,
+    variant: String? = null,
+    discountCode: String? = null,
+): AppComponent {
+    add?.let { api.addToCart(it, qty, variant) }
     remove?.let { api.removeFromCart(it) }
+    val appliedPercent = discountCode?.let { api.applyDiscount(it) } ?: api.cartDiscountPercent()
     val lines = api.cart()
-    val total = lines.sumOf { it.subtotalCents }
+    val subtotal = lines.sumOf { it.subtotalCents }
+    val discount = subtotal * appliedPercent / 100
+    val total = subtotal - discount
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(
             title = messages["shop.cart"],
@@ -340,6 +483,15 @@ suspend fun cartPage(messages: Messages, api: BackendApi, add: String?, remove: 
                                 "${line.product.name} x${line.quantity}",
                                 Modifier.color(C_INK).fontSize(17).bold(),
                             )
+                            if (line.product.articleLabel.isNotBlank()) {
+                                Text(
+                                    "${messages["shop.articleNo"]}: ${line.product.articleLabel}",
+                                    Modifier.color(C_MUTED).fontSize(11),
+                                )
+                            }
+                            line.variant?.let { variantLabel ->
+                                Text(variantLabel, Modifier.color(C_MUTED).fontSize(12))
+                            }
                             Text(
                                 "${line.product.price} " + messages["shop.each"],
                                 Modifier.color(C_MUTED).fontSize(13),
@@ -359,64 +511,179 @@ suspend fun cartPage(messages: Messages, api: BackendApi, add: String?, remove: 
                     }
                 }
             }
-            totalCard(messages["shop.total"], total)
+            sectionTitle(messages["shop.discount"])
+            card {
+                if (appliedPercent > 0) {
+                    Text(
+                        messages.format("shop.discountApplied", appliedPercent, discount.toEuro()),
+                        Modifier.color(C_SUCCESS).fontSize(15).bold(),
+                    )
+                }
+                TextField(
+                    "discount-code",
+                    value = "",
+                    modifier = Modifier.fillMaxWidth(),
+                    label = messages["shop.discountCode"],
+                )
+                Text(messages["shop.discountHint"], Modifier.color(C_MUTED).fontSize(12))
+                ghostButton(messages["shop.applyDiscount"]) {
+                    carry("discount-code")
+                    navigate("pos/cart")
+                }
+            }
+            Column(
+                Modifier.fillMaxWidth().color(C_PRIMARY).corner(20).padding(18).spacing(2),
+            ) {
+                Row(Modifier.spacing(8)) {
+                    Text("${messages["shop.subtotal"]}:", Modifier.color(C_LAVENDER).fontSize(14).bold())
+                    Text(subtotal.toEuro(), Modifier.color(C_WHITE).fontSize(16).bold())
+                }
+                if (discount > 0) {
+                    Row(Modifier.spacing(8)) {
+                        Text("${messages["shop.discount"]}:", Modifier.color(C_LAVENDER).fontSize(14).bold())
+                        Text("-${discount.toEuro()}", Modifier.color(C_WHITE).fontSize(16).bold())
+                    }
+                }
+                Row(Modifier.spacing(8)) {
+                    Text("${messages["shop.total"]}:", Modifier.color(C_LAVENDER).fontSize(14).bold())
+                    Text(total.toEuro(), Modifier.color(C_WHITE).fontSize(24).bold())
+                }
+            }
             primaryButton(messages["shop.checkout"]) { navigate("pos/checkout") }
         }
         ghostButton(messages["common.back"]) { navigate("pos") }
     }
 }
 
-suspend fun checkoutPage(messages: Messages, api: BackendApi): AppComponent {
-    val total = api.cart().sumOf { it.subtotalCents }
+suspend fun checkoutPage(
+    messages: Messages,
+    api: BackendApi,
+    payment: String = "on-delivery",
+    customerId: String? = null,
+): AppComponent {
+    val lines = api.cart()
+    val subtotal = lines.sumOf { it.subtotalCents }
+    val discountPercent = api.cartDiscountPercent()
+    val total = subtotal - subtotal * discountPercent / 100
+    val customer = customerId?.let { api.customer(it) }
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(messages["checkout.title"], messages["checkout.subtitle"], color = C_PRIMARY_DARK)
         totalCard(messages["shop.total"], total)
+        if (discountPercent > 0) {
+            Text(
+                messages.format("shop.discountApplied", discountPercent, (subtotal * discountPercent / 100).toEuro()),
+                Modifier.color(C_SUCCESS).fontSize(13).bold(),
+            )
+        }
+
+        sectionTitle(messages["checkout.customer"])
+        card {
+            if (customer != null) {
+                Text(customer.name, Modifier.color(C_INK).fontSize(17).bold())
+                Text(
+                    listOf(customer.address, customer.city).filter { it.isNotBlank() }.joinToString(" "),
+                    Modifier.color(C_MUTED).fontSize(13),
+                )
+                Text(customer.phone, Modifier.color(C_MUTED).fontSize(13))
+            } else {
+                Text(messages["checkout.noCustomer"], Modifier.color(C_MUTED).fontSize(14))
+            }
+            ghostButton(messages["checkout.selectCustomer"]) {
+                navigate("customers", "select" to "1", "returnTo" to "pos/checkout")
+            }
+        }
+
         sectionTitle(messages["checkout.address"])
         Text(messages["checkout.addressHint"], Modifier.color(C_MUTED).fontSize(13))
         TextField(
             "address",
-            value = "",
+            value = customer?.let { listOf(it.address, it.city).filter { s -> s.isNotBlank() }.joinToString(" ") } ?: "",
             modifier = Modifier.fillMaxWidth(),
             label = messages["checkout.address"],
         )
+
         sectionTitle(messages["checkout.payment"])
-        Row(
-            Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16),
-            action = {
-                carry("address")
-                navigate("pos/order", "payment" to "on-delivery")
-            },
-        ) {
-            Text("💵", Modifier.fontSize(26))
-            Column(Modifier.padding(start = 14).weight(1f).spacing(2)) {
-                Text(messages["checkout.payOnDelivery"], Modifier.color(C_INK).fontSize(17).bold())
-                Text(
-                    messages["checkout.payOnDelivery.desc"],
-                    Modifier.color(C_MUTED).fontSize(13),
-                )
+        val methods = listOf(
+            Triple("on-delivery", "💵", messages["checkout.payOnDelivery"] to messages["checkout.payOnDelivery.desc"]),
+            Triple("invoice", "🧾", messages["checkout.payInvoice"] to messages["checkout.payInvoice.desc"]),
+            Triple("prepaid", "🏦", messages["checkout.payPrepaid"] to messages["checkout.payPrepaid.desc"]),
+            Triple("card", "💳", messages["checkout.payNow"] to messages["checkout.payNow.desc"]),
+        )
+        methods.forEach { (key, icon, labels) ->
+            val selected = payment == key
+            Row(
+                Modifier.fillMaxWidth().color(if (selected) C_LAVENDER else C_CARD).corner(20).padding(16),
+                action = {
+                    navigate(
+                        "pos/checkout",
+                        "payment" to key,
+                        "customer" to (customerId ?: ""),
+                    )
+                },
+            ) {
+                Text(icon, Modifier.fontSize(26))
+                Column(Modifier.padding(start = 14).weight(1f).spacing(2)) {
+                    Text(labels.first, Modifier.color(C_INK).fontSize(17).bold())
+                    Text(labels.second, Modifier.color(C_MUTED).fontSize(13))
+                }
+                if (selected) {
+                    Text("✓", Modifier.padding(start = 10, top = 4).color(C_PRIMARY).fontSize(24).bold())
+                }
             }
-            Text("›", Modifier.padding(start = 10, top = 4).color(C_MUTED).fontSize(26).bold())
         }
-        Row(
-            Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16),
-            action = {
-                requestCapability(Capability.PAYMENT, parameters = mapOf("amount" to total.toEuro()))
-            },
-        ) {
-            Text("💳", Modifier.fontSize(26))
-            Column(Modifier.padding(start = 14).weight(1f).spacing(2)) {
-                Text(messages["checkout.payNow"], Modifier.color(C_INK).fontSize(17).bold())
-                Text(messages["checkout.payNow.desc"], Modifier.color(C_MUTED).fontSize(13))
+
+        // Payment details for the selected method.
+        sectionTitle(messages["checkout.paymentDetails"])
+        card {
+            when (payment) {
+                "invoice" -> {
+                    Text(messages["checkout.invoiceDetails"], Modifier.color(C_INK).fontSize(14))
+                    Text(messages.format("checkout.invoiceDue", total.toEuro()), Modifier.color(C_MUTED).fontSize(13))
+                }
+                "prepaid" -> {
+                    Text(messages["checkout.prepaidDetails"], Modifier.color(C_INK).fontSize(14))
+                    Text("IBAN DE89 3704 0044 0532 0130 00", Modifier.color(C_PRIMARY).fontSize(14).bold())
+                    Text(
+                        messages.format("checkout.prepaidRef", total.toEuro()),
+                        Modifier.color(C_MUTED).fontSize(13),
+                    )
+                }
+                "card" -> {
+                    Text(messages["checkout.cardDetails"], Modifier.color(C_INK).fontSize(14))
+                    ghostButton(messages["checkout.payNow"]) {
+                        requestCapability(Capability.PAYMENT, parameters = mapOf("amount" to total.toEuro()))
+                    }
+                }
+                else -> {
+                    Text(messages["checkout.cashDetails"], Modifier.color(C_INK).fontSize(14))
+                    TextField(
+                        "given",
+                        value = "",
+                        modifier = Modifier.fillMaxWidth(),
+                        label = messages["checkout.givenAmount"],
+                    )
+                    Text(
+                        messages["checkout.changeHint"],
+                        Modifier.color(C_MUTED).fontSize(12),
+                    )
+                }
             }
-            Text("›", Modifier.padding(start = 10, top = 4).color(C_MUTED).fontSize(26).bold())
+        }
+
+        primaryButton(messages["checkout.confirm"]) {
+            carry("address", "given")
+            navigate("pos/order", "payment" to payment, "customer" to (customerId ?: ""))
         }
         ghostButton(messages["common.back"]) { navigate("pos/cart") }
     }
 }
 
-suspend fun orderPage(messages: Messages, api: BackendApi, payment: String): AppComponent {
-    val order = api.checkout(payment)
-    val totalCents = order.lines.sumOf { it.subtotalCents }
+suspend fun orderPage(messages: Messages, api: BackendApi, payment: String, customerId: String? = null, given: String? = null): AppComponent {
+    val order = api.checkout(payment, customerId?.takeIf { it.isNotBlank() })
+    val totalCents = order.totalCents
+    val customer = customerId?.let { api.customer(it) }
+    val givenCents = given?.replace(",", ".")?.toDoubleOrNull()?.let { (it * 100).toInt() }
+    val changeCents = givenCents?.let { it - totalCents }
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         Column(
             Modifier.fillMaxWidth().color(C_SUCCESS).corner(24).padding(24).spacing(4),
@@ -439,12 +706,36 @@ suspend fun orderPage(messages: Messages, api: BackendApi, payment: String): App
                 Text(totalCents.toEuro(), Modifier.color(C_PRIMARY).fontSize(17).bold())
             }
             Text(
-                "${messages["order.payment"]}: " +
-                    if (payment == "on-delivery") messages["order.onDelivery"] else payment,
+                "${messages["order.payment"]}: " + when (payment) {
+                    "on-delivery" -> messages["order.onDelivery"]
+                    "invoice" -> messages["order.onInvoice"]
+                    "prepaid" -> messages["order.prepaid"]
+                    "card" -> messages["order.byCard"]
+                    else -> payment
+                },
                 Modifier.color(C_MUTED).fontSize(14),
             )
+            customer?.let { Text("${messages["checkout.customer"]}: ${it.name}", Modifier.color(C_MUTED).fontSize(14)) }
+            if (payment == "invoice") {
+                Text(messages.format("order.invoiceDue", totalCents.toEuro()), Modifier.color(C_MUTED).fontSize(14))
+            }
+            if (payment == "prepaid") {
+                Text(messages.format("order.prepaidRef", totalCents.toEuro()), Modifier.color(C_MUTED).fontSize(14))
+            }
+            if (changeCents != null && changeCents >= 0) {
+                Text(
+                    messages.format("order.change", givenCents!!.toEuro(), changeCents.toEuro()),
+                    Modifier.color(C_SUCCESS).fontSize(14).bold(),
+                )
+            }
+        }
+        sectionTitle(messages["order.nextSteps"])
+        card {
+            Text(messages["order.nextDelivery"], Modifier.color(C_INK).fontSize(14))
+            Text(messages["order.nextInvoice"], Modifier.color(C_MUTED).fontSize(13))
         }
         primaryButton(messages["index.pos"]) { navigate("pos") }
+        ghostButton(messages["index.revenue"]) { navigate("revenue") }
     }
 }
 
@@ -469,6 +760,7 @@ fun contractPage(messages: Messages) = LazyColumn(
         carry("name", "signature")
         download("content/contract/pdf")
     }
+    ghostButton(messages["contract.agreements"]) { navigate("contract/list") }
     ghostButton(messages["common.back"]) { navigate("index") }
 }
 
@@ -497,6 +789,18 @@ suspend fun deliveryPage(messages: Messages, api: BackendApi): AppComponent {
                     messages["delivery.status." + delivery.status.name.lowercase()],
                     Modifier.color(deliveryStatusColor(delivery.status)).fontSize(14).bold(),
                 )
+                if (delivery.windowLabel.isNotBlank()) {
+                    Text("🕐 ${delivery.windowLabel}", Modifier.color(C_MUTED).fontSize(13))
+                }
+                if (delivery.assembly) {
+                    Text("🔧 " + messages["delivery.assembly"], Modifier.color(C_TEAL).fontSize(13).bold())
+                }
+                Button(
+                    messages["delivery.details"],
+                    Modifier.fillMaxWidth().color(C_GHOST).corner(14).fontSize(15).bold().padding(top = 6),
+                ) {
+                    navigate("delivery/detail", "id" to delivery.id)
+                }
                 if (delivery.status != DeliveryStatus.DELIVERED) {
                     Button(
                         messages["delivery.advance"],
@@ -512,7 +816,7 @@ suspend fun deliveryPage(messages: Messages, api: BackendApi): AppComponent {
 
 // --- Inhouse ---
 
-private fun initials(name: String): String =
+internal fun initials(name: String): String =
     name.split(" ").mapNotNull { it.firstOrNull() }.take(2).joinToString("").uppercase()
 
 suspend fun inhousePage(messages: Messages, api: BackendApi): AppComponent {
@@ -548,6 +852,9 @@ suspend fun inhousePage(messages: Messages, api: BackendApi): AppComponent {
                         (task.assignee?.let { " - $it" } ?: ""),
                     Modifier.color(C_INK).fontSize(15).bold(),
                 )
+                if (task.dueLabel.isNotBlank()) {
+                    Text("🗓 ${task.dueLabel}", Modifier.color(C_MUTED).fontSize(12))
+                }
                 if (!task.done) {
                     Button(
                         messages["inhouse.done"],
@@ -556,6 +863,33 @@ suspend fun inhousePage(messages: Messages, api: BackendApi): AppComponent {
                         navigate("inhouse", "done" to task.id)
                     }
                 }
+            }
+        }
+        sectionTitle(messages["inhouse.addTask"])
+        card {
+            TextField(
+                "task-title",
+                value = "",
+                modifier = Modifier.fillMaxWidth(),
+                label = messages["inhouse.taskTitle"],
+                validation = Validation(required = true, minLength = 3, message = messages["inhouse.taskTitleHint"]),
+            )
+            Dropdown(
+                key = "task-assignee",
+                options = employees.map { it.id },
+                selected = employees.firstOrNull()?.id,
+                label = messages["inhouse.assignee"],
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextField(
+                "task-due",
+                value = "",
+                modifier = Modifier.fillMaxWidth(),
+                label = messages["inhouse.due"],
+            )
+            primaryButton(messages["inhouse.addTask"]) {
+                carry("task-title", "task-assignee", "task-due")
+                navigate("inhouse", "add" to "1")
             }
         }
     }

@@ -208,7 +208,7 @@ class RoutingE2ETest {
         val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
         assertEquals("backend-token", body.getValue("token").jsonPrimitive.content)
         assertEquals(123456789L, body.getValue("validUntil").jsonPrimitive.content.toLong())
-        assertEquals(listOf("index", "pos", "contract", "notifications"), Json.decodeFromString<List<String>>(body.getValue("routes").toString()))
+        assertEquals(listOf("index", "pos", "revenue", "customers", "contract", "inventory", "service", "notifications"), Json.decodeFromString<List<String>>(body.getValue("routes").toString()))
     }
 
     @Test

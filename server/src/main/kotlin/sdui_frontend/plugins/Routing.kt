@@ -80,6 +80,21 @@ import sdui_frontend.pages.receivePage
 import sdui_frontend.pages.respondCached
 import sdui_frontend.pages.storagePage
 import sdui_frontend.pages.warehousePage
+import sdui_frontend.pages.agreementsPage
+import sdui_frontend.pages.customerDetailPage
+import sdui_frontend.pages.customersPage
+import sdui_frontend.pages.deliveryDetailPage
+import sdui_frontend.pages.inventoryItemPage
+import sdui_frontend.pages.inventoryPage
+import sdui_frontend.pages.invoiceDetailPage
+import sdui_frontend.pages.productDetailPage
+import sdui_frontend.pages.productionPage
+import sdui_frontend.pages.purchaseOrderDetailPage
+import sdui_frontend.pages.purchasingPage
+import sdui_frontend.pages.revenuePage
+import sdui_frontend.pages.serviceDetailPage
+import sdui_frontend.pages.servicePage
+import sdui_frontend.pages.workOrderDetailPage
 import sdui_frontend.ui.dsl.Column
 import sdui_frontend.ui.dsl.Text
 import sdui_frontend.util.WRONG_MAIL
@@ -156,6 +171,7 @@ fun Application.configureRouting(
             getOrPost("images") { call.respondCached(pageImages.forLanguage(call.language())) }
             getOrPost("capabilities") { call.respondCached(pageCapabilities.forLanguage(call.language())) }
             getOrPost("contract") { call.respondCached(pageContract.forLanguage(call.language())) }
+            getOrPost("contract/list") { call.respond(agreementsPage(call.messages(), backendApi)) }
             getOrPost("gallery") { call.respondCached(pageGallery.forLanguage(call.language())) }
             getOrPost("notifications") {
                 call.respond(
@@ -196,7 +212,15 @@ fun Application.configureRouting(
             }
 
             route("pos") {
-                getOrPost { call.respond(posPage(call.messages(), backendApi)) }
+                getOrPost {
+                    val room = call.pageData()["room"]?.jsonPrimitive?.content
+                    call.respond(posPage(call.messages(), backendApi, room = room))
+                }
+
+                getOrPost("product") {
+                    val id = call.pageData()["id"]?.jsonPrimitive?.content
+                    call.respond(productDetailPage(call.messages(), backendApi, id))
+                }
 
                 getOrPost("cart") {
                     val data = call.pageData()
@@ -206,15 +230,37 @@ fun Application.configureRouting(
                             api = backendApi,
                             add = data["add"]?.jsonPrimitive?.content,
                             remove = data["remove"]?.jsonPrimitive?.content,
+                            qty = data["qty"]?.jsonPrimitive?.content?.toDoubleOrNull()?.toInt() ?: 1,
+                            variant = data["finish"]?.jsonPrimitive?.content,
+                            discountCode = data["discount-code"]?.jsonPrimitive?.content,
                         ),
                     )
                 }
 
-                getOrPost("checkout") { call.respond(checkoutPage(call.messages(), backendApi)) }
+                getOrPost("checkout") {
+                    val data = call.pageData()
+                    call.respond(
+                        checkoutPage(
+                            messages = call.messages(),
+                            api = backendApi,
+                            payment = data["payment"]?.jsonPrimitive?.content ?: "on-delivery",
+                            customerId = data["customer"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() },
+                        ),
+                    )
+                }
 
                 getOrPost("order") {
-                    val payment = call.pageData()["payment"]?.jsonPrimitive?.content ?: "on-delivery"
-                    call.respond(orderPage(call.messages(), backendApi, payment))
+                    val data = call.pageData()
+                    val payment = data["payment"]?.jsonPrimitive?.content ?: "on-delivery"
+                    call.respond(
+                        orderPage(
+                            messages = call.messages(),
+                            api = backendApi,
+                            payment = payment,
+                            customerId = data["customer"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() },
+                            given = data["given"]?.jsonPrimitive?.content,
+                        ),
+                    )
                 }
             }
 
@@ -223,11 +269,29 @@ fun Application.configureRouting(
                     call.pageData()["advance"]?.jsonPrimitive?.content?.let { backendApi.advanceDelivery(it) }
                     call.respond(deliveryPage(call.messages(), backendApi))
                 }
+
+                getOrPost("detail") {
+                    val data = call.pageData()
+                    val id = data["id"]?.jsonPrimitive?.content
+                    if (data["advance"] != null && id != null) backendApi.advanceDelivery(id)
+                    if (data["issue"] != null && id != null) {
+                        backendApi.reportDeliveryIssue(id, data["delivery-issue"]?.jsonPrimitive?.content.orEmpty())
+                    }
+                    call.respond(deliveryDetailPage(call.messages(), backendApi, id))
+                }
             }
 
             route("inhouse") {
                 getOrPost {
-                    call.pageData()["done"]?.jsonPrimitive?.content?.let { backendApi.completeTask(it) }
+                    val data = call.pageData()
+                    data["done"]?.jsonPrimitive?.content?.let { backendApi.completeTask(it) }
+                    if (data["add"] != null) {
+                        backendApi.addTask(
+                            title = data["task-title"]?.jsonPrimitive?.content.orEmpty(),
+                            assignee = data["task-assignee"]?.jsonPrimitive?.content,
+                            dueLabel = data["task-due"]?.jsonPrimitive?.content.orEmpty(),
+                        )
+                    }
                     call.respond(inhousePage(call.messages(), backendApi))
                 }
             }
@@ -271,6 +335,182 @@ fun Application.configureRouting(
                             stellplatz = data["stellplatz"]?.jsonPrimitive?.content,
                         ),
                     )
+                }
+            }
+
+            // --- Revenue ---
+
+            route("revenue") {
+                getOrPost {
+                    val status = call.pageData()["status"]?.jsonPrimitive?.content
+                    call.respond(revenuePage(call.messages(), backendApi, statusFilter = status))
+                }
+
+                getOrPost("invoice") {
+                    val data = call.pageData()
+                    val id = data["id"]?.jsonPrimitive?.content
+                    if (data["pay"] != null && id != null) backendApi.recordPayment(id)
+                    if (data["remind"] != null && id != null) backendApi.sendReminder(id)
+                    call.respond(invoiceDetailPage(call.messages(), backendApi, id))
+                }
+
+                getOrPost("export") {
+                    val csv = backendApi.exportInvoicesCsv()
+                    call.response.header(HttpHeaders.ContentDisposition, "attachment; filename=\"invoices.csv\"")
+                    call.respondText(csv, ContentType.parse("text/csv"))
+                }
+            }
+
+            // --- Inventory ---
+
+            route("inventory") {
+                getOrPost {
+                    val data = call.pageData()
+                    call.respond(
+                        inventoryPage(
+                            messages = call.messages(),
+                            api = backendApi,
+                            query = data["inv-query"]?.jsonPrimitive?.content ?: data["q"]?.jsonPrimitive?.content,
+                            lowOnly = data["low"]?.jsonPrimitive?.content == "1",
+                        ),
+                    )
+                }
+
+                getOrPost("item") {
+                    val data = call.pageData()
+                    val sku = data["sku"]?.jsonPrimitive?.content
+                    if (sku != null) {
+                        if (data["reserve"] != null) backendApi.reserveStock(sku, 1, release = false)
+                        if (data["release"] != null) backendApi.reserveStock(sku, 1, release = true)
+                        if (data["adjust"] != null) {
+                            val delta = data["adj-delta"]?.jsonPrimitive?.content
+                                ?.toDoubleOrNull()?.toInt() ?: 0
+                            backendApi.adjustStock(sku, delta, data["adj-reason"]?.jsonPrimitive?.content.orEmpty())
+                        }
+                        if (data["transfer"] != null) {
+                            val from = backendApi.inventoryItem(sku)?.warehouse ?: "WH-1"
+                            backendApi.transferStock(
+                                sku = sku,
+                                toWarehouse = data["transfer-to"]?.jsonPrimitive?.content ?: from,
+                                quantity = data["transfer-qty"]?.jsonPrimitive?.content?.toDoubleOrNull()?.toInt() ?: 1,
+                                fromWarehouse = from,
+                            )
+                        }
+                    }
+                    call.respond(inventoryItemPage(call.messages(), backendApi, sku))
+                }
+            }
+
+            // --- Customers ---
+
+            route("customers") {
+                getOrPost {
+                    val data = call.pageData()
+                    val select = data["select"]?.jsonPrimitive?.content == "1"
+                    val returnTo = data["returnTo"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+                    if (data["create"] != null) {
+                        val created = backendApi.createCustomer(
+                            name = data["new-name"]?.jsonPrimitive?.content.orEmpty(),
+                            email = data["new-email"]?.jsonPrimitive?.content.orEmpty(),
+                            phone = data["new-phone"]?.jsonPrimitive?.content.orEmpty(),
+                            address = data["new-address"]?.jsonPrimitive?.content.orEmpty(),
+                            city = data["new-city"]?.jsonPrimitive?.content.orEmpty(),
+                        )
+                        if (select) {
+                            call.respond(
+                                checkoutPage(
+                                    messages = call.messages(),
+                                    api = backendApi,
+                                    payment = data["payment"]?.jsonPrimitive?.content ?: "on-delivery",
+                                    customerId = created.id,
+                                ),
+                            )
+                            return@getOrPost
+                        }
+                    }
+                    call.respond(
+                        customersPage(
+                            messages = call.messages(),
+                            api = backendApi,
+                            query = data["customer-query"]?.jsonPrimitive?.content ?: data["q"]?.jsonPrimitive?.content,
+                            select = select,
+                            returnTo = returnTo,
+                        ),
+                    )
+                }
+
+                getOrPost("detail") {
+                    val data = call.pageData()
+                    val id = data["id"]?.jsonPrimitive?.content
+                    if (id != null && data["save"] != null) {
+                        backendApi.updateCustomer(
+                            id = id,
+                            email = data["cust-email"]?.jsonPrimitive?.content.orEmpty(),
+                            phone = data["cust-phone"]?.jsonPrimitive?.content.orEmpty(),
+                            address = data["cust-address"]?.jsonPrimitive?.content.orEmpty(),
+                            city = data["cust-city"]?.jsonPrimitive?.content.orEmpty(),
+                        )
+                    }
+                    if (id != null && data["addNote"] != null) {
+                        backendApi.addCustomerNote(id, data["cust-note"]?.jsonPrimitive?.content.orEmpty())
+                    }
+                    call.respond(customerDetailPage(call.messages(), backendApi, id))
+                }
+            }
+
+            // --- Production ---
+
+            route("production") {
+                getOrPost { call.respond(productionPage(call.messages(), backendApi)) }
+
+                getOrPost("detail") {
+                    val data = call.pageData()
+                    val id = data["id"]?.jsonPrimitive?.content
+                    if (id != null && data["advance"] != null) backendApi.advanceWorkOrder(id)
+                    if (id != null && data["assign"] != null) {
+                        backendApi.assignWorkOrder(id, data["wo-assignee"]?.jsonPrimitive?.content.orEmpty())
+                    }
+                    if (id != null && data["issue"] != null) {
+                        backendApi.reportWorkOrderIssue(id, data["wo-issue"]?.jsonPrimitive?.content.orEmpty())
+                    }
+                    call.respond(workOrderDetailPage(call.messages(), backendApi, id))
+                }
+            }
+
+            // --- Purchasing ---
+
+            route("purchasing") {
+                getOrPost { call.respond(purchasingPage(call.messages(), backendApi)) }
+
+                getOrPost("detail") {
+                    val data = call.pageData()
+                    val id = data["id"]?.jsonPrimitive?.content
+                    if (id != null && data["receive"] != null) {
+                        val qty = data["receive-qty"]?.jsonPrimitive?.content?.toDoubleOrNull()?.toInt() ?: 1
+                        backendApi.receivePurchaseOrder(id, qty)
+                    }
+                    call.respond(purchaseOrderDetailPage(call.messages(), backendApi, id))
+                }
+            }
+
+            // --- Service & repairs ---
+
+            route("service") {
+                getOrPost { call.respond(servicePage(call.messages(), backendApi)) }
+
+                getOrPost("detail") {
+                    val data = call.pageData()
+                    val id = data["id"]?.jsonPrimitive?.content
+                    if (id != null && data["schedule"] != null) {
+                        backendApi.scheduleService(
+                            id = id,
+                            dateLabel = data["svc-date"]?.jsonPrimitive?.content.orEmpty(),
+                            technician = data["svc-tech"]?.jsonPrimitive?.content.orEmpty(),
+                        )
+                    }
+                    if (id != null && data["start"] != null) backendApi.startService(id)
+                    if (id != null && data["complete"] != null) backendApi.completeService(id)
+                    call.respond(serviceDetailPage(call.messages(), backendApi, id))
                 }
             }
         }
