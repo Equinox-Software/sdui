@@ -95,6 +95,7 @@ internal val appStyles = mapOf(
     "gallery" to AppStyle("🎛️", C_TEAL, "index.gallery.desc"),
     "notifications" to AppStyle("🔔", C_ROSE, "index.notifications.desc"),
     "b" to AppStyle("🧩", C_BROWN, "index.basics.desc"),
+    "info" to AppStyle("📇", C_GREEN, "index.info.desc"),
 )
 
 // --- shared building blocks ---
@@ -172,7 +173,7 @@ private fun UiScope.appTile(app: SduiApp, messages: Messages, modifier: SduiModi
 internal val appGroups: List<Pair<String, List<String>>> = listOf(
     "index.group.sales" to listOf("pos", "revenue", "customers", "contract"),
     "index.group.operations" to listOf("inventory", "warehouse", "production", "purchasing", "delivery", "service"),
-    "index.group.system" to listOf("inhouse", "notifications", "images", "capabilities", "gallery", "b"),
+    "index.group.system" to listOf("inhouse", "notifications", "images", "capabilities", "gallery", "b", "info"),
 )
 
 /** Home page linking to the apps the signed-in user may open. */
@@ -862,6 +863,7 @@ fun inhouseView(messages: Messages, state: InhouseUiState): AppComponent {
     val palette = listOf(C_PRIMARY, C_TEAL, C_ROSE, C_AMBER, C_SLATE, C_GREEN)
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(12)) {
         hero(messages["inhouse.title"], messages["inhouse.subtitle"], color = C_ROSE)
+        navRow("⏱", messages["time.title"], messages["time.nav"], route = "inhouse/time")
         sectionTitle(messages["inhouse.team"])
         employees.forEachIndexed { index, employee ->
             Row(
@@ -985,6 +987,8 @@ fun warehouseView(messages: Messages, state: WarehouseUiState): AppComponent {
                 Text(message, Modifier.color(C_INK).fontSize(14).bold())
             }
         }
+
+        navRow("📮", messages["ship.title"], messages["ship.nav"], route = "warehouse/ship")
 
         sectionTitle(messages["warehouse.picking"])
         primaryButton(messages["warehouse.create"]) { navigate("warehouse", "create" to "1") }

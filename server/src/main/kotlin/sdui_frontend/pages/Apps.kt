@@ -27,6 +27,7 @@ val SDUI_APPS = listOf(
     SduiApp("delivery", "index.delivery", setOf("admin", "delivery")),
     SduiApp("service", "index.service", setOf("admin", "delivery", "inhouse", "pos")),
     // Team & system
+    SduiApp("info", "index.info", setOf("admin", "pos", "delivery", "inhouse", "warehouse")),
     SduiApp("inhouse", "index.inhouse", setOf("admin", "inhouse")),
     SduiApp(
         "notifications",

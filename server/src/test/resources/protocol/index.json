@@ -1609,7 +1609,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Stock, pallets, picking orders",
+                            "data": "Stock, pallets, picking orders, shipping",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -2345,7 +2345,7 @@
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
-                        "navigate": "inhouse",
+                        "navigate": "info",
                         "select": null,
                         "keys": null,
                         "payload": {},
@@ -2390,7 +2390,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": 4286403168,
+                                "color": 4281228878,
                                 "width": 52,
                                 "height": 52,
                                 "fontSize": null,
@@ -2428,7 +2428,7 @@
                                         "weight": null,
                                         "center": null
                                     },
-                                    "data": "👥",
+                                    "data": "📇",
                                     "dataKey": null,
                                     "label": null,
                                     "live": null,
@@ -2459,7 +2459,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Inhouse",
+                            "data": "Customer overview",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -2488,7 +2488,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Team, tasks and who does what",
+                            "data": "Customers, contracts, invoices and deliveries in one view",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -2508,7 +2508,7 @@
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
-                        "navigate": "notifications",
+                        "navigate": "inhouse",
                         "select": null,
                         "keys": null,
                         "payload": {},
@@ -2591,7 +2591,7 @@
                                         "weight": null,
                                         "center": null
                                     },
-                                    "data": "🔔",
+                                    "data": "👥",
                                     "dataKey": null,
                                     "label": null,
                                     "live": null,
@@ -2622,7 +2622,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Notifications",
+                            "data": "Inhouse",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -2651,7 +2651,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Inbox for live server events",
+                            "data": "Team, tasks, time clock and leave",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -2671,7 +2671,7 @@
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
-                        "navigate": "images",
+                        "navigate": "notifications",
                         "select": null,
                         "keys": null,
                         "payload": {},
@@ -2716,7 +2716,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": 4282735204,
+                                "color": 4286403168,
                                 "width": 52,
                                 "height": 52,
                                 "fontSize": null,
@@ -2754,7 +2754,7 @@
                                         "weight": null,
                                         "center": null
                                     },
-                                    "data": "🖼️",
+                                    "data": "🔔",
                                     "dataKey": null,
                                     "label": null,
                                     "live": null,
@@ -2785,7 +2785,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Image loading",
+                            "data": "Notifications",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -2814,7 +2814,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Loading, caching and image sizes",
+                            "data": "Inbox for live server events",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -2834,7 +2834,7 @@
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
-                        "navigate": "capabilities",
+                        "navigate": "images",
                         "select": null,
                         "keys": null,
                         "payload": {},
@@ -2879,7 +2879,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": 4281867890,
+                                "color": 4282735204,
                                 "width": 52,
                                 "height": 52,
                                 "fontSize": null,
@@ -2917,7 +2917,7 @@
                                         "weight": null,
                                         "center": null
                                     },
-                                    "data": "📟",
+                                    "data": "🖼️",
                                     "dataKey": null,
                                     "label": null,
                                     "live": null,
@@ -2948,7 +2948,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Hardware capabilities",
+                            "data": "Image loading",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -2977,7 +2977,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "NFC, camera, scanner, payment and more",
+                            "data": "Loading, caching and image sizes",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -2997,7 +2997,7 @@
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
-                        "navigate": "gallery",
+                        "navigate": "capabilities",
                         "select": null,
                         "keys": null,
                         "payload": {},
@@ -3042,7 +3042,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": 4278217069,
+                                "color": 4281867890,
                                 "width": 52,
                                 "height": 52,
                                 "fontSize": null,
@@ -3080,7 +3080,7 @@
                                         "weight": null,
                                         "center": null
                                     },
-                                    "data": "🎛️",
+                                    "data": "📟",
                                     "dataKey": null,
                                     "label": null,
                                     "live": null,
@@ -3111,7 +3111,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Component gallery",
+                            "data": "Hardware capabilities",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -3140,7 +3140,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Every widget, live from the server",
+                            "data": "NFC, camera, scanner, payment and more",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -3160,7 +3160,7 @@
                     "type": "VERTICAL",
                     "action": {
                         "click": null,
-                        "navigate": "b",
+                        "navigate": "gallery",
                         "select": null,
                         "keys": null,
                         "payload": {},
@@ -3205,7 +3205,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": 4285353025,
+                                "color": 4278217069,
                                 "width": 52,
                                 "height": 52,
                                 "fontSize": null,
@@ -3243,7 +3243,7 @@
                                         "weight": null,
                                         "center": null
                                     },
-                                    "data": "🧩",
+                                    "data": "🎛️",
                                     "dataKey": null,
                                     "label": null,
                                     "live": null,
@@ -3274,7 +3274,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "Layout basics",
+                            "data": "Component gallery",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -3289,6 +3289,169 @@
                         },
                         {
                             "id": "text-102",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284636017,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 12,
+                                "bold": null,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "Every widget, live from the server",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        }
+                    ]
+                },
+                {
+                    "id": "vertical-103",
+                    "type": "VERTICAL",
+                    "action": {
+                        "click": null,
+                        "navigate": "b",
+                        "select": null,
+                        "keys": null,
+                        "payload": {},
+                        "request": null,
+                        "download": null,
+                        "dialog": null,
+                        "toast": null,
+                        "bottomSheet": null
+                    },
+                    "style": {
+                        "padding": [
+                            16,
+                            16,
+                            16,
+                            16
+                        ],
+                        "color": 4294242298,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": 20,
+                        "spacing": 8,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": null,
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": [
+                        {
+                            "id": "box-104",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4285353025,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 17,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-105",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": null,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 25,
+                                        "bold": null,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "🧩",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "text-106",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4280032031,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 16,
+                                "bold": true,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "Layout basics",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        },
+                        {
+                            "id": "text-107",
                             "type": "TEXT",
                             "action": null,
                             "style": {

@@ -233,4 +233,97 @@ data class Agreement(
     val signed: Boolean,
 )
 
+/** A box type used for packing goods before shipping. */
+@Serializable
+data class BoxType(
+    val code: String,
+    val label: String,
+    val maxWeightKg: Int,
+    val priceCents: Int,
+)
+
+/** Kind of carrier: freight forwarder, parcel post or courier. */
+@Serializable
+enum class ShippingType { SPEDITION, POSTAL, COURIER, EXPRESS }
+
+/** A shipping provider (freight forwarder, postal, courier, ...). */
+
+@Serializable
+data class ShippingProvider(
+    val id: String,
+    val name: String,
+    val type: ShippingType,
+    val priceCents: Int,
+    val rating: Int = 5,
+)
+
+@Serializable
+data class Shipment(
+    val id: String,
+    val customerId: String,
+    val items: List<String>,
+    val providerId: String,
+    val boxCode: String,
+    val tracking: String,
+    val customerName: String = "",
+    /** Box plus carrier price. */
+    val priceCents: Int = 0,
+)
+
+/** Consolidated customer overview used by the info center (contracts + invoices + deliveries). */
+@Serializable
+data class ContactSummary(
+    val customerId: String,
+    val name: String,
+    val openInvoices: List<String>,
+    val openTotalCents: Int,
+    val deliveries: List<String>,
+    val agreements: List<String>,
+)
+
+/** Time-keeping shift for an employee: ACTIVE, PAUSED or CLOSED (clocked out). */
+@Serializable
+enum class ShiftStatus { ACTIVE, PAUSED, CLOSED }
+
+@Serializable
+data class Shift(
+    val id: String,
+    val employeeId: String,
+    val employeeName: String,
+    val status: ShiftStatus,
+    val startedAt: String,
+    val pausedAt: String = "",
+    val workedMinutes: Int = 0,
+    val overtimeMinutes: Int = 0,
+)
+
+/** Type of leave an employee can request. */
+@Serializable
+enum class LeaveType { VACATION, SICK }
+
+/** A leave request for an employee (approved / rejected / pending). */
+@Serializable
+enum class LeaveStatus { PENDING, APPROVED, REJECTED }
+
+@Serializable
+data class LeaveRequest(
+    val id: String,
+    val employeeId: String,
+    val employeeName: String,
+    val type: LeaveType,
+    val from: String,
+    val to: String,
+    val days: Int,
+    val status: LeaveStatus,
+)
+
+/** Accumulated overtime account for an employee. */
+@Serializable
+data class OvertimeAccount(
+    val employeeId: String,
+    val employeeName: String,
+    val balanceMinutes: Int,
+    val usedMinutes: Int,
+)
+
 fun Int.toEuro(): String = "%.2f €".format(this / 100.0)

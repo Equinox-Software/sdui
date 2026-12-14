@@ -8,16 +8,24 @@ import sdui_frontend.domain.Order
 import sdui_frontend.domain.Pallet
 import sdui_frontend.domain.PickingOrder
 import sdui_frontend.domain.Product
-import sdui_frontend.domain.StorageLocation
-import sdui_frontend.domain.Notification
-import sdui_frontend.domain.WarehouseEvent
-import sdui_frontend.domain.Agreement
-import sdui_frontend.domain.Customer
-import sdui_frontend.domain.InventoryItem
-import sdui_frontend.domain.Invoice
 import sdui_frontend.domain.PurchaseOrder
 import sdui_frontend.domain.RevenueSummary
 import sdui_frontend.domain.ServiceTicket
+import sdui_frontend.domain.StorageLocation
+import sdui_frontend.domain.Notification
+import sdui_frontend.domain.OvertimeAccount
+import sdui_frontend.domain.Shift
+import sdui_frontend.domain.WarehouseEvent
+import sdui_frontend.domain.Agreement
+import sdui_frontend.domain.BoxType
+import sdui_frontend.domain.ContactSummary
+import sdui_frontend.domain.Customer
+import sdui_frontend.domain.InventoryItem
+import sdui_frontend.domain.Invoice
+import sdui_frontend.domain.LeaveRequest
+import sdui_frontend.domain.LeaveType
+import sdui_frontend.domain.Shipment
+import sdui_frontend.domain.ShippingProvider
 import sdui_frontend.domain.StockMovement
 import sdui_frontend.domain.Supplier
 import sdui_frontend.domain.WorkOrder
@@ -43,11 +51,14 @@ interface BackendApi {
     // Delivery
     suspend fun deliveries(): List<Delivery>
     suspend fun advanceDelivery(id: String): Delivery?
+    suspend fun deliveryById(id: String): Delivery? = null
+    suspend fun reportDeliveryIssue(id: String, note: String): Delivery? = deliveryById(id)
 
     // Inhouse
     suspend fun employees(): List<Employee>
     suspend fun tasks(): List<InhouseTask>
     suspend fun completeTask(id: String): InhouseTask?
+    suspend fun addTask(title: String, assignee: String?, dueLabel: String): InhouseTask?
 
     // Warehouse picking
     suspend fun warehouseNames(): List<String>
@@ -113,14 +124,33 @@ interface BackendApi {
     suspend fun startService(id: String): ServiceTicket?
     suspend fun completeService(id: String): ServiceTicket?
 
-    // Team tasks (add beyond complete)
-    suspend fun addTask(title: String, assignee: String?, dueLabel: String): InhouseTask?
+    // HR: shift clocking & leave
+    suspend fun employee(id: String): Employee?
+    suspend fun shifts(employeeId: String): List<Shift>
+    suspend fun clockIn(employeeId: String): Shift
+    suspend fun clockOut(employeeId: String): Shift?
+    suspend fun pauseShift(employeeId: String): Shift?
+    suspend fun overtimeAccount(employeeId: String): OvertimeAccount
+    suspend fun requestLeave(
+        employeeId: String,
+        type: LeaveType,
+        from: String,
+        to: String,
+        days: Int,
+    ): LeaveRequest
+    suspend fun leaveRequests(employeeId: String): List<LeaveRequest>
+    suspend fun allLeaveRequests(): List<LeaveRequest>
+    suspend fun approveLeave(id: String): LeaveRequest?
+    suspend fun rejectLeave(id: String): LeaveRequest?
 
     // Contracts
     suspend fun agreements(): List<Agreement>
     suspend fun recordAgreement(signer: String): Agreement
+    suspend fun contactSummary(customerId: String): ContactSummary
 
-    // Delivery detail data is carried on Delivery itself; advancing reuses advanceDelivery.
-    suspend fun reportDeliveryIssue(id: String, note: String): Delivery? = deliveryById(id)
-    suspend fun deliveryById(id: String): Delivery? = null
+    // Packaging & shipping
+    suspend fun boxTypes(): List<BoxType>
+    suspend fun shippingProviders(): List<ShippingProvider>
+    suspend fun shipments(): List<Shipment>
+    suspend fun createShipment(customerId: String, items: List<String>, boxCode: String, providerId: String): Shipment
 }

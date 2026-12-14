@@ -57,7 +57,7 @@ class ProtocolContractTest {
     private val contentRoutes = setOf(
         "index", "b", "images", "capabilities", "gallery", "contract", "contract/list", "notifications",
         "notifications/clear", "pos", "pos/product", "pos/cart", "pos/checkout", "pos/order",
-        "delivery", "delivery/detail", "inhouse", "warehouse", "warehouse/receive",
+        "delivery", "delivery/detail", "inhouse", "inhouse/time", "info", "warehouse", "warehouse/receive", "warehouse/ship",
         "warehouse/pallet", "warehouse/storage", "revenue", "revenue/invoice", "revenue/export",
         "inventory", "inventory/item", "customers", "customers/detail", "production",
         "production/detail", "purchasing", "purchasing/detail", "service", "service/detail",
@@ -105,6 +105,24 @@ class ProtocolContractTest {
         pages["delivery-delivered"] = deliveryDetailPage(messages, MockBackendApi(), "D-1004")
         pages["delivery-missing"] = deliveryDetailPage(messages, MockBackendApi(), null)
         pages["inhouse"] = inhousePage(messages, MockBackendApi())
+        pages["time-clock"] = sdui_frontend.pages.timeClockPage(messages, MockBackendApi())
+        pages["time-clock-active"] = sdui_frontend.pages.timeClockPage(messages, MockBackendApi(), "employee" to "E-2", "clock" to "in")
+        pages["time-clock-paused"] = MockBackendApi().let { api ->
+            api.clockIn("E-3")
+            sdui_frontend.pages.timeClockPage(messages, api, "employee" to "E-3", "clock" to "pause")
+        }
+        pages["time-clock-leave"] = sdui_frontend.pages.timeClockPage(
+            messages, MockBackendApi(),
+            "employee" to "E-1", "leave" to "1", "leave-type" to "SICK", "leave-from" to "2027-02-01", "leave-days" to "2",
+        )
+        pages["shipping"] = sdui_frontend.pages.shippingPage(messages, MockBackendApi())
+        pages["shipping-created"] = sdui_frontend.pages.shippingPage(
+            messages, MockBackendApi(),
+            "ship" to "1", "ship-customer" to "C-1", "ship-items" to "chair-form, lamp-halo", "ship-box" to "BXS-M", "ship-provider" to "SRV-POST",
+        )
+        pages["shipping-error"] = sdui_frontend.pages.shippingPage(messages, MockBackendApi(), "ship" to "1", "ship-customer" to "C-1")
+        pages["info"] = sdui_frontend.pages.infoCenterPage(messages, MockBackendApi())
+        pages["info-search"] = sdui_frontend.pages.infoCenterPage(messages, MockBackendApi(), query = "zzz-no-match")
         pages["warehouse-wh1"] = sdui_frontend.pages.warehousePage(messages, MockBackendApi(), "WH-1", "demo")
         pages["warehouse-wh2"] = sdui_frontend.pages.warehousePage(messages, MockBackendApi(), "WH-2", "demo")
         pages["warehouse-receive"] = receivePage(messages)

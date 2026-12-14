@@ -15,21 +15,32 @@ import sdui_frontend.domain.InhouseTask
 import sdui_frontend.domain.Order
 import sdui_frontend.domain.Pallet
 import sdui_frontend.domain.PickingOrder
-import sdui_frontend.domain.WarehouseEvent
 import sdui_frontend.domain.Product
 import sdui_frontend.domain.StorageLocation
+import sdui_frontend.domain.WarehouseEvent
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import sdui_frontend.domain.Agreement
+import sdui_frontend.domain.BoxType
+import sdui_frontend.domain.LeaveRequest
+import sdui_frontend.domain.LeaveType
+import sdui_frontend.domain.OvertimeAccount
+import sdui_frontend.domain.Shift
+import sdui_frontend.domain.ContactSummary
 import sdui_frontend.domain.Customer
 import sdui_frontend.domain.InventoryItem
 import sdui_frontend.domain.Invoice
 import sdui_frontend.domain.PurchaseOrder
 import sdui_frontend.domain.RevenueSummary
+import sdui_frontend.domain.Shipment
+import sdui_frontend.domain.ShippingProvider
 import sdui_frontend.domain.ServiceTicket
 import sdui_frontend.domain.StockMovement
 import sdui_frontend.domain.Supplier
 import sdui_frontend.domain.WorkOrder
 
-/** Talks to a real backend over HTTP; endpoints mirror [BackendApi]. */
 class HttpBackendApi(
     private val client: HttpClient,
     private val baseUrl: String,
@@ -259,4 +270,79 @@ class HttpBackendApi(
 
     override suspend fun deliveryById(id: String): Delivery? =
         runCatching { client.get("$base/api/delivery/deliveries/$id").body<Delivery>() }.getOrNull()
+
+    // HR: shift clocking & leave
+    override suspend fun employee(id: String): Employee? =
+        runCatching { client.get("$base/api/hr/employees/$id").body<Employee>() }.getOrNull()
+
+    override suspend fun shifts(employeeId: String): List<Shift> =
+        client.get("$base/api/hr/employees/$employeeId/shifts").body()
+
+    override suspend fun clockIn(employeeId: String): Shift =
+        client.post("$base/api/hr/employees/$employeeId/clock-in").body()
+
+    override suspend fun clockOut(employeeId: String): Shift? =
+        runCatching { client.post("$base/api/hr/employees/$employeeId/clock-out").body<Shift>() }.getOrNull()
+
+    override suspend fun pauseShift(employeeId: String): Shift? =
+        runCatching { client.post("$base/api/hr/employees/$employeeId/pause").body<Shift>() }.getOrNull()
+
+    override suspend fun overtimeAccount(employeeId: String): OvertimeAccount =
+        runCatching { client.get("$base/api/hr/employees/$employeeId/overtime").body<OvertimeAccount>() }
+            .getOrDefault(OvertimeAccount(employeeId, "unknown", 0, 0))
+
+    override suspend fun requestLeave(
+        employeeId: String,
+        type: LeaveType,
+        from: String,
+        to: String,
+        days: Int,
+    ): LeaveRequest =
+        client.post("$base/api/hr/employees/$employeeId/leave") {
+            contentType(ContentType.Application.Json)
+            setBody(
+                buildJsonObject {
+                    put("type", type.name)
+                    put("from", from)
+                    put("to", to)
+                    put("days", days)
+                },
+            )
+        }.body()
+
+    override suspend fun leaveRequests(employeeId: String): List<LeaveRequest> =
+        client.get("$base/api/hr/employees/$employeeId/leave-requests").body()
+
+    override suspend fun allLeaveRequests(): List<LeaveRequest> =
+        client.get("$base/api/hr/leave-requests").body()
+
+    override suspend fun approveLeave(id: String): LeaveRequest? =
+        runCatching { client.post("$base/api/hr/leave-requests/$id/approve").body<LeaveRequest>() }.getOrNull()
+
+    override suspend fun rejectLeave(id: String): LeaveRequest? =
+        runCatching { client.post("$base/api/hr/leave-requests/$id/reject").body<LeaveRequest>() }.getOrNull()
+
+    // --- Contracts info ---
+    override suspend fun contactSummary(customerId: String): ContactSummary =
+        client.get("$base/api/contracts/$customerId/summary").body()
+
+    // --- Packaging & shipping ---
+    override suspend fun boxTypes(): List<BoxType> = client.get("$base/api/packaging/box-types").body()
+    override suspend fun shippingProviders(): List<ShippingProvider> =
+        client.get("$base/api/packaging/shipping-providers").body()
+
+    override suspend fun shipments(): List<Shipment> = client.get("$base/api/packaging/shipments").body()
+
+    override suspend fun createShipment(customerId: String, items: List<String>, boxCode: String, providerId: String): Shipment =
+        client.post("$base/api/packaging/shipments") {
+            contentType(ContentType.Application.Json)
+            setBody(
+                buildJsonObject {
+                    put("customerId", customerId)
+                    putJsonArray("items") { items.forEach { add(it) } }
+                    put("box", boxCode)
+                    put("provider", providerId)
+                },
+            )
+        }.body()
 }

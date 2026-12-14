@@ -68,6 +68,9 @@ import sdui_frontend.pages.inventoryItemView
 import sdui_frontend.pages.inventoryView
 import sdui_frontend.pages.invoiceDetailView
 import sdui_frontend.pages.moduleForContentPath
+import sdui_frontend.pages.infoCenterView
+import sdui_frontend.pages.shippingView
+import sdui_frontend.pages.timeClockView
 import sdui_frontend.pages.notificationsView
 import sdui_frontend.pages.orderView
 import sdui_frontend.pages.pageA
@@ -123,6 +126,9 @@ import sdui_frontend.viewmodel.ServiceViewModel
 import sdui_frontend.viewmodel.StorageViewModel
 import sdui_frontend.viewmodel.WarehouseViewModel
 import sdui_frontend.viewmodel.WorkOrderDetailViewModel
+import sdui_frontend.viewmodel.InfoCenterViewModel
+import sdui_frontend.viewmodel.ShippingViewModel
+import sdui_frontend.viewmodel.TimeClockViewModel
 import sdui_frontend.theme.ThemeConfig
 import sdui_frontend.pdf.ContractPdf
 import sdui_frontend.domain.SignatureData
@@ -199,6 +205,9 @@ fun Application.configureRouting(
     val serviceDetailViewModel = ServiceDetailViewModel(backendApi)
     val agreementsViewModel = AgreementsViewModel(backendApi)
     val notificationsViewModel = NotificationsViewModel(backendApi)
+    val infoCenterViewModel = InfoCenterViewModel(backendApi)
+    val timeClockViewModel = TimeClockViewModel(backendApi)
+    val shippingViewModel = ShippingViewModel(backendApi)
 
     routing {
         /**
@@ -290,6 +299,10 @@ fun Application.configureRouting(
                 )
             }
 
+            getOrPost("info") {
+                call.respond(infoCenterView(call.messages(), infoCenterViewModel.uiState(call.pageInput(), call.pageContext())))
+            }
+
             post("contract/pdf") {
                 val input = call.pageInput()
                 val name = input.string("name").trim().take(100).ifBlank { "Customer" }
@@ -345,6 +358,10 @@ fun Application.configureRouting(
                 getOrPost {
                     call.respond(inhouseView(call.messages(), inhouseViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
+
+                getOrPost("time") {
+                    call.respond(timeClockView(call.messages(), timeClockViewModel.uiState(call.pageInput(), call.pageContext())))
+                }
             }
 
             route("warehouse") {
@@ -360,6 +377,10 @@ fun Application.configureRouting(
 
                 getOrPost("storage") {
                     call.respond(storageView(call.messages(), storageViewModel.uiState(call.pageInput(), call.pageContext())))
+                }
+
+                getOrPost("ship") {
+                    call.respond(shippingView(call.messages(), shippingViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 

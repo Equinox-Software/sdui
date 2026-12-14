@@ -30,6 +30,17 @@ import sdui_frontend.domain.ServiceTicket
 import sdui_frontend.domain.StockMovement
 import sdui_frontend.domain.Supplier
 import sdui_frontend.domain.WorkOrder
+import sdui_frontend.domain.BoxType
+import sdui_frontend.domain.ContactSummary
+import sdui_frontend.domain.ShippingProvider
+import sdui_frontend.domain.Shipment
+import sdui_frontend.domain.ShippingType
+import sdui_frontend.domain.Shift
+import sdui_frontend.domain.ShiftStatus
+import sdui_frontend.domain.LeaveRequest
+import sdui_frontend.domain.LeaveType
+import sdui_frontend.domain.LeaveStatus
+import sdui_frontend.domain.OvertimeAccount
 import sdui_frontend.domain.toEuro
 
 /**
@@ -215,6 +226,21 @@ class MockBackendApi : BackendApi {
         Agreement("AG-3", "Kindergarten Regenbogen", "Furniture quote confirmation", "awaiting signature", signed = false),
     )
     private var agreementCounter = 3
+
+    private val boxTypes = listOf(
+        BoxType("BXS-S", "Small box (S)", 5, 1200),
+        BoxType("BXS-M", "Medium box (M)", 10, 1800),
+        BoxType("BXS-L", "Large box (L)", 25, 3200),
+        BoxType("BXS-XL", "Extra large box (XL)", 50, 5400),
+    )
+
+    private val shippingProviders = listOf(
+        ShippingProvider("SRV-SPEDIT", "Spedition Nord", ShippingType.SPEDITION, 4900, rating = 5),
+        ShippingProvider("SRV-POST", "Post bundesweit", ShippingType.POSTAL, 700, rating = 4),
+        ShippingProvider("SRV-EXP", "Express courier", ShippingType.COURIER, 2900, rating = 5),
+    )
+
+    private var shipmentCounter = 0
 
     private fun notify(title: String, body: String) {
         val notification = Notification(
@@ -695,6 +721,179 @@ class MockBackendApi : BackendApi {
     }
 
     override fun notificationEvents(user: String) = notificationFlow
+
+    // --- HR: shift clocking & leave ---
+
+    private var shiftCounter = 0
+    private val shiftHistory = mutableListOf<Shift>()
+    /** Start instant and minutes already worked before the current pause, per open shift id. */
+    private val shiftClock = mutableMapOf<String, Pair<java.time.Instant?, Int>>()
+    /** Seeded overtime balances (minutes); closed shifts add to them. */
+    private val overtimeBalance = mutableMapOf("E-1" to 750, "E-2" to 320, "E-3" to -90, "E-4" to 1240, "E-5" to 45, "E-6" to 0)
+    private val overtimeUsed = mutableMapOf("E-1" to 240, "E-4" to 480)
+    private var leaveCounter = 2
+    private val leaveList = mutableListOf(
+        LeaveRequest("LR-1", "E-1", "Anna Mayer", LeaveType.VACATION, "2026-12-27", "2026-12-31", 3, LeaveStatus.APPROVED),
+        LeaveRequest("LR-2", "E-4", "David Rossi", LeaveType.VACATION, "2027-01-12", "2027-01-16", 5, LeaveStatus.PENDING),
+    )
+
+    /** Regular daily working time; minutes beyond it count as overtime. */
+    private val regularShiftMinutes = 8 * 60
+
+    private fun timestamp(): String =
+        java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'"))
+
+    private fun openShiftIndex(employeeId: String): Int =
+        shiftHistory.indexOfLast { it.employeeId == employeeId && it.status != ShiftStatus.CLOSED }
+
+    private fun workedSoFar(shiftId: String): Int {
+        val (since, banked) = shiftClock[shiftId] ?: return 0
+        val running = since?.let { java.time.Duration.between(it, java.time.Instant.now()).toMinutes().toInt() } ?: 0
+        return banked + running
+    }
+
+    override suspend fun employee(id: String): Employee? = employeeList.firstOrNull { it.id == id }
+
+    override suspend fun shifts(employeeId: String): List<Shift> =
+        mutex.withLock {
+            shiftHistory.filter { it.employeeId == employeeId }
+                .map { if (it.status == ShiftStatus.CLOSED) it else it.copy(workedMinutes = workedSoFar(it.id)) }
+                .reversed()
+        }
+
+    override suspend fun clockIn(employeeId: String): Shift =
+        mutex.withLock {
+            val emp = employeeList.firstOrNull { it.id == employeeId }
+                ?: throw IllegalArgumentException("Unknown employee $employeeId")
+            val index = openShiftIndex(employeeId)
+            if (index >= 0) {
+                // Clocking in during a pause resumes the shift.
+                val open = shiftHistory[index]
+                if (open.status == ShiftStatus.PAUSED) {
+                    shiftClock[open.id] = java.time.Instant.now() to (shiftClock[open.id]?.second ?: 0)
+                    shiftHistory[index] = open.copy(status = ShiftStatus.ACTIVE, pausedAt = "")
+                }
+                return@withLock shiftHistory[index]
+            }
+            val shift = Shift("SH-${++shiftCounter}", employeeId, emp.name, ShiftStatus.ACTIVE, timestamp())
+            shiftClock[shift.id] = java.time.Instant.now() to 0
+            shiftHistory += shift
+            shift
+        }
+
+    override suspend fun clockOut(employeeId: String): Shift? =
+        mutex.withLock {
+            val index = openShiftIndex(employeeId)
+            if (index < 0) return@withLock null
+            val open = shiftHistory[index]
+            val worked = workedSoFar(open.id)
+            shiftClock.remove(open.id)
+            val overtime = (worked - regularShiftMinutes).coerceAtLeast(0)
+            if (overtime > 0) overtimeBalance[employeeId] = (overtimeBalance[employeeId] ?: 0) + overtime
+            val closed = open.copy(status = ShiftStatus.CLOSED, workedMinutes = worked, overtimeMinutes = overtime)
+            shiftHistory[index] = closed
+            closed
+        }
+
+    override suspend fun pauseShift(employeeId: String): Shift? =
+        mutex.withLock {
+            val index = openShiftIndex(employeeId)
+            if (index < 0) return@withLock null
+            val open = shiftHistory[index]
+            if (open.status == ShiftStatus.PAUSED) return@withLock open
+            shiftClock[open.id] = null to workedSoFar(open.id)
+            val paused = open.copy(status = ShiftStatus.PAUSED, pausedAt = timestamp())
+            shiftHistory[index] = paused
+            paused
+        }
+
+    override suspend fun overtimeAccount(employeeId: String): OvertimeAccount =
+        mutex.withLock {
+            val emp = employeeList.firstOrNull { it.id == employeeId }
+                ?: return@withLock OvertimeAccount(employeeId, "unknown", 0, 0)
+            OvertimeAccount(emp.id, emp.name, overtimeBalance[emp.id] ?: 0, overtimeUsed[emp.id] ?: 0)
+        }
+
+    override suspend fun requestLeave(
+        employeeId: String,
+        type: LeaveType,
+        from: String,
+        to: String,
+        days: Int,
+    ): LeaveRequest =
+        mutex.withLock {
+            val emp = employeeList.firstOrNull { it.id == employeeId }
+                ?: throw IllegalArgumentException("Unknown employee $employeeId")
+            require(days > 0) { "A leave request needs at least one day" }
+            // Sick notes are recorded, not approved.
+            val status = if (type == LeaveType.SICK) LeaveStatus.APPROVED else LeaveStatus.PENDING
+            val request = LeaveRequest("LR-${++leaveCounter}", employeeId, emp.name, type, from, to, days, status)
+            leaveList += request
+            notify("Leave request ${request.id}", "${emp.name}: ${type.name.lowercase()} $from - $to ($days days)")
+            request
+        }
+
+    override suspend fun leaveRequests(employeeId: String): List<LeaveRequest> =
+        mutex.withLock { leaveList.filter { it.employeeId == employeeId }.reversed() }
+
+    override suspend fun allLeaveRequests(): List<LeaveRequest> = mutex.withLock { leaveList.reversed() }
+
+    override suspend fun approveLeave(id: String): LeaveRequest? = decideLeave(id, LeaveStatus.APPROVED)
+
+    override suspend fun rejectLeave(id: String): LeaveRequest? = decideLeave(id, LeaveStatus.REJECTED)
+
+    private suspend fun decideLeave(id: String, status: LeaveStatus): LeaveRequest? =
+        mutex.withLock {
+            val index = leaveList.indexOfFirst { it.id == id }
+            if (index < 0 || leaveList[index].status != LeaveStatus.PENDING) return@withLock leaveList.getOrNull(index)
+            val updated = leaveList[index].copy(status = status)
+            leaveList[index] = updated
+            updated
+        }
+
+    // --- Contracts info / packaging & shipping ---
+
+    override suspend fun contactSummary(customerId: String): ContactSummary = mutex.withLock {
+        val customer = customerList.firstOrNull { it.id == customerId }
+            ?: return@withLock ContactSummary(customerId, "Unknown", emptyList(), 0, emptyList(), emptyList())
+        val openInvoices = invoiceList.filter { it.customerId == customerId && it.status != InvoiceStatus.PAID }
+        val openTotal = openInvoices.sumOf { it.totalCents }
+        val deliveries = deliveryList.filter { it.customer == customer.name }
+        val agreements = agreementList.filter { it.signer == customer.name }.map { it.id }
+        ContactSummary(customerId, customer.name, openInvoices.map { it.id }, openTotal, deliveries.map { it.id }, agreements)
+    }
+
+    private val shipmentList = mutableListOf<Shipment>()
+
+    override suspend fun boxTypes(): List<BoxType> = boxTypes
+
+    override suspend fun shippingProviders(): List<ShippingProvider> = shippingProviders
+
+    override suspend fun shipments(): List<Shipment> = mutex.withLock { shipmentList.reversed() }
+
+    override suspend fun createShipment(customerId: String, items: List<String>, boxCode: String, providerId: String): Shipment = mutex.withLock {
+        val customer = customerList.firstOrNull { it.id == customerId }
+            ?: throw IllegalArgumentException("Unknown customer $customerId")
+        val box = boxTypes.firstOrNull { it.code == boxCode }
+            ?: throw IllegalArgumentException("Unknown box type $boxCode")
+        val provider = shippingProviders.firstOrNull { it.id == providerId }
+            ?: throw IllegalArgumentException("Unknown shipping provider $providerId")
+        require(items.isNotEmpty()) { "A shipment needs at least one item" }
+        val number = ++shipmentCounter
+        val shipment = Shipment(
+            id = "SHIP-$number",
+            customerId = customer.id,
+            items = items,
+            providerId = provider.id,
+            boxCode = box.code,
+            tracking = "${provider.id.removePrefix("SRV-")}-${100000 + number}",
+            customerName = customer.name,
+            priceCents = box.priceCents + provider.priceCents,
+        )
+        shipmentList += shipment
+        notify("Shipment ${shipment.id}", "${customer.name}: ${provider.name}, ${box.label}")
+        shipment
+    }
 
     // --- Warehouse ---
 
