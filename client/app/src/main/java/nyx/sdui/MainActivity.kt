@@ -28,6 +28,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CompletableDeferred
 import nyx.sdui.hardware.CapabilityManager
 import nyx.sdui.hardware.QrScanner
@@ -54,6 +55,12 @@ class MainActivity : ComponentActivity() {
     private var paymentResult: CompletableDeferred<PaymentOutcome>? = null
     private var scanResult: CompletableDeferred<String?>? = null
     private var showScanner by mutableStateOf(false)
+    private var cameraPermissionRequest: CompletableDeferred<Boolean>? = null
+
+    private val cameraPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        cameraPermissionRequest?.complete(granted)
+        cameraPermissionRequest = null
+    }
 
     private val takePicture: ActivityResultLauncher<Void?> =
         registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
@@ -130,7 +137,16 @@ class MainActivity : ComponentActivity() {
             val focusRequester = remember { FocusRequester() }
             val permissionLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestMultiplePermissions(),
-            ) { }
+            ) { results ->
+                val denied = results.keys.filter { key -> results[key] == false }
+                if (denied.isNotEmpty()) {
+                    Toast.makeText(
+                        context,
+                        "Some permissions were denied. The app needs them for camera, location and Bluetooth. Please enable them in the system settings.",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
 
             LaunchedEffect(Unit) {
                 focusRequester.requestFocus()
@@ -160,8 +176,23 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private suspend fun awaitCameraPermission(): Boolean {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            return true
+        }
+        val result = CompletableDeferred<Boolean>()
+        cameraPermissionRequest = result
+        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        return result.await()
+    }
+
     private suspend fun scanCode(): String? {
         check(scanResult == null) { "A scan is already running" }
+        val cameraGranted = awaitCameraPermission()
+        if (!cameraGranted) {
+            Toast.makeText(this, "The camera permission is required to scan. Please enable it in the system settings.", Toast.LENGTH_LONG).show()
+            return null
+        }
         val result = CompletableDeferred<String?>()
         scanResult = result
         showScanner = true
