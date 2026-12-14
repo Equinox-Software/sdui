@@ -240,7 +240,7 @@ class MockBackendApi : BackendApi {
         val product = catalog.firstOrNull { it.id == productId } ?: return@withLock
         val key = if (variant.isNullOrBlank()) productId else "$productId|$variant"
         val existing = cart[key]
-        cart[key] = existing?.copy(quantity = existing.quantity + quantity.coerceIn(1, 99))
+        cart[key] = existing?.copy(quantity = (existing.quantity + quantity).coerceIn(1, 99))
             ?: CartLine(product, quantity.coerceIn(1, 99), variant?.takeIf { it.isNotBlank() })
     }
 
