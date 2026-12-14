@@ -174,6 +174,36 @@ class MainViewModel(
         }
     }
 
+    private val _errorReportStatus = MutableStateFlow<String?>(null)
+
+    /** Outcome of the last error report export, shown on the error screen. */
+    val errorReportStatus: StateFlow<String?> = _errorReportStatus.asStateFlow()
+
+    /**
+     * Saves an error report (what failed, the request id, server and the app
+     * log) as a text file to Downloads, so it can be sent to support.
+     */
+    fun exportErrorReport(title: String, message: String, requestId: String?) {
+        viewModelScope.launch {
+            val now = nowMillis()
+            val report = buildString {
+                appendLine("SDUI error report")
+                appendLine("Time (UTC): ${kotlin.time.Instant.fromEpochMilliseconds(now)}")
+                appendLine("Server: ${serverSettings.current.serverUrl ?: "-"}")
+                appendLine("Client API: ${SduiVersion.CLIENT_API}")
+                appendLine("Request ID: ${requestId ?: "-"}")
+                appendLine("Error: $title")
+                appendLine("Message: $message")
+                appendLine()
+                appendLine("--- App log ---")
+                append(AppLog.asText())
+            }
+            _errorReportStatus.value = runCatching {
+                fileSaver.save("sdui-error-$now.txt", "text/plain", report.encodeToByteArray())
+            }.getOrElse { "Could not save the error report: ${it.message}" }
+        }
+    }
+
     // --- login ---
 
     private fun startLogin() {
@@ -270,6 +300,7 @@ class MainViewModel(
     }
 
     fun retry() {
+        _errorReportStatus.value = null
         val content = _uiState.value as? UiState.Content ?: return
         loadRoute(content.currentRoute)
     }

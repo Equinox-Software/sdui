@@ -116,6 +116,7 @@ fun SduiApp(
             val language by viewModel.language.collectAsStateWithLifecycle()
             val appearance by viewModel.darkMode.collectAsStateWithLifecycle()
             val exportStatus by viewModel.exportStatus.collectAsStateWithLifecycle()
+            val errorReportStatus by viewModel.errorReportStatus.collectAsStateWithLifecycle()
 
             val livePage = current.page?.live
             LaunchedEffect(livePage) {
@@ -178,6 +179,10 @@ fun SduiApp(
                         onRetry = viewModel::retry,
                         onChangeServer = viewModel::changeServer,
                         requestId = current.errorRequestId,
+                        onExportReport = {
+                            viewModel.exportErrorReport("This page couldn't be loaded", current.error, current.errorRequestId)
+                        },
+                        exportStatus = errorReportStatus,
                     )
 
                     current.page != null -> Column(
@@ -305,12 +310,17 @@ fun SduiApp(
             }
         }
 
-        is UiState.Error -> ErrorScreen(
-            errorTitle = current.title,
-            errorMessage = current.message,
-            onChangeServer = viewModel::changeServer,
-            requestId = current.requestId,
-        )
+        is UiState.Error -> {
+            val errorReportStatus by viewModel.errorReportStatus.collectAsStateWithLifecycle()
+            ErrorScreen(
+                errorTitle = current.title,
+                errorMessage = current.message,
+                onChangeServer = viewModel::changeServer,
+                requestId = current.requestId,
+                onExportReport = { viewModel.exportErrorReport(current.title, current.message, current.requestId) },
+                exportStatus = errorReportStatus,
+            )
+        }
     }
     }
 }

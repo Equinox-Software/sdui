@@ -311,6 +311,23 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `error report is saved as a text file with the request id`() = runTest(dispatcher) {
+        val saver = FakeFileSaver()
+        val viewModel = MainViewModel(FakeSduiRepository(), fileSaver = saver, logExporter = nyx.sdui.logging.LogExporter { "" })
+
+        viewModel.exportErrorReport("This page couldn't be loaded", "Server error", "req-99")
+        testScheduler.advanceUntilIdle()
+
+        val (name, mime, bytes) = saver.saved.single()
+        assertTrue(name.startsWith("sdui-error-") && name.endsWith(".txt"), name)
+        assertEquals("text/plain", mime)
+        val report = bytes.decodeToString()
+        assertTrue(report.contains("Request ID: req-99"), report)
+        assertTrue(report.contains("Message: Server error"), report)
+        assertEquals("Saved $name", viewModel.errorReportStatus.value)
+    }
+
+    @Test
     fun `download failure is reported`() = runTest(dispatcher) {
         val repository = FakeSduiRepository().apply {
             downloadResult = Result.failure(IOException("offline"))

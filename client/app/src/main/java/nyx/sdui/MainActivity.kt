@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
                 if (denied.isNotEmpty()) {
                     Toast.makeText(
                         context,
-                        "Some permissions were denied. The app needs them for camera, location and Bluetooth. Please enable them in the system settings.",
+                        "Some permissions were denied. The app needs them for location and Bluetooth. Please enable them in the system settings.",
                         Toast.LENGTH_LONG,
                     ).show()
                 }
@@ -212,6 +212,10 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun capturePhoto(): String? {
         check(photoResult == null) { "A camera capture is already running" }
+        if (!awaitCameraPermission()) {
+            Toast.makeText(this, "The camera permission is required to take photos. Please enable it in the system settings.", Toast.LENGTH_LONG).show()
+            return null
+        }
         val result = CompletableDeferred<String?>()
         photoResult = result
         takePicture.launch(null)
@@ -232,6 +236,7 @@ class MainActivity : ComponentActivity() {
             add(Manifest.permission.BLUETOOTH_SCAN)
         }
         add(Manifest.permission.ACCESS_FINE_LOCATION)
-        add(Manifest.permission.CAMERA)
+        // CAMERA is not asked up front: scanning and photo capture request it
+        // the moment they need it (see awaitCameraPermission).
     }.toTypedArray()
 }

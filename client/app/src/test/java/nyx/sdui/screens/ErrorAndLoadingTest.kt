@@ -3,6 +3,11 @@ package nyx.sdui.screens
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +46,38 @@ class ErrorAndLoadingTest {
 
         compose.onNodeWithText("Broken", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Boom").assertIsDisplayed()
+    }
+
+    @Test
+    fun `tapping the request id copies it`() {
+        compose.setContent {
+            ErrorScreen(errorTitle = "Boom", errorMessage = "broken", requestId = "req-7")
+        }
+
+        compose.onNodeWithText("Request ID: req-7").performClick()
+
+        compose.onNodeWithText("Copied to the clipboard.").assertIsDisplayed()
+        val clipboard = ApplicationProvider.getApplicationContext<Context>()
+            .getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        assertEquals("req-7", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+    }
+
+    @Test
+    fun `save error report runs the export and shows its result`() {
+        var exported = 0
+        compose.setContent {
+            ErrorScreen(
+                errorTitle = "Boom",
+                errorMessage = "broken",
+                onExportReport = { exported++ },
+                exportStatus = "Saved sdui-error-1.txt to Downloads",
+            )
+        }
+
+        compose.onNodeWithText("Save error report").performClick()
+
+        assertEquals(1, exported)
+        compose.onNodeWithText("Saved sdui-error-1.txt to Downloads").assertIsDisplayed()
     }
 
     @Test

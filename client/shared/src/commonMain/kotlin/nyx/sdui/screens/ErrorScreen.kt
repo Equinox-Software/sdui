@@ -1,6 +1,16 @@
 package nyx.sdui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,8 +37,10 @@ import androidx.compose.ui.unit.sp
 /**
  * Calm, user-facing error page: plain language, what to do next, and the
  * request reference kept small at the bottom for support conversations.
- * Technical details stay in the app log, not on screen.
+ * Technical details stay in the app log, not on screen. Tapping the request
+ * id copies it; "Save error report" writes id, message and log to Downloads.
  */
+@Suppress("DEPRECATION") // LocalClipboardManager: the only clipboard API with plain text on every target
 @Composable
 fun ErrorScreen(
     errorTitle: String,
@@ -37,7 +49,13 @@ fun ErrorScreen(
     onChangeServer: (() -> Unit)? = null,
     /** Server request id of the failed request - lets support find the log line. */
     requestId: String? = null,
+    /** Saves an error report file; null hides the button. */
+    onExportReport: (() -> Unit)? = null,
+    /** Result of the last report export ("Saved ... to Downloads"). */
+    exportStatus: String? = null,
 ) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(requestId) { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         // Cap the text column width so lines stay readable on wide screens.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -91,13 +109,35 @@ fun ErrorScreen(
             requestId?.let { id ->
                 Text(
                     "Request ID: $id",
-                    Modifier.padding(top = 32.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Modifier
+                        .padding(top = 32.dp)
+                        .clickable(onClickLabel = "Copy request ID", role = Role.Button) {
+                            clipboard.setText(AnnotatedString(id))
+                            copied = true
+                        }
+                        .padding(4.dp),
+                    color = MaterialTheme.colorScheme.primary,
                     fontSize = 12.sp,
+                    textDecoration = TextDecoration.Underline,
+                    textAlign = TextAlign.Center,
                 )
                 Text(
-                    "If you contact support, quoting this code helps them find your request.",
+                    if (copied) "Copied to the clipboard." else "Tap the code to copy it. Quoting it helps support find your request.",
                     Modifier.padding(top = 4.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            onExportReport?.let {
+                OutlinedButton(onClick = it, modifier = Modifier.padding(top = 16.dp)) {
+                    Text("Save error report")
+                }
+            }
+            exportStatus?.let {
+                Text(
+                    it,
+                    Modifier.padding(top = 8.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center,
