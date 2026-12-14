@@ -11,11 +11,13 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
+import io.ktor.server.request.path
 import io.ktor.server.request.receive
 import io.ktor.server.resources.Resources
 import io.ktor.server.sse.SSE
@@ -48,7 +50,9 @@ import sdui_frontend.network.requestAndCatch
 import sdui_frontend.security.AUTH_JWT
 import sdui_frontend.security.AuthService
 import sdui_frontend.security.LoginResult
+import sdui_frontend.pages.ALL_MODULES
 import sdui_frontend.pages.appsFor
+import sdui_frontend.pages.moduleForContentPath
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.pages.capabilitiesPage
 import sdui_frontend.pages.deliveryPage
@@ -97,24 +101,10 @@ import sdui_frontend.pages.servicePage
 import sdui_frontend.pages.workOrderDetailPage
 import sdui_frontend.ui.dsl.Column
 import sdui_frontend.ui.dsl.Text
+import sdui_frontend.ui.viewport.ViewportBucket
 import sdui_frontend.util.WRONG_MAIL
 import sdui_frontend.util.WRONG_PASSWORD
 
-
-/**
- * Content pages run on every client: native clients may send GET (with a body),
- * but browsers forbid bodies on GET, so the web client must POST instead.
- * Register both so page loads (which carry action data like "add"/"claim") work everywhere.
- */
-private fun Route.getOrPost(path: String, handler: suspend RoutingContext.() -> Unit) {
-    get(path, handler)
-    post(path, handler)
-}
-
-private fun Route.getOrPost(handler: suspend RoutingContext.() -> Unit) {
-    get(handler)
-    post(handler)
-}
 
 fun Application.configureRouting(
     backendClient: HttpClient,
@@ -122,6 +112,8 @@ fun Application.configureRouting(
     authService: AuthService,
     backendApi: BackendApi,
     theme: ThemeConfig,
+    /** Demo/test only: let callers without a token use every module. */
+    allowAnonymousModules: Boolean = false,
 ) {
     install(Resources)
     install(SSE)
@@ -130,6 +122,41 @@ fun Application.configureRouting(
     val runtime = ServerRuntime()
 
     routing {
+        /**
+         * Content pages run on every client: native clients may send GET (with a
+         * body), browsers forbid bodies on GET, so the web client uses POST.
+         * Every content handler goes through here, which also enforces module
+         * licenses from the signed JWT claim before any page data is produced.
+         * Hiding a tile in the UI is cosmetic - this is the real gate.
+         */
+        fun Route.guarded(path: String?, handler: suspend RoutingContext.() -> Unit) {
+            val wrapped: suspend RoutingContext.() -> Unit = {
+                val module = moduleForContentPath(call.request.path())
+                if (module != null && module !in call.callerModules(allowAnonymousModules)) {
+                    call.respond(
+                        HttpStatusCode.Forbidden,
+                        BackendError(
+                            HttpStatusCode.Forbidden.value,
+                            "Your plan doesn't include this module. Contact your administrator to unlock it.",
+                        ),
+                    )
+                } else {
+                    handler()
+                }
+            }
+            if (path == null) {
+                get(wrapped)
+                post(wrapped)
+            } else {
+                get(path, wrapped)
+                post(path, wrapped)
+            }
+        }
+
+        // Local helpers so every content route below is guarded without repeating it.
+        fun Route.getOrPost(path: String, handler: suspend RoutingContext.() -> Unit) = guarded(path, handler)
+        fun Route.getOrPost(handler: suspend RoutingContext.() -> Unit) = guarded(null, handler)
+
         get("/") {
             call.respondText("Hello World!")
         }
@@ -155,10 +182,11 @@ fun Application.configureRouting(
         route("content") {
             getOrPost("index") {
                 val roles = call.roles()
+                val licenses = call.callerModules(allowAnonymousModules)
                 call.respond(
                     indexPage(
                         messages = call.messages(),
-                        apps = appsFor(roles),
+                        apps = appsFor(roles, licenses),
                         username = call.username(),
                         info = runtime.info(demoData = backendHost == null),
                     ),
@@ -277,7 +305,7 @@ fun Application.configureRouting(
                     if (data["issue"] != null && id != null) {
                         backendApi.reportDeliveryIssue(id, data["delivery-issue"]?.jsonPrimitive?.content.orEmpty())
                     }
-                    call.respond(deliveryDetailPage(call.messages(), backendApi, id))
+                    call.respond(deliveryDetailPage(call.messages(), backendApi, id, viewport = call.viewport()))
                 }
             }
 
@@ -547,7 +575,11 @@ fun Application.configureRouting(
                     // Self-contained deployment (e.g. Vercel): authenticate against the mock users.
                     when (val result = authService.login(user.username, user.password)) {
                         is LoginResult.Success -> call.respond(
-                            RouteTokenResponse(result.token, result.validUntil, routesFor(result.roles)),
+                            RouteTokenResponse(
+                                result.token,
+                                result.validUntil,
+                                routesFor(result.roles, result.licenses),
+                            ),
                         )
                         LoginResult.WrongPassword -> call.respond(
                             HttpStatusCode.Unauthorized,
@@ -570,11 +602,16 @@ fun Application.configureRouting(
                                 ?: error("Backend did not return a token")
                             val roles = payload["roles"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet()
                                 ?: setOf("user")
+                            // Entitlements come from the backend token response. Older
+                            // backends without a licenses field keep the legacy role-only
+                            // routes; new deployments should always return licenses.
+                            val licenses = payload["licenses"]?.jsonArray
+                                ?.map { it.jsonPrimitive.content }?.toSet()
                             // Token validity comes from the backend; older backends that
                             // do not send it get a one-hour local assumption.
                             val validUntil = payload["validUntil"]?.jsonPrimitive?.longOrNull
                                 ?: (System.currentTimeMillis() + 3_600_000L)
-                            call.respond(RouteTokenResponse(token, validUntil, routesFor(roles)))
+                            call.respond(RouteTokenResponse(token, validUntil, routesFor(roles, licenses)))
                         },
                         errorHandler = {
                             when (response.status) {
@@ -622,6 +659,19 @@ fun Application.configureRouting(
 }
 
 private fun ApplicationCall.messages(): Messages = Messages.forLanguage(language())
+
+/** Window size class of the client (X-SDUI-Viewport); older clients without it get the compact layout. */
+private fun ApplicationCall.viewport(): ViewportBucket =
+    ViewportBucket.fromHeaderValue(request.headers[SduiVersion.VIEWPORT_HEADER])
+
+/**
+ * Modules the caller is entitled to, read only from the verified JWT claim.
+ * Never from request data: a client must not be able to grant itself a license.
+ */
+private fun ApplicationCall.callerModules(allowAnonymousModules: Boolean): Set<String> =
+    principal<JWTPrincipal>()?.payload?.getClaim("licenses")
+        ?.asList(String::class.java)?.toSet()
+        ?: if (allowAnonymousModules) ALL_MODULES else emptySet()
 
 private fun ApplicationCall.roles(): Set<String> =
     principal<JWTPrincipal>()?.payload?.getClaim("roles")?.asList(String::class.java)?.toSet()

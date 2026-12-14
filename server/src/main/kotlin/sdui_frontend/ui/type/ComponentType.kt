@@ -25,5 +25,14 @@ enum class ComponentType {
     QR_CODE,
     MAP_TRAIL,
     IMAGE_CAPTURE,
-    SPACER
+    SPACER,
+
+    /** Responsive grid; data carries "phoneColumns:tabletColumns:expandedColumns" (see ViewportBucket). */
+    GRID,
+
+    /** Swipeable image carousel; children are IMAGE components, dataKey holds the current page index. */
+    IMAGE_SWIPER,
+
+    /** Row of selectable chips; options + current value bound to dataKey. */
+    CHIP_GROUP
 }

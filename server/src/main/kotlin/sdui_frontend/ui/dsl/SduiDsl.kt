@@ -75,6 +75,33 @@ class UiScope internal constructor(
     }
 
     /**
+     * Responsive grid: the client reflows [content] into [phoneColumns]
+     * columns on phones (<600dp), [tabletColumns] from 600dp and
+     * [expandedColumns] from 840dp, without another server round-trip -
+     * use this for density (tiles, cards), and the request's ViewportBucket
+     * only when the page structure itself should change with the width.
+     * The gap between cells comes from `Modifier.spacing(...)`.
+     */
+    fun Grid(
+        phoneColumns: Int = 2,
+        tabletColumns: Int = 3,
+        expandedColumns: Int = 4,
+        modifier: SduiModifier = Modifier,
+        action: (CAction.() -> Unit)? = null,
+        content: UiScope.() -> Unit = {},
+    ) {
+        val component = AppComponent(
+            id = ids.next("grid"),
+            type = ComponentType.GRID,
+            action = action?.let { CAction().apply(it) },
+            style = modifier.toCStyle(),
+            data = kotlinx.serialization.json.JsonPrimitive(gridColumnsData(phoneColumns, tabletColumns, expandedColumns)),
+        )
+        parent.children?.add(component)
+        UiScope(component, ids).content()
+    }
+
+    /**
      * Conditional block: [content] is only shown on the client while the
      * page-data value of [key] is set (or equals [equals]).
      */
@@ -260,6 +287,58 @@ class UiScope internal constructor(
     }
 
     /**
+     * Swipeable image carousel. Each URL becomes an IMAGE child; the client
+     * shows a pager with dots and reports the current page index under [key].
+     */
+    fun ImageSwiper(
+        images: List<String>,
+        key: String? = null,
+        label: String? = null,
+        modifier: SduiModifier = Modifier,
+    ) {
+        val bound = key ?: ids.next("swiper")
+        val component = AppComponent(
+            id = bound,
+            type = ComponentType.IMAGE_SWIPER,
+            style = modifier.toCStyle(),
+            label = label,
+        ).apply { dataKey = bound }
+        images.forEach { url ->
+            component.children?.add(
+                TopLevelWidget.image(id = ids.next("swiper-image"), url = url, style = null),
+            )
+        }
+        parent.children?.add(component)
+    }
+
+    /**
+     * Row of selectable chips. The chip matching the current page-data value
+     * of [key] is highlighted; tapping another chip updates that value and
+     * runs [onClick] (if any). Use for article versions, size/finish choices, etc.
+     */
+    fun ChipGroup(
+        key: String,
+        options: List<String>,
+        selected: String? = null,
+        label: String? = null,
+        modifier: SduiModifier = Modifier,
+        onClick: (CAction.() -> Unit)? = null,
+    ) {
+        parent.children?.add(
+            AppComponent(
+                id = key,
+                type = ComponentType.CHIP_GROUP,
+                action = onClick?.let { CAction().apply(it) },
+                style = modifier.toCStyle(),
+                data = kotlinx.serialization.json.JsonPrimitive(selected.orEmpty()),
+                dataKey = key,
+                label = label,
+                options = options,
+            ),
+        )
+    }
+
+    /**
      * Photo/document capture bound to [key]: asks the client for the camera
      * capability; the saved file path flows back under [key].
      */
@@ -400,11 +479,33 @@ fun LazyRow(
     content: UiScope.() -> Unit = {},
 ): AppComponent = root(ComponentType.SCROLL_HORIZONTAL, modifier, action, content)
 
+/** Root-level responsive grid; see [UiScope.Grid]. */
+fun Grid(
+    phoneColumns: Int = 2,
+    tabletColumns: Int = 3,
+    expandedColumns: Int = 4,
+    modifier: SduiModifier = Modifier,
+    action: (CAction.() -> Unit)? = null,
+    content: UiScope.() -> Unit = {},
+): AppComponent = root(
+    ComponentType.GRID,
+    modifier,
+    action,
+    data = gridColumnsData(phoneColumns, tabletColumns, expandedColumns),
+    content = content,
+)
+
+/** The GRID wire encoding: "phone:tablet:expanded", each clamped to 1..6. */
+internal fun gridColumnsData(phoneColumns: Int, tabletColumns: Int, expandedColumns: Int): String =
+    listOf(phoneColumns, tabletColumns, expandedColumns)
+        .joinToString(":") { it.coerceIn(1, 6).toString() }
+
 private fun root(
     type: ComponentType,
     modifier: SduiModifier,
     action: (CAction.() -> Unit)?,
     content: UiScope.() -> Unit,
+    data: String? = null,
 ): AppComponent {
     val ids = IdGenerator()
     val root = AppComponent(
@@ -412,6 +513,7 @@ private fun root(
         type = type,
         action = action?.let { CAction().apply(it) },
         style = modifier.toCStyle(),
+        data = data?.let { kotlinx.serialization.json.JsonPrimitive(it) },
     )
     UiScope(root, ids).content()
     return root

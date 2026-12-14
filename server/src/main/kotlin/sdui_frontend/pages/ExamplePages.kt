@@ -3,6 +3,7 @@ package sdui_frontend.pages
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.domain.DeliveryStatus
 import sdui_frontend.domain.PickingStatus
+import sdui_frontend.domain.Product
 import sdui_frontend.domain.toEuro
 import sdui_frontend.i18n.Messages
 import sdui_frontend.plugins.ServerInfo
@@ -190,13 +191,14 @@ fun indexPage(
         val groupApps = apps.filter { it.route in routes }
         if (groupApps.isNotEmpty()) {
             sectionTitle(messages[groupKey])
-            groupApps.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth().spacing(12)) {
-                    pair.forEach { app -> appTile(app, messages, Modifier.weight(1f)) }
-                    if (pair.size == 1) {
-                        Box(Modifier.weight(1f)) {}
-                    }
-                }
+            // Responsive: 2 tiles on phones, 3 on tablets, 4 on desktop/wide web.
+            Grid(
+                phoneColumns = 2,
+                tabletColumns = 3,
+                expandedColumns = 4,
+                modifier = Modifier.fillMaxWidth().spacing(12),
+            ) {
+                groupApps.forEach { app -> appTile(app, messages, Modifier.fillMaxWidth()) }
             }
         }
     }
@@ -330,6 +332,13 @@ suspend fun posPage(messages: Messages, api: BackendApi, room: String? = null): 
         if (products.isEmpty()) {
             card { Text(messages["shop.noArticles"], Modifier.color(C_MUTED).fontSize(14)) }
         }
+        // Responsive: one wide card per row on phones, 2-3 per row on larger screens.
+        Grid(
+            phoneColumns = 1,
+            tabletColumns = 2,
+            expandedColumns = 3,
+            modifier = Modifier.fillMaxWidth().spacing(14),
+        ) {
         products.forEach { product ->
             val stock = stockById[product.id]
             Column(
@@ -367,6 +376,7 @@ suspend fun posPage(messages: Messages, api: BackendApi, room: String? = null): 
                 }
             }
         }
+        }
         sectionTitle(messages["shop.services"])
         Text(messages["shop.servicesHint"], Modifier.color(C_MUTED).fontSize(13))
         services.forEach { service ->
@@ -389,7 +399,24 @@ suspend fun posPage(messages: Messages, api: BackendApi, room: String? = null): 
     }
 }
 
-/** Article detail: finish (variant), quantity, stock, and add-to-cart with variant + qty. */
+/** Deterministic demo photos for an article (the client caches these URLs). */
+private fun articleImages(product: Product): List<String> = (1..3).map { index ->
+    "https://picsum.photos/seed/${product.id}-$index/900/600"
+}
+
+/** Article versions of the same furniture piece; the first one is the current revision. */
+private fun articleVersions(product: Product): List<String> {
+    val base = product.articleNo.substringBefore('/').ifBlank { product.id.uppercase() }
+    fun previous(revision: Char): Char = if (revision in 'B'..'Z') revision - 1 else 'A'
+    val current = product.version.firstOrNull()?.uppercaseChar() ?: 'A'
+    return listOf(
+        product.articleLabel.ifBlank { "$base · Rev. $current" },
+        "$base/10 · Rev. ${previous(current)}",
+        "$base/20 · Rev. ${previous(previous(current))}",
+    )
+}
+
+/** Article detail: photo swiper, versions, finish (variant), quantity, stock, add-to-cart. */
 suspend fun productDetailPage(messages: Messages, api: BackendApi, productId: String?): AppComponent {
     val product = productId?.let { api.product(it) }
     val stockItem = productId?.let { api.inventoryItem(it) }
@@ -400,6 +427,22 @@ suspend fun productDetailPage(messages: Messages, api: BackendApi, productId: St
             return@LazyColumn
         }
         hero(product.name, product.detail.ifBlank { null }, color = C_PRIMARY)
+        sectionTitle(messages["shop.gallery"])
+        ImageSwiper(
+            images = articleImages(product),
+            key = "article-image",
+            label = product.name,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        sectionTitle(messages["shop.versions"])
+        ChipGroup(
+            key = "article-version",
+            options = articleVersions(product),
+            selected = product.articleLabel,
+            label = messages["shop.version"],
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(messages["shop.versionHint"], Modifier.color(C_MUTED).fontSize(12))
         card {
             productTile(product.id, 96)
             if (product.articleLabel.isNotBlank()) {
@@ -1223,6 +1266,32 @@ fun galleryPage(messages: Messages) = LazyColumn(
             listOf(52.5200 to 13.4050, 52.5100 to 13.4200, 52.4950 to 13.4300),
             Modifier.fillMaxWidth(),
         )
+    }
+
+    sectionTitle(messages["gallery.responsive"])
+    Text(messages["gallery.responsiveHint"], Modifier.color(C_MUTED).fontSize(13))
+    Grid(
+        phoneColumns = 2,
+        tabletColumns = 3,
+        expandedColumns = 4,
+        modifier = Modifier.fillMaxWidth().spacing(10),
+    ) {
+        val tiles = listOf(
+            "📷" to messages["gallery.photo"],
+            "🗺️" to messages["gallery.map"],
+            "📊" to messages["gallery.chart"],
+            "🔳" to messages["gallery.qr"],
+            "⌨️" to messages["gallery.inputs"],
+            "🎚️" to messages["gallery.toggles"],
+        )
+        tiles.forEach { (icon, label) ->
+            Column(
+                Modifier.fillMaxWidth().color(C_CARD).corner(16).padding(14).spacing(6),
+            ) {
+                Text(icon, Modifier.fontSize(24))
+                Text(label, Modifier.color(C_INK).fontSize(14).bold())
+            }
+        }
     }
 
     sectionTitle(messages["gallery.photo"])

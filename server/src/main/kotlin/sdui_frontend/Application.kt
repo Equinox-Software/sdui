@@ -61,5 +61,6 @@ fun Application.module(dependencies: ServerDependencies) {
         authService,
         dependencies.backendApi,
         dependencies.theme,
+        dependencies.auth.allowAnonymousModules,
     )
 }

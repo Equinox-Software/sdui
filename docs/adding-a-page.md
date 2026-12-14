@@ -51,6 +51,30 @@ DSL essentials:
 - Display widgets: `Badge`, `Progress`, `BarChart(pairs)`, `QrCode(value)`,
   `MapTrail(points)`, `ImageCapture(key, label)` (camera capability),
   `Signature(key, label)`, `Image(url)`, `Divider`, `Spacer`.
+- Responsive widgets: `Grid(phoneColumns, tabletColumns, expandedColumns)` reflows
+  its children locally on the client (no round trip) at Material width classes
+  (<600dp / 600–839dp / ≥840dp). `ImageSwiper(images, key)` renders a swipeable
+  photo carousel with dots and reports the current page index under `key`.
+  `ChipGroup(key, options, selected)` highlights the chip matching the page-data
+  value and updates it on tap - use it for article versions, finishes, filters.
+
+## Responsive pages and licenses
+
+Layout density (how many columns) belongs in `Grid` so it adapts instantly when a
+window is resized. If the *structure* of a page should change with the width
+(e.g. two panes instead of a stacked list), read the client's window size class
+in the route: `call.viewport()` returns `ViewportBucket.COMPACT/MEDIUM/EXPANDED`,
+sent by every client in the `X-SDUI-Viewport` header. Omitting the header falls
+back to compact, so old clients keep working.
+
+Every app is also a licensed module. Roles decide which apps are *relevant* to a
+user; the signed `licenses` claim in the JWT decides which ones they *may open*.
+The server enforces this on every `content` route (including crafted POSTs to
+sub-routes such as `pos/cart`): a client cannot grant itself a license by sending
+one in the request body, and dropping the token grants nothing in real
+deployments. Configure entitlements with `LICENSES=userA:pos,revenue;userB:warehouse`.
+When that variable is absent the server behaves as a self-contained demo and
+grants all demo users every module.
 
 ## 2. Localize
 

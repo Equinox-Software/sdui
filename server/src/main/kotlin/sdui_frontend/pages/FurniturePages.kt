@@ -1,6 +1,7 @@
 package sdui_frontend.pages
 
 import sdui_frontend.backend.BackendApi
+import sdui_frontend.domain.InventoryItem
 import sdui_frontend.domain.InvoiceStatus
 import sdui_frontend.domain.toEuro
 import sdui_frontend.i18n.Messages
@@ -53,7 +54,7 @@ internal fun UiScope.navRow(
 
 private fun UiScope.kpiCard(label: String, cents: Int, icon: String, color: Long) {
     Column(
-        Modifier.weight(1f).color(color).corner(18).padding(14).spacing(2),
+        Modifier.fillMaxWidth().color(color).corner(18).padding(14).spacing(2),
     ) {
         Text(icon, Modifier.fontSize(20))
         Text(label, Modifier.color(C_WHITE_SOFT).fontSize(12).bold())
@@ -75,11 +76,15 @@ suspend fun revenuePage(messages: Messages, api: BackendApi, statusFilter: Strin
             badge = messages.format("revenue.paidCount", summary.paidCount),
             color = C_GREEN,
         )
-        Row(Modifier.fillMaxWidth().spacing(10)) {
+        // Responsive: 2x2 on phones/tablets, all four in a row on wide screens.
+        Grid(
+            phoneColumns = 2,
+            tabletColumns = 2,
+            expandedColumns = 4,
+            modifier = Modifier.fillMaxWidth().spacing(10),
+        ) {
             kpiCard(messages["revenue.today"], summary.todayCents, "☀️", C_GREEN)
             kpiCard(messages["revenue.week"], summary.weekCents, "📅", C_TEAL)
-        }
-        Row(Modifier.fillMaxWidth().spacing(10)) {
             kpiCard(messages["revenue.month"], summary.monthCents, "🗓️", C_BLUE)
             kpiCard(messages["revenue.open"], summary.openCents, "🧾", C_AMBER)
         }
@@ -284,35 +289,45 @@ suspend fun inventoryPage(
         if (items.isEmpty()) {
             card { Text(messages["inventory.empty"], Modifier.color(C_MUTED).fontSize(14)) }
         }
-        items.forEach { item ->
-            Column(
-                Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(4),
-                action = { navigate("inventory/item", "sku" to item.sku) },
-            ) {
-                Row(Modifier.fillMaxWidth()) {
-                    Text(departmentIcon(item.department), Modifier.fontSize(24))
-                    Column(Modifier.padding(start = 10).weight(1f).spacing(2)) {
-                        Text(item.name, Modifier.color(C_INK).fontSize(16).bold())
-                        Text(
-                            "${item.sku} · ${item.warehouse} · ${item.location}",
-                            Modifier.color(C_MUTED).fontSize(12),
-                        )
-                    }
-                    Text("›", Modifier.color(C_MUTED).fontSize(24).bold())
-                }
-                Row(Modifier.spacing(8)) {
-                    Badge(
-                        messages.format("inventory.available", item.available),
-                        Modifier,
-                    )
-                    Text(
-                        "${messages["inventory.onHand"]}: ${item.onHand} · ${messages["inventory.reserved"]}: ${item.reserved}",
-                        Modifier.color(C_MUTED).fontSize(12),
-                    )
-                    if (item.low) {
-                        Text("⚠️ " + messages["inventory.low"], Modifier.color(C_AMBER).fontSize(12).bold())
-                    }
-                }
+        // Responsive: stacked rows on phones, 2-3 cards per row on larger screens.
+        Grid(
+            phoneColumns = 1,
+            tabletColumns = 2,
+            expandedColumns = 3,
+            modifier = Modifier.fillMaxWidth().spacing(12),
+        ) {
+            items.forEach { item -> inventoryItemCard(messages, item) }
+        }
+    }
+}
+
+private fun UiScope.inventoryItemCard(messages: Messages, item: InventoryItem) {
+    Column(
+        Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(4),
+        action = { navigate("inventory/item", "sku" to item.sku) },
+    ) {
+        Row(Modifier.fillMaxWidth()) {
+            Text(departmentIcon(item.department), Modifier.fontSize(24))
+            Column(Modifier.padding(start = 10).weight(1f).spacing(2)) {
+                Text(item.name, Modifier.color(C_INK).fontSize(16).bold())
+                Text(
+                    "${item.sku} · ${item.warehouse} · ${item.location}",
+                    Modifier.color(C_MUTED).fontSize(12),
+                )
+            }
+            Text("›", Modifier.color(C_MUTED).fontSize(24).bold())
+        }
+        Row(Modifier.spacing(8)) {
+            Badge(
+                messages.format("inventory.available", item.available),
+                Modifier,
+            )
+            Text(
+                "${messages["inventory.onHand"]}: ${item.onHand} · ${messages["inventory.reserved"]}: ${item.reserved}",
+                Modifier.color(C_MUTED).fontSize(12),
+            )
+            if (item.low) {
+                Text("⚠️ " + messages["inventory.low"], Modifier.color(C_AMBER).fontSize(12).bold())
             }
         }
     }

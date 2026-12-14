@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.backend.HttpBackendApi
 import sdui_frontend.backend.MockBackendApi
+import sdui_frontend.pages.ALL_MODULES
 import sdui_frontend.theme.ThemeConfig
 import sdui_frontend.theme.ThemeSource
 import sdui_frontend.network.createBackendClient
@@ -50,15 +51,30 @@ fun AuthConfig.Companion.fromEnvironment(): AuthConfig {
             Base64.getDecoder().decode(System.getenv("JWT_PRIVATE_KEY") ?: DEFAULT_PRIVATE_KEY),
         ),
     ) as RSAPrivateKey
+    val users = (System.getenv("AUTH_USERS") ?: "admin:admin,pos:pos,delivery:delivery,inhouse:inhouse,warehouse:warehouse,user:user")
+        .split(',')
+        .mapNotNull { entry -> entry.split(':').takeIf { it.size == 2 }?.let { it[0] to it[1] } }
+        .toMap()
+    // Licenses are the commercial truth: "userA:pos,revenue;userB:warehouse".
+    // Without configuration this is a self-contained demo, so every demo user
+    // gets every module; once configured, unlisted users get nothing.
+    val licensesEnv = System.getenv("LICENSES")
+    val licenses: Map<String, Set<String>> = if (licensesEnv.isNullOrBlank()) {
+        users.keys.associateWith { ALL_MODULES }
+    } else {
+        licensesEnv.split(';').mapNotNull { entry ->
+            entry.split(':').takeIf { it.size == 2 }?.let { (user, modules) ->
+                user to modules.split(',').map { it.trim() }.filter { it.isNotBlank() }.toSet()
+            }
+        }.toMap()
+    }
     return AuthConfig(
         issuer = issuer,
         audience = System.getenv("JWT_AUDIENCE") ?: "$issuer/hello",
         realm = System.getenv("JWT_REALM") ?: "realmeeee",
         keyId = System.getenv("JWT_KEY_ID") ?: DEFAULT_KEY_ID,
-        users = (System.getenv("AUTH_USERS") ?: "admin:admin,pos:pos,delivery:delivery,inhouse:inhouse,warehouse:warehouse,user:user")
-            .split(',')
-            .mapNotNull { entry -> entry.split(':').takeIf { it.size == 2 }?.let { it[0] to it[1] } }
-            .toMap(),
+        users = users,
+        licenses = licenses,
         signingKey = privateKey,
     )
 }

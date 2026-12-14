@@ -1,6 +1,7 @@
 package sdui_frontend.pages
 
 import sdui_frontend.backend.BackendApi
+import sdui_frontend.domain.Delivery
 import sdui_frontend.domain.DeliveryStatus
 import sdui_frontend.domain.ProductionStage
 import sdui_frontend.domain.PurchaseStatus
@@ -16,6 +17,7 @@ import sdui_frontend.ui.dsl.Row
 import sdui_frontend.ui.dsl.Text
 import sdui_frontend.ui.dsl.UiScope
 import sdui_frontend.ui.dsl.carry
+import sdui_frontend.ui.viewport.ViewportBucket
 import sdui_frontend.ui.dsl.dialog
 import sdui_frontend.ui.dsl.navigate
 import sdui_frontend.ui.dsl.toast
@@ -388,7 +390,12 @@ suspend fun serviceDetailPage(messages: Messages, api: BackendApi, ticketId: Str
 
 // --- Delivery detail ---
 
-suspend fun deliveryDetailPage(messages: Messages, api: BackendApi, deliveryId: String?): AppComponent {
+suspend fun deliveryDetailPage(
+    messages: Messages,
+    api: BackendApi,
+    deliveryId: String?,
+    viewport: ViewportBucket = ViewportBucket.COMPACT,
+): AppComponent {
     val delivery = deliveryId?.let { api.deliveryById(it) }
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (delivery == null) {
@@ -402,24 +409,22 @@ suspend fun deliveryDetailPage(messages: Messages, api: BackendApi, deliveryId: 
             badge = messages["delivery.status." + delivery.status.name.lowercase()],
             color = C_TEAL,
         )
-        card {
-            Text("🕐 ${delivery.windowLabel}", Modifier.color(C_INK).fontSize(15).bold())
-            if (delivery.phone.isNotBlank()) {
-                Text("📞 ${delivery.phone}", Modifier.color(C_MUTED).fontSize(13))
+        if (viewport == ViewportBucket.COMPACT) {
+            // Phones: info and items stacked in one column.
+            deliveryInfoCard(messages, delivery)
+            sectionTitle(messages["delivery.items"])
+            deliveryItemsCard(delivery)
+        } else {
+            // Tablets/desktop: info and items side by side instead of one long scroll.
+            Row(Modifier.fillMaxWidth().spacing(14)) {
+                Column(Modifier.weight(1f).spacing(14)) {
+                    deliveryInfoCard(messages, delivery)
+                }
+                Column(Modifier.weight(1f).spacing(14)) {
+                    sectionTitle(messages["delivery.items"])
+                    deliveryItemsCard(delivery)
+                }
             }
-            if (delivery.driver.isNotBlank()) {
-                Text("🧑 ${delivery.driver}", Modifier.color(C_MUTED).fontSize(13))
-            }
-            if (delivery.assembly) {
-                Text("🔧 " + messages["delivery.assembly"], Modifier.color(C_TEAL).fontSize(14).bold())
-            }
-        }
-        sectionTitle(messages["delivery.items"])
-        card {
-            if (delivery.items.isEmpty()) {
-                Text("-", Modifier.color(C_MUTED).fontSize(14))
-            }
-            delivery.items.forEach { item -> Text("📦 $item", Modifier.color(C_INK).fontSize(14)) }
         }
         sectionTitle(messages["delivery.route"])
         card {
@@ -467,6 +472,30 @@ suspend fun deliveryDetailPage(messages: Messages, api: BackendApi, deliveryId: 
             }
         }
         ghostButton(messages["common.back"]) { navigate("delivery") }
+    }
+}
+
+private fun UiScope.deliveryInfoCard(messages: Messages, delivery: Delivery) {
+    card {
+        Text("🕐 ${delivery.windowLabel}", Modifier.color(C_INK).fontSize(15).bold())
+        if (delivery.phone.isNotBlank()) {
+            Text("📞 ${delivery.phone}", Modifier.color(C_MUTED).fontSize(13))
+        }
+        if (delivery.driver.isNotBlank()) {
+            Text("🧑 ${delivery.driver}", Modifier.color(C_MUTED).fontSize(13))
+        }
+        if (delivery.assembly) {
+            Text("🔧 " + messages["delivery.assembly"], Modifier.color(C_TEAL).fontSize(14).bold())
+        }
+    }
+}
+
+private fun UiScope.deliveryItemsCard(delivery: Delivery) {
+    card {
+        if (delivery.items.isEmpty()) {
+            Text("-", Modifier.color(C_MUTED).fontSize(14))
+        }
+        delivery.items.forEach { item -> Text("📦 $item", Modifier.color(C_INK).fontSize(14)) }
     }
 }
 

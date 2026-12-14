@@ -21,6 +21,9 @@ object SduiVersion {
     const val API = 3
     const val MIN_CLIENT_API = 3
     const val CLIENT_VERSION_HEADER = "X-SDUI-Client-Version"
+
+    /** Window size class the client currently shows ("compact"/"medium"/"expanded"); see ui.viewport.ViewportBucket. */
+    const val VIEWPORT_HEADER = "X-SDUI-Viewport"
 }
 
 @Serializable

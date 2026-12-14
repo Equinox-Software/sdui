@@ -1,10 +1,16 @@
 package sdui_frontend.pages
 
-/** An app (route + title) a user can open, gated by roles. */
+/**
+ * An app (route + title) a user can open. Roles decide who may use it; the
+ * [module] is the licensed entitlement the backend checks on every content
+ * request, so a client cannot reach a module it has not paid for just by
+ * crafting a route (the UI only ever hides the tile - the server enforces it).
+ */
 data class SduiApp(
     val route: String,
     val titleKey: String,
     val roles: Set<String>,
+    val module: String = route,
 )
 
 val SDUI_APPS = listOf(
@@ -33,8 +39,27 @@ val SDUI_APPS = listOf(
     SduiApp("b", "index.basics", setOf("admin", "user")),
 )
 
-fun appsFor(roles: Set<String>): List<SduiApp> =
-    SDUI_APPS.filter { app -> app.roles.any { it in roles } }
+/** All modules that require a paid license (every app is its own module). */
+val ALL_MODULES: Set<String> = SDUI_APPS.map { it.module }.toSet()
 
-fun routesFor(roles: Set<String>): List<String> =
-    listOf("index") + appsFor(roles).map { it.route }
+fun appsFor(roles: Set<String>, licenses: Set<String>? = null): List<SduiApp> =
+    SDUI_APPS.filter { app ->
+        app.roles.any { it in roles } && (licenses == null || app.module in licenses)
+    }
+
+fun routesFor(roles: Set<String>, licenses: Set<String>? = null): List<String> =
+    listOf("index") + appsFor(roles, licenses).map { it.route }
+
+/**
+ * Maps any content path (including sub-routes and downloads) to the licensed
+ * module that owns it. Returns null for paths that are not apps (playground
+ * pages, unknown routes) - those are public.
+ */
+fun moduleForContentPath(path: String): String? {
+    val rest = path.substringAfter("/content/", path).trimStart('/')
+    if (rest.isEmpty()) return null
+    val segments = rest.split('/').filter { it.isNotBlank() }
+    val top = segments.firstOrNull() ?: return null
+    // Every app route is a module; sub-routes belong to their parent module.
+    return if (top in ALL_MODULES) top else null
+}
