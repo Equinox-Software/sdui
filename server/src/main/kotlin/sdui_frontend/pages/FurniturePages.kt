@@ -1,5 +1,20 @@
 package sdui_frontend.pages
 
+import sdui_frontend.mvvm.PageContext
+import sdui_frontend.mvvm.PageInput
+import sdui_frontend.viewmodel.CustomerDetailUiState
+import sdui_frontend.viewmodel.CustomerDetailViewModel
+import sdui_frontend.viewmodel.CustomersUiState
+import sdui_frontend.viewmodel.CustomersViewModel
+import sdui_frontend.viewmodel.InventoryItemUiState
+import sdui_frontend.viewmodel.InventoryItemViewModel
+import sdui_frontend.viewmodel.InventoryUiState
+import sdui_frontend.viewmodel.InventoryViewModel
+import sdui_frontend.viewmodel.InvoiceDetailUiState
+import sdui_frontend.viewmodel.InvoiceDetailViewModel
+import sdui_frontend.viewmodel.RevenueUiState
+import sdui_frontend.viewmodel.RevenueViewModel
+import sdui_frontend.viewmodel.CheckoutViewModel
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.domain.InventoryItem
 import sdui_frontend.domain.InvoiceStatus
@@ -64,11 +79,10 @@ private fun UiScope.kpiCard(label: String, cents: Int, icon: String, color: Long
 
 // --- Revenue ---
 
-suspend fun revenuePage(messages: Messages, api: BackendApi, statusFilter: String? = null): AppComponent {
-    val summary = api.revenueSummary()
-    val invoices = api.invoices().filter { invoice ->
-        statusFilter.isNullOrBlank() || statusFilter == "ALL" || invoice.status.name == statusFilter
-    }
+fun revenueView(messages: Messages, state: RevenueUiState): AppComponent {
+    val summary = state.summary
+    val invoices = state.invoices
+    val statusFilter = state.statusFilter
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(
             title = messages["revenue.title"],
@@ -152,8 +166,8 @@ suspend fun revenuePage(messages: Messages, api: BackendApi, statusFilter: Strin
     }
 }
 
-suspend fun invoiceDetailPage(messages: Messages, api: BackendApi, invoiceId: String?): AppComponent {
-    val invoice = invoiceId?.let { api.invoice(it) }
+fun invoiceDetailView(messages: Messages, state: InvoiceDetailUiState): AppComponent {
+    val invoice = state.invoice
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (invoice == null) {
             hero(messages["revenue.invoiceMissing"], color = C_SLATE)
@@ -243,19 +257,11 @@ private fun departmentIcon(department: String): String = when (department) {
     else -> "📦"
 }
 
-suspend fun inventoryPage(
-    messages: Messages,
-    api: BackendApi,
-    query: String? = null,
-    lowOnly: Boolean = false,
-): AppComponent {
-    val all = api.inventoryItems()
-    val lowCount = all.count { it.low }
-    val q = query?.trim()?.lowercase().orEmpty()
-    val items = all.filter { item ->
-        (!lowOnly || item.low) &&
-            (q.isBlank() || item.name.lowercase().contains(q) || item.sku.lowercase().contains(q) || item.department.lowercase().contains(q))
-    }
+fun inventoryView(messages: Messages, state: InventoryUiState): AppComponent {
+    val lowCount = state.lowCount
+    val query = state.query
+    val lowOnly = state.lowOnly
+    val items = state.items
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(
             title = messages["inventory.title"],
@@ -333,9 +339,9 @@ private fun UiScope.inventoryItemCard(messages: Messages, item: InventoryItem) {
     }
 }
 
-suspend fun inventoryItemPage(messages: Messages, api: BackendApi, sku: String?): AppComponent {
-    val item = sku?.let { api.inventoryItem(it) }
-    val movements = item?.let { api.stockMovements(it.sku) }.orEmpty()
+fun inventoryItemView(messages: Messages, state: InventoryItemUiState): AppComponent {
+    val item = state.item
+    val movements = state.movements
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (item == null) {
             hero(messages["inventory.itemMissing"], color = C_SLATE)
@@ -442,15 +448,12 @@ suspend fun inventoryItemPage(messages: Messages, api: BackendApi, sku: String?)
 
 // --- Customers ---
 
-suspend fun customersPage(
-    messages: Messages,
-    api: BackendApi,
-    query: String? = null,
-    select: Boolean = false,
-    returnTo: String? = null,
-): AppComponent {
-    val customers = if (query.isNullOrBlank()) api.customers() else api.searchCustomers(query)
-    val invoices = api.invoices()
+fun customersView(messages: Messages, state: CustomersUiState.Listing): AppComponent {
+    val customers = state.customers
+    val invoices = state.invoices
+    val query = state.query
+    val select = state.select
+    val returnTo = state.returnTo
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(messages["customers.title"], messages["customers.subtitle"], color = C_BLUE)
         card {
@@ -530,10 +533,10 @@ suspend fun customersPage(
     }
 }
 
-suspend fun customerDetailPage(messages: Messages, api: BackendApi, customerId: String?): AppComponent {
-    val customer = customerId?.let { api.customer(it) }
-    val customerInvoices = customer?.let { api.invoices().filter { inv -> inv.customerId == it.id } }.orEmpty()
-    val customerDeliveries = customer?.let { api.deliveries().filter { d -> d.customer == it.name } }.orEmpty()
+fun customerDetailView(messages: Messages, state: CustomerDetailUiState): AppComponent {
+    val customer = state.customer
+    val customerInvoices = state.invoices
+    val customerDeliveries = state.deliveries
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (customer == null) {
             hero(messages["customers.missing"], color = C_SLATE)
@@ -606,3 +609,55 @@ suspend fun customerDetailPage(messages: Messages, api: BackendApi, customerId: 
         }
     }
 }
+
+
+// --- Compatibility adapters (pre-MVVM page signatures) ---
+// See ExamplePages: build typed input, run the ViewModel, render the View.
+
+suspend fun revenuePage(messages: Messages, api: BackendApi, statusFilter: String? = null): AppComponent =
+    revenueView(messages, RevenueViewModel(api).uiState(PageInput.of("status" to statusFilter), PageContext(messages)))
+
+suspend fun invoiceDetailPage(messages: Messages, api: BackendApi, invoiceId: String?): AppComponent =
+    invoiceDetailView(messages, InvoiceDetailViewModel(api).uiState(PageInput.of("id" to invoiceId), PageContext(messages)))
+
+suspend fun inventoryPage(
+    messages: Messages,
+    api: BackendApi,
+    query: String? = null,
+    lowOnly: Boolean = false,
+): AppComponent = inventoryView(
+    messages,
+    InventoryViewModel(api).uiState(
+        PageInput.of("inv-query" to query, "low" to if (lowOnly) "1" else "0"),
+        PageContext(messages),
+    ),
+)
+
+suspend fun inventoryItemPage(messages: Messages, api: BackendApi, sku: String?): AppComponent =
+    inventoryItemView(messages, InventoryItemViewModel(api).uiState(PageInput.of("sku" to sku), PageContext(messages)))
+
+suspend fun customersPage(
+    messages: Messages,
+    api: BackendApi,
+    query: String? = null,
+    select: Boolean = false,
+    returnTo: String? = null,
+): AppComponent {
+    val state = CustomersViewModel(api).uiState(
+        PageInput.of("customer-query" to query, "select" to if (select) "1" else "0", "returnTo" to returnTo),
+        PageContext(messages),
+    )
+    return when (state) {
+        is CustomersUiState.Listing -> customersView(messages, state)
+        is CustomersUiState.RedirectToCheckout -> checkoutView(
+            messages,
+            CheckoutViewModel(api).uiState(
+                PageInput.of("payment" to state.payment, "customer" to state.customerId),
+                PageContext(messages),
+            ),
+        )
+    }
+}
+
+suspend fun customerDetailPage(messages: Messages, api: BackendApi, customerId: String?): AppComponent =
+    customerDetailView(messages, CustomerDetailViewModel(api).uiState(PageInput.of("id" to customerId), PageContext(messages)))

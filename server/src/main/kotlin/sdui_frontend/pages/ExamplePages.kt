@@ -1,5 +1,29 @@
 package sdui_frontend.pages
 
+import sdui_frontend.mvvm.PageContext
+import sdui_frontend.mvvm.PageInput
+import sdui_frontend.viewmodel.CartUiState
+import sdui_frontend.viewmodel.CartViewModel
+import sdui_frontend.viewmodel.CheckoutUiState
+import sdui_frontend.viewmodel.CheckoutViewModel
+import sdui_frontend.viewmodel.DeliveryUiState
+import sdui_frontend.viewmodel.DeliveryViewModel
+import sdui_frontend.viewmodel.IndexUiState
+import sdui_frontend.viewmodel.InhouseUiState
+import sdui_frontend.viewmodel.InhouseViewModel
+import sdui_frontend.viewmodel.NotificationsUiState
+import sdui_frontend.viewmodel.OrderUiState
+import sdui_frontend.viewmodel.OrderViewModel
+import sdui_frontend.viewmodel.PalletUiState
+import sdui_frontend.viewmodel.PalletViewModel
+import sdui_frontend.viewmodel.PosUiState
+import sdui_frontend.viewmodel.PosViewModel
+import sdui_frontend.viewmodel.ProductDetailUiState
+import sdui_frontend.viewmodel.ProductDetailViewModel
+import sdui_frontend.viewmodel.StorageUiState
+import sdui_frontend.viewmodel.StorageViewModel
+import sdui_frontend.viewmodel.WarehouseUiState
+import sdui_frontend.viewmodel.WarehouseViewModel
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.domain.DeliveryStatus
 import sdui_frontend.domain.PickingStatus
@@ -289,15 +313,15 @@ private fun UiScope.productTile(productId: String, size: Int) {
     }
 }
 
-suspend fun posPage(messages: Messages, api: BackendApi, room: String? = null): AppComponent {
-    val all = api.products()
-    val departments = all.filter { it.kind == "product" }.map { it.department }.distinct()
-    val products = all.filter { it.kind == "product" && (room.isNullOrBlank() || room == "All" || it.department == room) }
-    val services = all.filter { it.kind == "service" }
-    val cart = api.cart()
-    val cartSize = cart.sumOf { it.quantity }
-    val cartTotal = cart.sumOf { it.subtotalCents }
-    val stockById = products.associate { it.id to api.inventoryItem(it.id) }
+/** POS overview View: renders [PosUiState] only - fetching and filtering live in PosViewModel. */
+fun posView(messages: Messages, state: PosUiState): AppComponent {
+    val departments = state.departments
+    val products = state.products
+    val services = state.services
+    val room = state.room
+    val cartSize = state.cartSize
+    val cartTotal = state.cartTotalCents
+    val stockById = state.stockById
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(
             title = messages["shop.title"],
@@ -399,27 +423,10 @@ suspend fun posPage(messages: Messages, api: BackendApi, room: String? = null): 
     }
 }
 
-/** Deterministic demo photos for an article (the client caches these URLs). */
-private fun articleImages(product: Product): List<String> = (1..3).map { index ->
-    "https://picsum.photos/seed/${product.id}-$index/900/600"
-}
-
-/** Article versions of the same furniture piece; the first one is the current revision. */
-private fun articleVersions(product: Product): List<String> {
-    val base = product.articleNo.substringBefore('/').ifBlank { product.id.uppercase() }
-    fun previous(revision: Char): Char = if (revision in 'B'..'Z') revision - 1 else 'A'
-    val current = product.version.firstOrNull()?.uppercaseChar() ?: 'A'
-    return listOf(
-        product.articleLabel.ifBlank { "$base · Rev. $current" },
-        "$base/10 · Rev. ${previous(current)}",
-        "$base/20 · Rev. ${previous(previous(current))}",
-    )
-}
-
 /** Article detail: photo swiper, versions, finish (variant), quantity, stock, add-to-cart. */
-suspend fun productDetailPage(messages: Messages, api: BackendApi, productId: String?): AppComponent {
-    val product = productId?.let { api.product(it) }
-    val stockItem = productId?.let { api.inventoryItem(it) }
+fun productDetailView(messages: Messages, state: ProductDetailUiState): AppComponent {
+    val product = state.product
+    val stockItem = state.stockItem
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (product == null) {
             hero(messages["shop.articleMissing"], color = C_SLATE)
@@ -429,7 +436,7 @@ suspend fun productDetailPage(messages: Messages, api: BackendApi, productId: St
         hero(product.name, product.detail.ifBlank { null }, color = C_PRIMARY)
         sectionTitle(messages["shop.gallery"])
         ImageSwiper(
-            images = articleImages(product),
+            images = state.images,
             key = "article-image",
             label = product.name,
             modifier = Modifier.fillMaxWidth(),
@@ -437,7 +444,7 @@ suspend fun productDetailPage(messages: Messages, api: BackendApi, productId: St
         sectionTitle(messages["shop.versions"])
         ChipGroup(
             key = "article-version",
-            options = articleVersions(product),
+            options = state.versions,
             selected = product.articleLabel,
             label = messages["shop.version"],
             modifier = Modifier.fillMaxWidth(),
@@ -487,22 +494,12 @@ suspend fun productDetailPage(messages: Messages, api: BackendApi, productId: St
     }
 }
 
-suspend fun cartPage(
-    messages: Messages,
-    api: BackendApi,
-    add: String?,
-    remove: String?,
-    qty: Int = 1,
-    variant: String? = null,
-    discountCode: String? = null,
-): AppComponent {
-    add?.let { api.addToCart(it, qty, variant) }
-    remove?.let { api.removeFromCart(it) }
-    val appliedPercent = discountCode?.let { api.applyDiscount(it) } ?: api.cartDiscountPercent()
-    val lines = api.cart()
-    val subtotal = lines.sumOf { it.subtotalCents }
-    val discount = subtotal * appliedPercent / 100
-    val total = subtotal - discount
+fun cartView(messages: Messages, state: CartUiState): AppComponent {
+    val appliedPercent = state.appliedPercent
+    val lines = state.lines
+    val subtotal = state.subtotalCents
+    val discount = state.discountCents
+    val total = state.totalCents
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(
             title = messages["shop.cart"],
@@ -598,17 +595,13 @@ suspend fun cartPage(
     }
 }
 
-suspend fun checkoutPage(
-    messages: Messages,
-    api: BackendApi,
-    payment: String = "on-delivery",
-    customerId: String? = null,
-): AppComponent {
-    val lines = api.cart()
-    val subtotal = lines.sumOf { it.subtotalCents }
-    val discountPercent = api.cartDiscountPercent()
-    val total = subtotal - subtotal * discountPercent / 100
-    val customer = customerId?.let { api.customer(it) }
+fun checkoutView(messages: Messages, state: CheckoutUiState): AppComponent {
+    val payment = state.payment
+    val customerId = state.customerId
+    val subtotal = state.subtotalCents
+    val discountPercent = state.discountPercent
+    val total = state.totalCents
+    val customer = state.customer
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(messages["checkout.title"], messages["checkout.subtitle"], color = C_PRIMARY_DARK)
         totalCard(messages["shop.total"], total)
@@ -721,12 +714,13 @@ suspend fun checkoutPage(
     }
 }
 
-suspend fun orderPage(messages: Messages, api: BackendApi, payment: String, customerId: String? = null, given: String? = null): AppComponent {
-    val order = api.checkout(payment, customerId?.takeIf { it.isNotBlank() })
+fun orderView(messages: Messages, state: OrderUiState): AppComponent {
+    val order = state.order
+    val payment = state.payment
     val totalCents = order.totalCents
-    val customer = customerId?.let { api.customer(it) }
-    val givenCents = given?.replace(",", ".")?.toDoubleOrNull()?.let { (it * 100).toInt() }
-    val changeCents = givenCents?.let { it - totalCents }
+    val customer = state.customer
+    val givenCents = state.givenCents
+    val changeCents = state.changeCents
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         Column(
             Modifier.fillMaxWidth().color(C_SUCCESS).corner(24).padding(24).spacing(4),
@@ -815,8 +809,8 @@ private fun deliveryStatusColor(status: DeliveryStatus): Long = when (status) {
     DeliveryStatus.DELIVERED -> C_SUCCESS
 }
 
-suspend fun deliveryPage(messages: Messages, api: BackendApi): AppComponent {
-    val deliveries = api.deliveries()
+fun deliveryView(messages: Messages, state: DeliveryUiState): AppComponent {
+    val deliveries = state.deliveries
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(messages["delivery.title"], messages["delivery.subtitle"], color = C_TEAL)
         deliveries.forEach { delivery ->
@@ -862,9 +856,9 @@ suspend fun deliveryPage(messages: Messages, api: BackendApi): AppComponent {
 internal fun initials(name: String): String =
     name.split(" ").mapNotNull { it.firstOrNull() }.take(2).joinToString("").uppercase()
 
-suspend fun inhousePage(messages: Messages, api: BackendApi): AppComponent {
-    val employees = api.employees()
-    val tasks = api.tasks()
+fun inhouseView(messages: Messages, state: InhouseUiState): AppComponent {
+    val employees = state.employees
+    val tasks = state.tasks
     val palette = listOf(C_PRIMARY, C_TEAL, C_ROSE, C_AMBER, C_SLATE, C_GREEN)
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(12)) {
         hero(messages["inhouse.title"], messages["inhouse.subtitle"], color = C_ROSE)
@@ -952,19 +946,16 @@ private fun pickingStatusIcon(status: PickingStatus): String = when (status) {
     PickingStatus.DONE -> "✅"
 }
 
-suspend fun warehousePage(
-    messages: Messages,
-    api: BackendApi,
-    warehouse: String,
-    username: String,
-    notice: String? = null,
-): AppComponent {
-    val stock = api.stock()
-    val pallets = api.pallets()
-    val locations = api.locations()
-    val orders = api.pickingOrders(warehouse)
-    val warehouses = api.warehouseNames()
-    val openOrders = orders.count { it.status == PickingStatus.OPEN }
+fun warehouseView(messages: Messages, state: WarehouseUiState): AppComponent {
+    val warehouse = state.warehouse
+    val username = state.username
+    val notice = state.notice
+    val stock = state.stock
+    val pallets = state.pallets
+    val locations = state.locations
+    val orders = state.orders
+    val warehouses = state.warehouses
+    val openOrders = state.openOrders
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(12)) {
         hero(
             title = "${messages["warehouse.title"]} — $warehouse",
@@ -1121,18 +1112,9 @@ fun receivePage(messages: Messages) = LazyColumn(
     ghostButton(messages["common.back"]) { navigate("warehouse") }
 }
 
-suspend fun palletPage(
-    messages: Messages,
-    api: BackendApi,
-    sku: String?,
-    quantity: Int?,
-): AppComponent {
-    val locations = api.locations()
-    val pallet = if (sku.isNullOrBlank() || quantity == null || quantity <= 0) {
-        null
-    } else {
-        api.receive(sku, quantity)
-    }
+fun palletView(messages: Messages, state: PalletUiState): AppComponent {
+    val locations = state.locations
+    val pallet = state.pallet
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (pallet == null) {
             Column(
@@ -1174,14 +1156,10 @@ suspend fun palletPage(
     }
 }
 
-suspend fun storagePage(
-    messages: Messages,
-    api: BackendApi,
-    palletId: String?,
-    stellplatz: String?,
-): AppComponent {
-    val result = palletId?.let { api.putAway(it, stellplatz.orEmpty()) }
-    val locations = api.locations()
+fun storageView(messages: Messages, state: StorageUiState): AppComponent {
+    val palletId = state.palletId
+    val result = state.result
+    val locations = state.locations
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(12)) {
         Column(
             Modifier.fillMaxWidth()
@@ -1323,7 +1301,9 @@ fun galleryPage(messages: Messages) = LazyColumn(
 )
 
 /** The notifications inbox: server events land here live (SSE) and stay until cleared. */
-fun notificationsPage(messages: Messages, notifications: List<sdui_frontend.domain.Notification>) = LazyColumn(
+fun notificationsView(messages: Messages, state: NotificationsUiState): AppComponent {
+    val notifications = state.notifications
+    return LazyColumn(
     Modifier.fillMaxWidth().padding(16).spacing(12),
 ) {
     hero(messages["notifications.title"], messages["notifications.subtitle"], color = C_ROSE)
@@ -1349,3 +1329,98 @@ fun notificationsPage(messages: Messages, notifications: List<sdui_frontend.doma
         ghostButton(messages["notifications.clear"]) { navigate("notifications/clear") }
     }
 }.live("/events/notifications").pageMeta(title = messages["notifications.title"])
+}
+
+
+// --- Compatibility adapters (pre-MVVM page signatures) ---
+// These keep the old suspend page functions working for tests and previews:
+// they build the typed [PageInput], run the ViewModel and render the View -
+// exactly what Routing does per request. New code uses ViewModel + View directly.
+
+/** Homescreen View over its UiState (the rendering itself stays in [indexPage]). */
+fun indexView(messages: Messages, state: IndexUiState): AppComponent =
+    indexPage(messages, state.apps, state.username, state.info)
+
+suspend fun posPage(messages: Messages, api: BackendApi, room: String? = null): AppComponent =
+    posView(messages, PosViewModel(api).uiState(PageInput.of("room" to room), PageContext(messages)))
+
+suspend fun productDetailPage(messages: Messages, api: BackendApi, productId: String?): AppComponent =
+    productDetailView(messages, ProductDetailViewModel(api).uiState(PageInput.of("id" to productId), PageContext(messages)))
+
+suspend fun cartPage(
+    messages: Messages,
+    api: BackendApi,
+    add: String?,
+    remove: String?,
+    qty: Int = 1,
+    variant: String? = null,
+    discountCode: String? = null,
+): AppComponent = cartView(
+    messages,
+    CartViewModel(api).uiState(
+        PageInput.of("add" to add, "remove" to remove, "qty" to qty, "finish" to variant, "discount-code" to discountCode),
+        PageContext(messages),
+    ),
+)
+
+suspend fun checkoutPage(
+    messages: Messages,
+    api: BackendApi,
+    payment: String = "on-delivery",
+    customerId: String? = null,
+): AppComponent = checkoutView(
+    messages,
+    CheckoutViewModel(api).uiState(PageInput.of("payment" to payment, "customer" to customerId), PageContext(messages)),
+)
+
+suspend fun orderPage(messages: Messages, api: BackendApi, payment: String, customerId: String? = null, given: String? = null): AppComponent =
+    orderView(
+        messages,
+        OrderViewModel(api).uiState(
+            PageInput.of("payment" to payment, "customer" to customerId, "given" to given),
+            PageContext(messages),
+        ),
+    )
+
+suspend fun deliveryPage(messages: Messages, api: BackendApi): AppComponent =
+    deliveryView(messages, DeliveryViewModel(api).uiState(PageInput.Empty, PageContext(messages)))
+
+suspend fun inhousePage(messages: Messages, api: BackendApi): AppComponent =
+    inhouseView(messages, InhouseViewModel(api).uiState(PageInput.Empty, PageContext(messages)))
+
+suspend fun warehousePage(
+    messages: Messages,
+    api: BackendApi,
+    warehouse: String,
+    username: String,
+    notice: String? = null,
+): AppComponent {
+    val state = WarehouseViewModel(api).uiState(
+        PageInput.of("warehouse" to warehouse),
+        PageContext(messages, username = username),
+    )
+    return warehouseView(messages, state.copy(notice = notice ?: state.notice))
+}
+
+suspend fun palletPage(
+    messages: Messages,
+    api: BackendApi,
+    sku: String?,
+    quantity: Int?,
+): AppComponent = palletView(
+    messages,
+    PalletViewModel(api).uiState(PageInput.of("sku" to sku, "quantity" to quantity), PageContext(messages)),
+)
+
+suspend fun storagePage(
+    messages: Messages,
+    api: BackendApi,
+    palletId: String?,
+    stellplatz: String?,
+): AppComponent = storageView(
+    messages,
+    StorageViewModel(api).uiState(PageInput.of("pallet" to palletId, "stellplatz" to stellplatz), PageContext(messages)),
+)
+
+fun notificationsPage(messages: Messages, notifications: List<sdui_frontend.domain.Notification>): AppComponent =
+    notificationsView(messages, NotificationsUiState(notifications))

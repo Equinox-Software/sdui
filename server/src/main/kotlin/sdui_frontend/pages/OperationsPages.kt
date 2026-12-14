@@ -1,5 +1,23 @@
 package sdui_frontend.pages
 
+import sdui_frontend.mvvm.PageContext
+import sdui_frontend.mvvm.PageInput
+import sdui_frontend.viewmodel.AgreementsUiState
+import sdui_frontend.viewmodel.AgreementsViewModel
+import sdui_frontend.viewmodel.DeliveryDetailUiState
+import sdui_frontend.viewmodel.DeliveryDetailViewModel
+import sdui_frontend.viewmodel.ProductionUiState
+import sdui_frontend.viewmodel.ProductionViewModel
+import sdui_frontend.viewmodel.PurchaseOrderDetailUiState
+import sdui_frontend.viewmodel.PurchaseOrderDetailViewModel
+import sdui_frontend.viewmodel.PurchasingUiState
+import sdui_frontend.viewmodel.PurchasingViewModel
+import sdui_frontend.viewmodel.ServiceDetailUiState
+import sdui_frontend.viewmodel.ServiceDetailViewModel
+import sdui_frontend.viewmodel.ServiceUiState
+import sdui_frontend.viewmodel.ServiceViewModel
+import sdui_frontend.viewmodel.WorkOrderDetailUiState
+import sdui_frontend.viewmodel.WorkOrderDetailViewModel
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.domain.Delivery
 import sdui_frontend.domain.DeliveryStatus
@@ -43,8 +61,8 @@ private fun deliveryStatusColorShared(status: DeliveryStatus): Long = when (stat
 
 // --- Production / workshop ---
 
-suspend fun productionPage(messages: Messages, api: BackendApi): AppComponent {
-    val orders = api.workOrders()
+fun productionView(messages: Messages, state: ProductionUiState): AppComponent {
+    val orders = state.orders
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(
             title = messages["production.title"],
@@ -83,8 +101,8 @@ suspend fun productionPage(messages: Messages, api: BackendApi): AppComponent {
     }
 }
 
-suspend fun workOrderDetailPage(messages: Messages, api: BackendApi, orderId: String?): AppComponent {
-    val order = orderId?.let { api.workOrder(it) }
+fun workOrderDetailView(messages: Messages, state: WorkOrderDetailUiState): AppComponent {
+    val order = state.order
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (order == null) {
             hero(messages["production.missing"], color = C_SLATE)
@@ -171,9 +189,9 @@ suspend fun workOrderDetailPage(messages: Messages, api: BackendApi, orderId: St
 
 // --- Purchasing ---
 
-suspend fun purchasingPage(messages: Messages, api: BackendApi): AppComponent {
-    val orders = api.purchaseOrders()
-    val suppliers = api.suppliers()
+fun purchasingView(messages: Messages, state: PurchasingUiState): AppComponent {
+    val orders = state.orders
+    val suppliers = state.suppliers
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(
             title = messages["purchasing.title"],
@@ -224,9 +242,9 @@ suspend fun purchasingPage(messages: Messages, api: BackendApi): AppComponent {
     }
 }
 
-suspend fun purchaseOrderDetailPage(messages: Messages, api: BackendApi, orderId: String?): AppComponent {
-    val order = orderId?.let { api.purchaseOrder(it) }
-    val stockItem = order?.let { api.inventoryItem(it.sku) }
+fun purchaseOrderDetailView(messages: Messages, state: PurchaseOrderDetailUiState): AppComponent {
+    val order = state.order
+    val stockItem = state.stockItem
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (order == null) {
             hero(messages["purchasing.missing"], color = C_SLATE)
@@ -289,8 +307,8 @@ suspend fun purchaseOrderDetailPage(messages: Messages, api: BackendApi, orderId
 
 // --- Service & repairs ---
 
-suspend fun servicePage(messages: Messages, api: BackendApi): AppComponent {
-    val tickets = api.serviceTickets()
+fun serviceView(messages: Messages, state: ServiceUiState): AppComponent {
+    val tickets = state.tickets
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(
             title = messages["service.title"],
@@ -319,8 +337,8 @@ suspend fun servicePage(messages: Messages, api: BackendApi): AppComponent {
     }
 }
 
-suspend fun serviceDetailPage(messages: Messages, api: BackendApi, ticketId: String?): AppComponent {
-    val ticket = ticketId?.let { api.serviceTicket(it) }
+fun serviceDetailView(messages: Messages, state: ServiceDetailUiState): AppComponent {
+    val ticket = state.ticket
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (ticket == null) {
             hero(messages["service.missing"], color = C_SLATE)
@@ -390,13 +408,9 @@ suspend fun serviceDetailPage(messages: Messages, api: BackendApi, ticketId: Str
 
 // --- Delivery detail ---
 
-suspend fun deliveryDetailPage(
-    messages: Messages,
-    api: BackendApi,
-    deliveryId: String?,
-    viewport: ViewportBucket = ViewportBucket.COMPACT,
-): AppComponent {
-    val delivery = deliveryId?.let { api.deliveryById(it) }
+fun deliveryDetailView(messages: Messages, state: DeliveryDetailUiState): AppComponent {
+    val delivery = state.delivery
+    val viewport = state.viewport
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         if (delivery == null) {
             hero(messages["delivery.missing"], color = C_SLATE)
@@ -501,8 +515,8 @@ private fun UiScope.deliveryItemsCard(delivery: Delivery) {
 
 // --- Contracts list ---
 
-suspend fun agreementsPage(messages: Messages, api: BackendApi): AppComponent {
-    val agreements = api.agreements()
+fun agreementsView(messages: Messages, state: AgreementsUiState): AppComponent {
+    val agreements = state.agreements
     return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
         hero(messages["contract.agreements"], messages["contract.agreementsSubtitle"], color = C_GREEN)
         if (agreements.isEmpty()) {
@@ -527,3 +541,38 @@ suspend fun agreementsPage(messages: Messages, api: BackendApi): AppComponent {
         ghostButton(messages["common.back"]) { navigate("index") }
     }
 }
+
+
+// --- Compatibility adapters (pre-MVVM page signatures) ---
+// See ExamplePages: build typed input, run the ViewModel, render the View.
+
+suspend fun productionPage(messages: Messages, api: BackendApi): AppComponent =
+    productionView(messages, ProductionViewModel(api).uiState(PageInput.Empty, PageContext(messages)))
+
+suspend fun workOrderDetailPage(messages: Messages, api: BackendApi, orderId: String?): AppComponent =
+    workOrderDetailView(messages, WorkOrderDetailViewModel(api).uiState(PageInput.of("id" to orderId), PageContext(messages)))
+
+suspend fun purchasingPage(messages: Messages, api: BackendApi): AppComponent =
+    purchasingView(messages, PurchasingViewModel(api).uiState(PageInput.Empty, PageContext(messages)))
+
+suspend fun purchaseOrderDetailPage(messages: Messages, api: BackendApi, orderId: String?): AppComponent =
+    purchaseOrderDetailView(messages, PurchaseOrderDetailViewModel(api).uiState(PageInput.of("id" to orderId), PageContext(messages)))
+
+suspend fun servicePage(messages: Messages, api: BackendApi): AppComponent =
+    serviceView(messages, ServiceViewModel(api).uiState(PageInput.Empty, PageContext(messages)))
+
+suspend fun serviceDetailPage(messages: Messages, api: BackendApi, ticketId: String?): AppComponent =
+    serviceDetailView(messages, ServiceDetailViewModel(api).uiState(PageInput.of("id" to ticketId), PageContext(messages)))
+
+suspend fun deliveryDetailPage(
+    messages: Messages,
+    api: BackendApi,
+    deliveryId: String?,
+    viewport: ViewportBucket = ViewportBucket.COMPACT,
+): AppComponent = deliveryDetailView(
+    messages,
+    DeliveryDetailViewModel(api).uiState(PageInput.of("id" to deliveryId), PageContext(messages, viewport = viewport)),
+)
+
+suspend fun agreementsPage(messages: Messages, api: BackendApi): AppComponent =
+    agreementsView(messages, AgreementsViewModel(api).uiState(PageInput.Empty, PageContext(messages)))

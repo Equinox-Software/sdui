@@ -50,30 +50,79 @@ import sdui_frontend.network.requestAndCatch
 import sdui_frontend.security.AUTH_JWT
 import sdui_frontend.security.AuthService
 import sdui_frontend.security.LoginResult
-import sdui_frontend.pages.ALL_MODULES
-import sdui_frontend.pages.appsFor
-import sdui_frontend.pages.moduleForContentPath
 import sdui_frontend.backend.BackendApi
+import sdui_frontend.mvvm.PageContext
+import sdui_frontend.mvvm.PageInput
+import sdui_frontend.pages.ALL_MODULES
+import sdui_frontend.pages.agreementsView
 import sdui_frontend.pages.capabilitiesPage
-import sdui_frontend.pages.deliveryPage
-import sdui_frontend.pages.inhousePage
-import sdui_frontend.pages.posPage
+import sdui_frontend.pages.cartView
+import sdui_frontend.pages.checkoutView
+import sdui_frontend.pages.customerDetailView
+import sdui_frontend.pages.customersView
+import sdui_frontend.pages.deliveryDetailView
+import sdui_frontend.pages.deliveryView
+import sdui_frontend.pages.indexView
+import sdui_frontend.pages.inhouseView
+import sdui_frontend.pages.inventoryItemView
+import sdui_frontend.pages.inventoryView
+import sdui_frontend.pages.invoiceDetailView
+import sdui_frontend.pages.moduleForContentPath
+import sdui_frontend.pages.notificationsView
+import sdui_frontend.pages.orderView
 import sdui_frontend.pages.pageA
 import sdui_frontend.pages.pageB
 import sdui_frontend.pages.pageC
 import sdui_frontend.pages.pageCapabilities
 import sdui_frontend.pages.pageContract
-import sdui_frontend.pages.pageGallery
 import sdui_frontend.pages.pageClick112
 import sdui_frontend.pages.pageClick122
 import sdui_frontend.pages.pageD
+import sdui_frontend.pages.pageData
+import sdui_frontend.pages.pageGallery
 import sdui_frontend.pages.pageImages
-import sdui_frontend.pages.cartPage
-import sdui_frontend.pages.checkoutPage
-import sdui_frontend.pages.imagesPage
-import sdui_frontend.pages.indexPage
-import sdui_frontend.pages.notificationsPage
+import sdui_frontend.pages.palletView
+import sdui_frontend.pages.posView
+import sdui_frontend.pages.productDetailView
+import sdui_frontend.pages.productionView
+import sdui_frontend.pages.purchaseOrderDetailView
+import sdui_frontend.pages.purchasingView
+import sdui_frontend.pages.receivePage
+import sdui_frontend.pages.respondCached
+import sdui_frontend.pages.revenueView
 import sdui_frontend.pages.routesFor
+import sdui_frontend.pages.serviceDetailView
+import sdui_frontend.pages.serviceView
+import sdui_frontend.pages.storageView
+import sdui_frontend.pages.warehouseView
+import sdui_frontend.pages.workOrderDetailView
+import sdui_frontend.viewmodel.AgreementsViewModel
+import sdui_frontend.viewmodel.CartViewModel
+import sdui_frontend.viewmodel.CheckoutViewModel
+import sdui_frontend.viewmodel.CustomerDetailViewModel
+import sdui_frontend.viewmodel.CustomersUiState
+import sdui_frontend.viewmodel.CustomersViewModel
+import sdui_frontend.viewmodel.DeliveryDetailViewModel
+import sdui_frontend.viewmodel.DeliveryViewModel
+import sdui_frontend.viewmodel.HomeViewModel
+import sdui_frontend.viewmodel.InhouseViewModel
+import sdui_frontend.viewmodel.InventoryItemViewModel
+import sdui_frontend.viewmodel.InventoryViewModel
+import sdui_frontend.viewmodel.InvoiceDetailViewModel
+import sdui_frontend.viewmodel.NotificationsViewModel
+import sdui_frontend.viewmodel.OrderViewModel
+import sdui_frontend.viewmodel.PalletViewModel
+import sdui_frontend.viewmodel.PosViewModel
+import sdui_frontend.viewmodel.ProductDetailViewModel
+import sdui_frontend.viewmodel.ProductionViewModel
+import sdui_frontend.viewmodel.PurchaseOrderDetailViewModel
+import sdui_frontend.viewmodel.PurchasingViewModel
+import sdui_frontend.viewmodel.RevenueViewModel
+import sdui_frontend.viewmodel.ServiceDetailViewModel
+import sdui_frontend.viewmodel.ServiceViewModel
+import sdui_frontend.viewmodel.StorageViewModel
+import sdui_frontend.viewmodel.WarehouseViewModel
+import sdui_frontend.viewmodel.WorkOrderDetailViewModel
 import sdui_frontend.theme.ThemeConfig
 import sdui_frontend.pdf.ContractPdf
 import sdui_frontend.domain.SignatureData
@@ -120,6 +169,36 @@ fun Application.configureRouting(
     installVersionCheck()
 
     val runtime = ServerRuntime()
+
+    // Backend MVVM: Routing is only the controller - it builds the typed
+    // PageInput/PageContext, the ViewModel (model + intents -> UiState) runs,
+    // and the View (pages/*View) renders the UiState as SDUI. See mvvm/.
+    val homeViewModel = HomeViewModel { runtime.info(demoData = backendHost == null) }
+    val posViewModel = PosViewModel(backendApi)
+    val productDetailViewModel = ProductDetailViewModel(backendApi)
+    val cartViewModel = CartViewModel(backendApi)
+    val checkoutViewModel = CheckoutViewModel(backendApi)
+    val orderViewModel = OrderViewModel(backendApi)
+    val deliveryViewModel = DeliveryViewModel(backendApi)
+    val deliveryDetailViewModel = DeliveryDetailViewModel(backendApi)
+    val inhouseViewModel = InhouseViewModel(backendApi)
+    val warehouseViewModel = WarehouseViewModel(backendApi)
+    val palletViewModel = PalletViewModel(backendApi)
+    val storageViewModel = StorageViewModel(backendApi)
+    val revenueViewModel = RevenueViewModel(backendApi)
+    val invoiceDetailViewModel = InvoiceDetailViewModel(backendApi)
+    val inventoryViewModel = InventoryViewModel(backendApi)
+    val inventoryItemViewModel = InventoryItemViewModel(backendApi)
+    val customersViewModel = CustomersViewModel(backendApi)
+    val customerDetailViewModel = CustomerDetailViewModel(backendApi)
+    val productionViewModel = ProductionViewModel(backendApi)
+    val workOrderDetailViewModel = WorkOrderDetailViewModel(backendApi)
+    val purchasingViewModel = PurchasingViewModel(backendApi)
+    val purchaseOrderDetailViewModel = PurchaseOrderDetailViewModel(backendApi)
+    val serviceViewModel = ServiceViewModel(backendApi)
+    val serviceDetailViewModel = ServiceDetailViewModel(backendApi)
+    val agreementsViewModel = AgreementsViewModel(backendApi)
+    val notificationsViewModel = NotificationsViewModel(backendApi)
 
     routing {
         /**
@@ -181,16 +260,12 @@ fun Application.configureRouting(
         authenticate(AUTH_JWT, optional = true) {
         route("content") {
             getOrPost("index") {
-                val roles = call.roles()
-                val licenses = call.callerModules(allowAnonymousModules)
-                call.respond(
-                    indexPage(
-                        messages = call.messages(),
-                        apps = appsFor(roles, licenses),
-                        username = call.username(),
-                        info = runtime.info(demoData = backendHost == null),
-                    ),
+                val state = homeViewModel.uiState(
+                    roles = call.roles(),
+                    licenses = call.callerModules(allowAnonymousModules),
+                    username = call.username(),
                 )
+                call.respond(indexView(call.messages(), state))
             }
             getOrPost("a") { call.respondCached(pageA) }
             getOrPost("b") { call.respondCached(pageB) }
@@ -199,30 +274,26 @@ fun Application.configureRouting(
             getOrPost("images") { call.respondCached(pageImages.forLanguage(call.language())) }
             getOrPost("capabilities") { call.respondCached(pageCapabilities.forLanguage(call.language())) }
             getOrPost("contract") { call.respondCached(pageContract.forLanguage(call.language())) }
-            getOrPost("contract/list") { call.respond(agreementsPage(call.messages(), backendApi)) }
+            getOrPost("contract/list") {
+                call.respond(agreementsView(call.messages(), agreementsViewModel.uiState(PageInput.Empty, call.pageContext())))
+            }
             getOrPost("gallery") { call.respondCached(pageGallery.forLanguage(call.language())) }
             getOrPost("notifications") {
-                call.respond(
-                    notificationsPage(
-                        messages = call.messages(),
-                        notifications = backendApi.notifications(call.username().orEmpty()),
-                    ),
-                )
+                call.respond(notificationsView(call.messages(), notificationsViewModel.uiState(call.pageInput(), call.pageContext())))
             }
             getOrPost("notifications/clear") {
-                backendApi.clearNotifications(call.username().orEmpty())
                 call.respond(
-                    notificationsPage(
-                        messages = call.messages(),
-                        notifications = backendApi.notifications(call.username().orEmpty()),
+                    notificationsView(
+                        call.messages(),
+                        notificationsViewModel.uiState(PageInput.of("clear" to "1"), call.pageContext()),
                     ),
                 )
             }
 
             post("contract/pdf") {
-                val data = call.pageData()
-                val name = data["name"]?.jsonPrimitive?.content?.trim()?.take(100).orEmpty().ifBlank { "Customer" }
-                val signature = SignatureData.parseOrNull(data["signature"]?.jsonPrimitive?.content)
+                val input = call.pageInput()
+                val name = input.string("name").trim().take(100).ifBlank { "Customer" }
+                val signature = SignatureData.parseOrNull(input.stringOrNull("signature"))
                 val messages = call.messages()
                 val pdf = ContractPdf.create(
                     title = messages["contract.title"],
@@ -235,134 +306,60 @@ fun Application.configureRouting(
             }
 
             getOrPost("e") {
-                val data = call.pageData()
-                call.respond(Text(data["abTpuT"]?.jsonPrimitive?.content.orEmpty()))
+                call.respond(Text(call.pageInput().string("abTpuT")))
             }
 
             route("pos") {
                 getOrPost {
-                    val room = call.pageData()["room"]?.jsonPrimitive?.content
-                    call.respond(posPage(call.messages(), backendApi, room = room))
+                    call.respond(posView(call.messages(), posViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("product") {
-                    val id = call.pageData()["id"]?.jsonPrimitive?.content
-                    call.respond(productDetailPage(call.messages(), backendApi, id))
+                    call.respond(productDetailView(call.messages(), productDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("cart") {
-                    val data = call.pageData()
-                    call.respond(
-                        cartPage(
-                            messages = call.messages(),
-                            api = backendApi,
-                            add = data["add"]?.jsonPrimitive?.content,
-                            remove = data["remove"]?.jsonPrimitive?.content,
-                            qty = data["qty"]?.jsonPrimitive?.content?.toDoubleOrNull()?.toInt() ?: 1,
-                            variant = data["finish"]?.jsonPrimitive?.content,
-                            discountCode = data["discount-code"]?.jsonPrimitive?.content,
-                        ),
-                    )
+                    call.respond(cartView(call.messages(), cartViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("checkout") {
-                    val data = call.pageData()
-                    call.respond(
-                        checkoutPage(
-                            messages = call.messages(),
-                            api = backendApi,
-                            payment = data["payment"]?.jsonPrimitive?.content ?: "on-delivery",
-                            customerId = data["customer"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() },
-                        ),
-                    )
+                    call.respond(checkoutView(call.messages(), checkoutViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("order") {
-                    val data = call.pageData()
-                    val payment = data["payment"]?.jsonPrimitive?.content ?: "on-delivery"
-                    call.respond(
-                        orderPage(
-                            messages = call.messages(),
-                            api = backendApi,
-                            payment = payment,
-                            customerId = data["customer"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() },
-                            given = data["given"]?.jsonPrimitive?.content,
-                        ),
-                    )
+                    call.respond(orderView(call.messages(), orderViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             route("delivery") {
                 getOrPost {
-                    call.pageData()["advance"]?.jsonPrimitive?.content?.let { backendApi.advanceDelivery(it) }
-                    call.respond(deliveryPage(call.messages(), backendApi))
+                    call.respond(deliveryView(call.messages(), deliveryViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("detail") {
-                    val data = call.pageData()
-                    val id = data["id"]?.jsonPrimitive?.content
-                    if (data["advance"] != null && id != null) backendApi.advanceDelivery(id)
-                    if (data["issue"] != null && id != null) {
-                        backendApi.reportDeliveryIssue(id, data["delivery-issue"]?.jsonPrimitive?.content.orEmpty())
-                    }
-                    call.respond(deliveryDetailPage(call.messages(), backendApi, id, viewport = call.viewport()))
+                    call.respond(deliveryDetailView(call.messages(), deliveryDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             route("inhouse") {
                 getOrPost {
-                    val data = call.pageData()
-                    data["done"]?.jsonPrimitive?.content?.let { backendApi.completeTask(it) }
-                    if (data["add"] != null) {
-                        backendApi.addTask(
-                            title = data["task-title"]?.jsonPrimitive?.content.orEmpty(),
-                            assignee = data["task-assignee"]?.jsonPrimitive?.content,
-                            dueLabel = data["task-due"]?.jsonPrimitive?.content.orEmpty(),
-                        )
-                    }
-                    call.respond(inhousePage(call.messages(), backendApi))
+                    call.respond(inhouseView(call.messages(), inhouseViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             route("warehouse") {
                 getOrPost {
-                    val data = call.pageData()
-                    val warehouse = data["warehouse"]?.jsonPrimitive?.content
-                        ?: backendApi.warehouseNames().first()
-                    val username = call.username() ?: "demo"
-                    data["create"]?.let { backendApi.createPicking(warehouse) }
-                    data["claim"]?.jsonPrimitive?.content?.let { backendApi.claimPicking(it, username) }
-                    val notice = data["complete"]?.jsonPrimitive?.content?.let { id ->
-                        backendApi.completePicking(id, data["scan"]?.jsonPrimitive?.content.orEmpty())
-                            .fold(onSuccess = { "Order ${it.id} done" }, onFailure = { it.message })
-                    }
-                    call.respond(warehousePage(call.messages(), backendApi, warehouse, username, notice))
+                    call.respond(warehouseView(call.messages(), warehouseViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("receive") { call.respond(receivePage(call.messages())) }
 
                 getOrPost("pallet") {
-                    val data = call.pageData()
-                    call.respond(
-                        palletPage(
-                            messages = call.messages(),
-                            api = backendApi,
-                            sku = data["sku"]?.jsonPrimitive?.content,
-                            quantity = data["quantity"]?.jsonPrimitive?.content?.toIntOrNull(),
-                        ),
-                    )
+                    call.respond(palletView(call.messages(), palletViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("storage") {
-                    val data = call.pageData()
-                    call.respond(
-                        storagePage(
-                            messages = call.messages(),
-                            api = backendApi,
-                            palletId = data["pallet"]?.jsonPrimitive?.content,
-                            stellplatz = data["stellplatz"]?.jsonPrimitive?.content,
-                        ),
-                    )
+                    call.respond(storageView(call.messages(), storageViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
@@ -370,16 +367,11 @@ fun Application.configureRouting(
 
             route("revenue") {
                 getOrPost {
-                    val status = call.pageData()["status"]?.jsonPrimitive?.content
-                    call.respond(revenuePage(call.messages(), backendApi, statusFilter = status))
+                    call.respond(revenueView(call.messages(), revenueViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("invoice") {
-                    val data = call.pageData()
-                    val id = data["id"]?.jsonPrimitive?.content
-                    if (data["pay"] != null && id != null) backendApi.recordPayment(id)
-                    if (data["remind"] != null && id != null) backendApi.sendReminder(id)
-                    call.respond(invoiceDetailPage(call.messages(), backendApi, id))
+                    call.respond(invoiceDetailView(call.messages(), invoiceDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("export") {
@@ -393,39 +385,11 @@ fun Application.configureRouting(
 
             route("inventory") {
                 getOrPost {
-                    val data = call.pageData()
-                    call.respond(
-                        inventoryPage(
-                            messages = call.messages(),
-                            api = backendApi,
-                            query = data["inv-query"]?.jsonPrimitive?.content ?: data["q"]?.jsonPrimitive?.content,
-                            lowOnly = data["low"]?.jsonPrimitive?.content == "1",
-                        ),
-                    )
+                    call.respond(inventoryView(call.messages(), inventoryViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("item") {
-                    val data = call.pageData()
-                    val sku = data["sku"]?.jsonPrimitive?.content
-                    if (sku != null) {
-                        if (data["reserve"] != null) backendApi.reserveStock(sku, 1, release = false)
-                        if (data["release"] != null) backendApi.reserveStock(sku, 1, release = true)
-                        if (data["adjust"] != null) {
-                            val delta = data["adj-delta"]?.jsonPrimitive?.content
-                                ?.toDoubleOrNull()?.toInt() ?: 0
-                            backendApi.adjustStock(sku, delta, data["adj-reason"]?.jsonPrimitive?.content.orEmpty())
-                        }
-                        if (data["transfer"] != null) {
-                            val from = backendApi.inventoryItem(sku)?.warehouse ?: "WH-1"
-                            backendApi.transferStock(
-                                sku = sku,
-                                toWarehouse = data["transfer-to"]?.jsonPrimitive?.content ?: from,
-                                quantity = data["transfer-qty"]?.jsonPrimitive?.content?.toDoubleOrNull()?.toInt() ?: 1,
-                                fromWarehouse = from,
-                            )
-                        }
-                    }
-                    call.respond(inventoryItemPage(call.messages(), backendApi, sku))
+                    call.respond(inventoryItemView(call.messages(), inventoryItemViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
@@ -433,112 +397,55 @@ fun Application.configureRouting(
 
             route("customers") {
                 getOrPost {
-                    val data = call.pageData()
-                    val select = data["select"]?.jsonPrimitive?.content == "1"
-                    val returnTo = data["returnTo"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
-                    if (data["create"] != null) {
-                        val created = backendApi.createCustomer(
-                            name = data["new-name"]?.jsonPrimitive?.content.orEmpty(),
-                            email = data["new-email"]?.jsonPrimitive?.content.orEmpty(),
-                            phone = data["new-phone"]?.jsonPrimitive?.content.orEmpty(),
-                            address = data["new-address"]?.jsonPrimitive?.content.orEmpty(),
-                            city = data["new-city"]?.jsonPrimitive?.content.orEmpty(),
-                        )
-                        if (select) {
-                            call.respond(
-                                checkoutPage(
-                                    messages = call.messages(),
-                                    api = backendApi,
-                                    payment = data["payment"]?.jsonPrimitive?.content ?: "on-delivery",
-                                    customerId = created.id,
+                    val context = call.pageContext()
+                    // Creating a customer in select mode continues at checkout - a
+                    // navigation decision, so the controller maps the UiState here.
+                    when (val state = customersViewModel.uiState(call.pageInput(), context)) {
+                        is CustomersUiState.Listing -> call.respond(customersView(context.messages, state))
+                        is CustomersUiState.RedirectToCheckout -> call.respond(
+                            checkoutView(
+                                context.messages,
+                                checkoutViewModel.uiState(
+                                    PageInput.of("payment" to state.payment, "customer" to state.customerId),
+                                    context,
                                 ),
-                            )
-                            return@getOrPost
-                        }
+                            ),
+                        )
                     }
-                    call.respond(
-                        customersPage(
-                            messages = call.messages(),
-                            api = backendApi,
-                            query = data["customer-query"]?.jsonPrimitive?.content ?: data["q"]?.jsonPrimitive?.content,
-                            select = select,
-                            returnTo = returnTo,
-                        ),
-                    )
                 }
 
                 getOrPost("detail") {
-                    val data = call.pageData()
-                    val id = data["id"]?.jsonPrimitive?.content
-                    if (id != null && data["save"] != null) {
-                        backendApi.updateCustomer(
-                            id = id,
-                            email = data["cust-email"]?.jsonPrimitive?.content.orEmpty(),
-                            phone = data["cust-phone"]?.jsonPrimitive?.content.orEmpty(),
-                            address = data["cust-address"]?.jsonPrimitive?.content.orEmpty(),
-                            city = data["cust-city"]?.jsonPrimitive?.content.orEmpty(),
-                        )
-                    }
-                    if (id != null && data["addNote"] != null) {
-                        backendApi.addCustomerNote(id, data["cust-note"]?.jsonPrimitive?.content.orEmpty())
-                    }
-                    call.respond(customerDetailPage(call.messages(), backendApi, id))
+                    call.respond(customerDetailView(call.messages(), customerDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             // --- Production ---
 
             route("production") {
-                getOrPost { call.respond(productionPage(call.messages(), backendApi)) }
+                getOrPost { call.respond(productionView(call.messages(), productionViewModel.uiState(call.pageInput(), call.pageContext()))) }
 
                 getOrPost("detail") {
-                    val data = call.pageData()
-                    val id = data["id"]?.jsonPrimitive?.content
-                    if (id != null && data["advance"] != null) backendApi.advanceWorkOrder(id)
-                    if (id != null && data["assign"] != null) {
-                        backendApi.assignWorkOrder(id, data["wo-assignee"]?.jsonPrimitive?.content.orEmpty())
-                    }
-                    if (id != null && data["issue"] != null) {
-                        backendApi.reportWorkOrderIssue(id, data["wo-issue"]?.jsonPrimitive?.content.orEmpty())
-                    }
-                    call.respond(workOrderDetailPage(call.messages(), backendApi, id))
+                    call.respond(workOrderDetailView(call.messages(), workOrderDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             // --- Purchasing ---
 
             route("purchasing") {
-                getOrPost { call.respond(purchasingPage(call.messages(), backendApi)) }
+                getOrPost { call.respond(purchasingView(call.messages(), purchasingViewModel.uiState(call.pageInput(), call.pageContext()))) }
 
                 getOrPost("detail") {
-                    val data = call.pageData()
-                    val id = data["id"]?.jsonPrimitive?.content
-                    if (id != null && data["receive"] != null) {
-                        val qty = data["receive-qty"]?.jsonPrimitive?.content?.toDoubleOrNull()?.toInt() ?: 1
-                        backendApi.receivePurchaseOrder(id, qty)
-                    }
-                    call.respond(purchaseOrderDetailPage(call.messages(), backendApi, id))
+                    call.respond(purchaseOrderDetailView(call.messages(), purchaseOrderDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             // --- Service & repairs ---
 
             route("service") {
-                getOrPost { call.respond(servicePage(call.messages(), backendApi)) }
+                getOrPost { call.respond(serviceView(call.messages(), serviceViewModel.uiState(call.pageInput(), call.pageContext()))) }
 
                 getOrPost("detail") {
-                    val data = call.pageData()
-                    val id = data["id"]?.jsonPrimitive?.content
-                    if (id != null && data["schedule"] != null) {
-                        backendApi.scheduleService(
-                            id = id,
-                            dateLabel = data["svc-date"]?.jsonPrimitive?.content.orEmpty(),
-                            technician = data["svc-tech"]?.jsonPrimitive?.content.orEmpty(),
-                        )
-                    }
-                    if (id != null && data["start"] != null) backendApi.startService(id)
-                    if (id != null && data["complete"] != null) backendApi.completeService(id)
-                    call.respond(serviceDetailPage(call.messages(), backendApi, id))
+                    call.respond(serviceDetailView(call.messages(), serviceDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
         }
@@ -564,8 +471,8 @@ fun Application.configureRouting(
         }
 
         post("/capability-result") {
-            val result = call.pageData()
-            call.respond(Column { Text(result.toString()) })
+            val input = call.pageInput()
+            call.respond(Column { Text(input.values.toString()) })
         }
 
         route("auth") {
@@ -631,7 +538,7 @@ fun Application.configureRouting(
                 "112" -> call.respondCached(pageClick112)
 
                 "666" -> {
-                    val enteredText = call.pageData()["abTuT"]?.jsonPrimitive?.content.orEmpty()
+                    val enteredText = call.pageInput().string("abTuT")
                     call.respond(
                         Column {
                             Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
@@ -642,7 +549,7 @@ fun Application.configureRouting(
                 }
 
                 "777" -> {
-                    val enteredText = call.pageData()["abTuT"]?.jsonPrimitive?.content.orEmpty()
+                    val enteredText = call.pageInput().string("abTuT")
                     call.respond(
                         Column {
                             Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
@@ -659,6 +566,12 @@ fun Application.configureRouting(
 }
 
 private fun ApplicationCall.messages(): Messages = Messages.forLanguage(language())
+
+/** The request as a ViewModel sees it: typed input + resolved caller context (no Ktor types below this line). */
+private suspend fun ApplicationCall.pageInput(): PageInput = PageInput(pageData())
+
+private fun ApplicationCall.pageContext(): PageContext =
+    PageContext(messages = messages(), username = username(), viewport = viewport())
 
 /** Window size class of the client (X-SDUI-Viewport); older clients without it get the compact layout. */
 private fun ApplicationCall.viewport(): ViewportBucket =

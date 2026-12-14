@@ -1,37 +1,77 @@
 # Adding a page
 
-A page is one Kotlin function that builds a component tree with the Compose-like
-DSL (`server/src/main/kotlin/sdui_frontend/ui/dsl/`). The client only renders it.
+Pages of the backend demo app follow **MVVM**, with the SDUI DSL as the View
+layer (the client only renders the component tree it receives):
+
+- **Model** - `domain/` data classes plus `backend/BackendApi` (the repository;
+  `MockBackendApi` for the demo, `HttpBackendApi` for a real backend).
+- **ViewModel** - one class per page in `server/.../viewmodel/` implementing
+  `PageViewModel<S>`: it receives the typed `PageInput` (everything the client
+  sent, via `string()/int()/has()` - never raw JSON) and a `PageContext`
+  (messages, username, viewport), runs the mutations the input encodes
+  ("intents": add-to-cart, pay, claim, …), fetches the data from the model and
+  returns an **immutable UiState**. No SDUI DSL, no Ktor types - unit-testable
+  without HTTP (see `viewmodel/ViewModelTest`).
+- **View** - a pure `xxxView(messages, state)` function in `pages/` that renders
+  the UiState with the DSL. It never calls the backend, so it can be fed a
+  hand-built state in tests and previews.
+- **Routing** is only the controller: `call.pageInput()` + `call.pageContext()`
+  → ViewModel → View → respond. It holds no business logic.
+
+The old suspend page functions (`posPage(messages, api, …)`) still exist as
+thin adapters - they build the `PageInput`, run the ViewModel and render the
+View - but new code uses ViewModel + View directly.
+
 This checklist takes a new page from idea to a tested, localized route.
 
-## 1. Write the page function
-
-Put it next to the other example pages (`server/.../pages/ExamplePages.kt` or
-`BasicPages.kt`). Reuse the design helpers there (`hero`, `card`, `sectionTitle`,
-`primaryButton`, `ghostButton`) so new pages look like the existing ones.
+## 1. Write the ViewModel (data + intents → UiState)
 
 ```kotlin
-fun ticketsPage(messages: Messages, tickets: List<Ticket>) = LazyColumn(
-    Modifier.fillMaxWidth().padding(16).spacing(12),
-) {
-    hero(messages["tickets.title"], messages["tickets.subtitle"])
-    tickets.forEach { ticket ->
-        Row(
-            Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16),
-            action = { navigate("tickets/detail", "id" to ticket.id) },
-        ) {
-            Column(Modifier.weight(1f).spacing(2)) {
-                Text(ticket.title, Modifier.color(C_INK).fontSize(16).bold())
-                Text(ticket.status, Modifier.color(C_MUTED).fontSize(13))
-            }
-            Text("›", Modifier.color(C_MUTED).fontSize(24).bold())
-        }
+/** Immutable state for the tickets page. */
+data class TicketsUiState(val tickets: List<Ticket>, val openOnly: Boolean)
+
+class TicketsViewModel(private val api: BackendApi) : PageViewModel<TicketsUiState> {
+    override suspend fun uiState(input: PageInput, context: PageContext): TicketsUiState {
+        // Intent: the "close" button navigates here with payload "close" to id.
+        input.stringOrNull("close")?.let { api.closeTicket(it) }
+        val openOnly = input.isOne("openOnly")
+        val tickets = api.tickets().filter { !openOnly || it.status == "open" }
+        return TicketsUiState(tickets, openOnly)
     }
-    Checkbox("tickets-open-only", messages["tickets.openOnly"])
+}
+```
+
+## 2. Write the View
+
+Put it next to the other pages (`server/.../pages/ExamplePages.kt` or
+`BasicPages.kt`). Reuse the design helpers there (`hero`, `card`, `sectionTitle`,
+`primaryButton`, `ghostButton`) so new pages look like the existing ones, and
+the shared `UiScope` building blocks - those *are* the reusable (fully custom)
+View components of this layer.
+
+```kotlin
+fun ticketsView(messages: Messages, state: TicketsUiState): AppComponent {
+    val tickets = state.tickets
+    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(12)) {
+        hero(messages["tickets.title"], messages["tickets.subtitle"])
+        tickets.forEach { ticket ->
+            Row(
+                Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16),
+                action = { navigate("tickets/detail", "id" to ticket.id) },
+            ) {
+                Column(Modifier.weight(1f).spacing(2)) {
+                    Text(ticket.title, Modifier.color(C_INK).fontSize(16).bold())
+                    Text(ticket.status, Modifier.color(C_MUTED).fontSize(13))
+                }
+                Text("›", Modifier.color(C_MUTED).fontSize(24).bold())
+            }
+        }
+        Checkbox("tickets-open-only", messages["tickets.openOnly"])
     Conditional(key = "tickets-open-only", equals = "true") {
         Text(messages["tickets.filtered"], Modifier.color(C_MUTED).fontSize(13))
     }
-}.live("/events/tickets").pageMeta(title = messages["tickets.title"], cacheSeconds = 300)
+    }.live("/events/tickets").pageMeta(title = messages["tickets.title"], cacheSeconds = 300)
+}
 ```
 
 DSL essentials:
@@ -57,13 +97,20 @@ DSL essentials:
   photo carousel with dots and reports the current page index under `key`.
   `ChipGroup(key, options, selected)` highlights the chip matching the page-data
   value and updates it on tap - use it for article versions, finishes, filters.
+- Fully custom widgets: `Custom("name")` emits a client-defined component. The
+  client renders it when the app registered a spec for that name
+  (`ComponentRegistry.registerCustom("name") { … }`, see the client docs/code),
+  and shows an "update the app" placeholder otherwise - no protocol change
+  needed to add a new widget kind. On the server side, prefer reusable
+  `UiScope` helpers (`hero`, `card`, `navRow`, …) as your custom components
+  and keep their inputs in the UiState.
 
 ## Responsive pages and licenses
 
 Layout density (how many columns) belongs in `Grid` so it adapts instantly when a
 window is resized. If the *structure* of a page should change with the width
-(e.g. two panes instead of a stacked list), read the client's window size class
-in the route: `call.viewport()` returns `ViewportBucket.COMPACT/MEDIUM/EXPANDED`,
+(e.g. two panes instead of a stacked list), the ViewModel receives it as
+`PageContext.viewport` (`ViewportBucket.COMPACT/MEDIUM/EXPANDED`,
 sent by every client in the `X-SDUI-Viewport` header. Omitting the header falls
 back to compact, so old clients keep working.
 
@@ -88,16 +135,24 @@ Naming: `tickets.title`, `tickets.subtitle`, … and the index entry:
 
 ## 3. Register the route
 
-In `server/.../plugins/Routing.kt`, inside `route("content")`:
+In `server/.../plugins/Routing.kt` the ViewModels are created once next to
+`ServerRuntime`; inside `route("content")` a route is then one line -
+parse typed input, run the ViewModel, render the View:
 
-- Static/localized page:
-  ```kotlin
-  getOrPost("tickets") { call.respond(ticketsPage(call.messages(), backendApi.tickets())) }
-  ```
-  For a page built once per language, add `internal val pageTickets = LocalizedPage { m -> ticketsPage(m) }`
+```kotlin
+val ticketsViewModel = TicketsViewModel(backendApi)
+// ...
+getOrPost("tickets") {
+    call.respond(ticketsView(call.messages(), ticketsViewModel.uiState(call.pageInput(), call.pageContext())))
+}
+```
+
+- Static/localized page (no backend data): build it once per language with
+  `internal val pageTickets = LocalizedPage { m -> ticketsView(m, TicketsUiState(emptyList(), false)) }`
   in `BasicPages.kt` and serve `call.respondCached(pageTickets.forLanguage(call.language()))`.
-- State-changing sub-routes get their own path, e.g. `getOrPost("tickets/close")` reading
-  `call.pageData()`. Client buttons navigate there with `carry(...)`.
+- State-changing sub-routes get their own path, e.g. `getOrPost("tickets/close")`;
+  the intent handling itself belongs in the ViewModel (`uiState` reads
+  `input.has("close")`), not in the route. Client buttons navigate there with `carry(...)`.
 
 ## 4. Make it reachable (optional)
 
@@ -129,9 +184,10 @@ For a top-level app tile on the index page:
 
 ## Checklist
 
-- [ ] Page function built with the DSL, reusing design helpers
+- [ ] ViewModel in `viewmodel/` (typed `PageInput` in, immutable UiState out; intents handled there)
+- [ ] View function built with the DSL over the UiState, reusing design helpers
 - [ ] en + de message keys
-- [ ] Route registered (`getOrPost`), reads/writes via `call.pageData()`
+- [ ] Route registered (`getOrPost`) as ViewModel + View; no business logic in Routing
 - [ ] Roles considered (`Apps.kt` for tiles)
-- [ ] Tests green; snapshots/goldens regenerated if the wire format changed
+- [ ] ViewModel/View unit tests (`viewmodel/ViewModelTest` style) + e2e green; snapshots/goldens regenerated if the wire format changed
 - [ ] `pageMeta` set if the page needs a title, auto-refresh, or offline cache
