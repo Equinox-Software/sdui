@@ -3,8 +3,14 @@ package nyx.sdui.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonPrimitive
 import nyx.sdui.components.base.CAction
@@ -22,6 +28,8 @@ import kotlin.test.assertTrue
 /**
  * Golden screenshot tests: render real SDUI pages offscreen (ImageComposeScene)
  * and compare pixels against the checked-in PNGs - no emulator needed.
+ * Text is rendered with Noto Sans bundled in the test resources, so the
+ * result does not depend on which fonts the machine (or CI runner) has.
  * Regenerate after intentional visual changes with:
  *   SDUI_UPDATE_GOLDEN=true ./gradlew :shared:desktopTest --tests "*GoldenScreenshot*"
  */
@@ -56,15 +64,37 @@ class GoldenScreenshotTest {
         ),
     )
 
+    private val pinnedFont = FontFamily(
+        Font(File("src/desktopTest/resources/fonts/NotoSans-Regular.ttf"), FontWeight.Normal),
+        Font(File("src/desktopTest/resources/fonts/NotoSans-Bold.ttf"), FontWeight.Bold),
+    )
+
+    private fun Typography.withFont(family: FontFamily): Typography {
+        fun TextStyle.pin() = copy(fontFamily = family)
+        return Typography(
+            displayLarge = displayLarge.pin(), displayMedium = displayMedium.pin(), displaySmall = displaySmall.pin(),
+            headlineLarge = headlineLarge.pin(), headlineMedium = headlineMedium.pin(), headlineSmall = headlineSmall.pin(),
+            titleLarge = titleLarge.pin(), titleMedium = titleMedium.pin(), titleSmall = titleSmall.pin(),
+            bodyLarge = bodyLarge.pin(), bodyMedium = bodyMedium.pin(), bodySmall = bodySmall.pin(),
+            labelLarge = labelLarge.pin(), labelMedium = labelMedium.pin(), labelSmall = labelSmall.pin(),
+        )
+    }
+
     private fun renderToImage(): BufferedImage {
         val scene = ImageComposeScene(width = 400, height = 720) {
             SduiTheme(darkTheme = false) {
-                androidx.compose.material3.Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = androidx.compose.material3.MaterialTheme.colorScheme.background,
+                MaterialTheme(
+                    colorScheme = MaterialTheme.colorScheme,
+                    shapes = MaterialTheme.shapes,
+                    typography = MaterialTheme.typography.withFont(pinnedFont),
                 ) {
-                    Column(Modifier.fillMaxSize().padding(16.dp)) {
-                        ComponentRenderer(galleryTree(), NoopActions())
+                    androidx.compose.material3.Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        Column(Modifier.fillMaxSize().padding(16.dp)) {
+                            ComponentRenderer(galleryTree(), NoopActions())
+                        }
                     }
                 }
             }
