@@ -249,7 +249,7 @@ class MainViewModelTest {
         viewModel.navigate("e", keys = listOf("kept"))
         testScheduler.advanceUntilIdle()
 
-        assertEquals(mapOf("kept" to "one"), repository.contentRequests.last().second)
+        assertEquals(mapOf("kept" to kotlinx.serialization.json.JsonPrimitive("one")), repository.contentRequests.last().second)
     }
 
     @Test
@@ -268,7 +268,7 @@ class MainViewModelTest {
         testScheduler.advanceUntilIdle()
 
         val sent = repository.contentRequests.last().second
-        assertEquals("one", sent["kept"])
+        assertEquals(kotlinx.serialization.json.JsonPrimitive("one"), sent["kept"])
         assertEquals(kotlinx.serialization.json.JsonPrimitive("product-1"), sent["add"])
         assertEquals(setOf("kept", "add"), sent.keys)
     }
@@ -349,7 +349,7 @@ class MainViewModelTest {
         testScheduler.advanceUntilIdle()
         collector.cancel()
 
-        assertEquals("tag-1", viewModel.pageData["nfc"])
+        assertEquals("tag-1", viewModel.pageData.string("nfc"))
         val event = assertIs<UiEvent.CapabilityFinished>(received.single())
         assertEquals(CapabilityResult.Success("tag-1"), event.result)
     }

@@ -84,22 +84,22 @@ class HttpSduiRepository(
     // Content loads are POSTs (with a body) because browsers forbid bodies on GET.
     // Servers older than API 3 do not accept this - the app and server API versions
     // must match; the server rejects older apps with a 426 naming both versions.
-    override suspend fun getContent(route: String, data: Map<String, Any>): Component =
+    override suspend fun getContent(route: String, data: Map<String, JsonElement>): Component =
         client.post("$baseUrl/content/$route") {
             applySduiHeaders()
-            setBody(data.toJsonBody())
+            setBody(data)
         }.also { it.ensureOk() }.body()
 
-    override suspend fun performClick(id: String, data: Map<String, Any>): Component =
+    override suspend fun performClick(id: String, data: Map<String, JsonElement>): Component =
         client.post("$baseUrl/click$id") {
             applySduiHeaders()
-            setBody(data.toJsonBody())
+            setBody(data)
         }.also { it.ensureOk() }.body()
 
-    override suspend fun download(route: String, data: Map<String, Any>): DownloadedFile {
+    override suspend fun download(route: String, data: Map<String, JsonElement>): DownloadedFile {
         val response = client.post("$baseUrl/${route.trimStart('/')}") {
             applySduiHeaders()
-            setBody(data.toJsonBody())
+            setBody(data)
         }
         response.ensureOk()
         return DownloadedFile(
@@ -190,7 +190,4 @@ class HttpSduiRepository(
             statusCode = status.value,
         )
     }
-
-    private fun Map<String, Any>.toJsonBody(): Map<String, JsonElement> =
-        mapNotNull { (key, value) -> serializeAny(value)?.let { key to it } }.toMap()
 }

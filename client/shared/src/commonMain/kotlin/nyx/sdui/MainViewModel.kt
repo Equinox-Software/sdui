@@ -1,6 +1,5 @@
 package nyx.sdui
 
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -16,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.reflect.KClass
 import nyx.sdui.hardware.CapabilityManager
 import nyx.sdui.hardware.CapabilityRequest
@@ -31,6 +31,8 @@ import nyx.sdui.network.SduiRequestException
 import nyx.sdui.network.SduiRepository
 import nyx.sdui.network.ServerSettingsStore
 import nyx.sdui.network.normalizeServerUrl
+import nyx.sdui.state.PageCache
+import nyx.sdui.state.PageDataStore
 import nyx.sdui.ui.ViewportBucket
 import nyx.sdui.util.WRONG_MAIL
 import nyx.sdui.util.WRONG_PASSWORD
@@ -71,7 +73,7 @@ class MainViewModel(
     val username: String? get() = repository.getUserLogin()?.username
 
     /** Values entered in edit-text components and capability results, keyed by component id. */
-    val pageData = mutableStateMapOf<String, Any>()
+    val pageData = PageDataStore()
 
     private var keys: List<String>? = null
 
@@ -85,7 +87,7 @@ class MainViewModel(
     private var refreshJob: Job? = null
 
     /** Last successfully loaded page per route, for the offline cache (see cacheSeconds). */
-    private val pageCache = mutableMapOf<String, Pair<nyx.sdui.components.base.Component, Long>>()
+    private val pageCache = PageCache()
 
     init {
         val settings = serverSettings.current
@@ -288,14 +290,12 @@ class MainViewModel(
     }
 
     fun onPageDataChanged(id: String, value: String) {
-        pageData[id] = value
+        pageData.put(id, value)
     }
 
     /** Fetches a file from the server and saves it on the device. */
     fun download(route: String, keys: List<String>? = null) {
-        val data = keys
-            ?.let { selected -> pageData.filterKeys { it in selected }.toMap() }
-            ?: pageData.toMap()
+        val data = pageData.snapshot(keys?.toSet())
         viewModelScope.launch {
             val message = runCatching {
                 val file = repository.download(route, data)
@@ -313,7 +313,7 @@ class MainViewModel(
     fun executeCapability(request: CapabilityRequest) {
         viewModelScope.launch {
             val result = capabilities.execute(request)
-            pageData[request.storageKey] = result.toPageValue()
+            pageData.put(request.storageKey, result.toPageValue())
             _events.send(UiEvent.CapabilityFinished(request, result))
         }
     }
@@ -369,7 +369,7 @@ class MainViewModel(
             runCatching { repository.getContent(route, selectedPageData() + payload) }
                 .onSuccess { page ->
                     slowJob?.cancel()
-                    pageCache[route] = page to nowMillis()
+                    pageCache.put(route, page, nowMillis())
                     _uiState.update { current ->
                         (current as? UiState.Content)?.takeIf { it.currentRoute == route }
                             ?.copy(
@@ -389,17 +389,14 @@ class MainViewModel(
                         expireSession()
                         return@onFailure
                     }
-                    val cached = pageCache[route]
-                    val cacheAllowed = cached != null &&
-                        cached.first.cacheSeconds?.let { allowed ->
-                            allowed > 0 && nowMillis() - cached.second <= allowed * 1000L
-                        } == true
+                    val cached = pageCache.get(route)?.page
+                    val cacheAllowed = pageCache.isUsable(route, nowMillis())
                     _uiState.update { current ->
                         val content = (current as? UiState.Content)?.takeIf { it.currentRoute == route }
                             ?: return@update current
-                        if (cacheAllowed) {
+                        if (cacheAllowed && cached != null) {
                             content.copy(
-                                page = cached.first,
+                                page = cached,
                                 loading = false,
                                 loadingSlow = false,
                                 error = null,
@@ -431,9 +428,7 @@ class MainViewModel(
         }
     }
 
-    private fun selectedPageData(): Map<String, Any> =
-        keys?.let { selectedKeys -> pageData.filterKeys { it in selectedKeys }.toMap() }
-            ?: pageData.toMap()
+    private fun selectedPageData(): Map<String, JsonElement> = pageData.snapshot(keys?.toSet())
 
     companion object {
         /** After this, a page load counts as "backend waiting for its service". */

@@ -339,6 +339,30 @@ class UiScope internal constructor(
     }
 
     /**
+     * A fully custom widget: the client renders it when it registered a spec
+     * for [name] (see the client's ComponentRegistry.registerCustom), otherwise
+     * it shows an "update the app" placeholder. The server stays generic -
+     * [name] and the children are just data, so new widgets need no protocol
+     * change.
+     */
+    fun Custom(
+        name: String,
+        modifier: SduiModifier = Modifier,
+        action: (CAction.() -> Unit)? = null,
+        content: UiScope.() -> Unit = {},
+    ) {
+        val component = AppComponent(
+            id = ids.next("custom"),
+            type = ComponentType.CUSTOM,
+            action = action?.let { CAction().apply(it) },
+            style = modifier.toCStyle(),
+            data = kotlinx.serialization.json.JsonPrimitive(name),
+        )
+        parent.children?.add(component)
+        UiScope(component, ids).content()
+    }
+
+    /**
      * Photo/document capture bound to [key]: asks the client for the camera
      * capability; the saved file path flows back under [key].
      */

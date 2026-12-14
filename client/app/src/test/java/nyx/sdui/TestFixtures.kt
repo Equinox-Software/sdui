@@ -48,7 +48,7 @@ class FakeSduiRepository : SduiRepository {
     var savedToken: String? = null
     var authResult: AuthResult = AuthResult.Success(RouteTokenResponse("token", 1_000, listOf("a", "b")))
     var contentResults = mutableMapOf<String, Result<Component>>()
-    val contentRequests = mutableListOf<Pair<String, Map<String, Any>>>()
+    val contentRequests = mutableListOf<Pair<String, Map<String, kotlinx.serialization.json.JsonElement>>>()
 
     override fun getUserLogin(): UserLogin? = savedLogin
 
@@ -65,15 +65,16 @@ class FakeSduiRepository : SduiRepository {
         return theme
     }
 
-    override suspend fun getContent(route: String, data: Map<String, Any>): Component {
+    override suspend fun getContent(route: String, data: Map<String, kotlinx.serialization.json.JsonElement>): Component {
         contentRequests += route to data
         if (contentDelayMs > 0) kotlinx.coroutines.delay(contentDelayMs)
         return contentResults[route]?.getOrThrow() ?: textComponent(route)
     }
 
-    override suspend fun performClick(id: String, data: Map<String, Any>): Component = textComponent(id)
+    override suspend fun performClick(id: String, data: Map<String, kotlinx.serialization.json.JsonElement>): Component =
+        textComponent(id)
 
-    val downloadRequests = mutableListOf<Pair<String, Map<String, Any>>>()
+    val downloadRequests = mutableListOf<Pair<String, Map<String, kotlinx.serialization.json.JsonElement>>>()
     var downloadResult: Result<DownloadedFile> = Result.success(
         DownloadedFile("contract.pdf", "application/pdf", byteArrayOf(1, 2, 3)),
     )
@@ -82,7 +83,7 @@ class FakeSduiRepository : SduiRepository {
 
     override fun events(path: String): kotlinx.coroutines.flow.Flow<String> = eventFlow
 
-    override suspend fun download(route: String, data: Map<String, Any>): DownloadedFile {
+    override suspend fun download(route: String, data: Map<String, kotlinx.serialization.json.JsonElement>): DownloadedFile {
         downloadRequests += route to data
         return downloadResult.getOrThrow()
     }

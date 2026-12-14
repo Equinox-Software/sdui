@@ -34,5 +34,8 @@ enum class ComponentType {
     IMAGE_SWIPER,
 
     /** Row of selectable chips; options + current value bound to dataKey. */
-    CHIP_GROUP
+    CHIP_GROUP,
+
+    /** Fully custom widget: data carries its name and the client decides how to render it. */
+    CUSTOM
 }

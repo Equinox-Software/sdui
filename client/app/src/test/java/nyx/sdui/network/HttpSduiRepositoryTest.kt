@@ -8,6 +8,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import nyx.sdui.FakeCredentialsStore
@@ -85,7 +86,10 @@ class HttpSduiRepositoryTest {
             )
         }
 
-        val component = repository(engine).getContent("a", mapOf("field" to "value", "count" to 3, "unsupported" to Any()))
+        val component = repository(engine).getContent(
+            "a",
+            mapOf("field" to JsonPrimitive("value"), "count" to JsonPrimitive(3)),
+        )
 
         assertEquals("page", component.id)
         val body = Json.parseToJsonElement(sentBody!!).jsonObject
@@ -226,7 +230,7 @@ class HttpSduiRepositoryTest {
             )
         }
 
-        val component = repository(engine).performClick("122", mapOf("abTuT" to "typed"))
+        val component = repository(engine).performClick("122", mapOf("abTuT" to JsonPrimitive("typed")))
 
         assertEquals("next", component.id)
         assertEquals(HttpMethod.Post, method)

@@ -23,16 +23,6 @@ val sduiJson = Json {
     ignoreUnknownKeys = true
 }
 
-/** Serializes the values the SDUI pages put into [nyx.sdui.MainViewModel.pageData]. */
-fun serializeAny(value: Any): JsonElement? = when (value) {
-    is String -> sduiJson.encodeToJsonElement(value)
-    is Int -> sduiJson.encodeToJsonElement(value)
-    is Boolean -> sduiJson.encodeToJsonElement(value)
-    is Long -> sduiJson.encodeToJsonElement(value)
-    is JsonElement -> value
-    else -> null
-}
-
 /**
  * Creates the HTTP client for the SDUI backend. Each platform passes its engine
  * (CIO on Android/desktop, Darwin on iOS, JS on web); tests pass a MockEngine.

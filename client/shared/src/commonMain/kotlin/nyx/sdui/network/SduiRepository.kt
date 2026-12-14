@@ -1,5 +1,6 @@
 package nyx.sdui.network
 
+import kotlinx.serialization.json.JsonElement
 import nyx.sdui.components.base.Component
 import nyx.sdui.model.BackendError
 import nyx.sdui.model.RouteTokenResponse
@@ -34,8 +35,8 @@ interface SduiRepository {
      * Null = unknown size; servers then fall back to the compact layout.
      */
     fun setViewport(bucket: String?) {}
-    suspend fun getContent(route: String, data: Map<String, Any>): Component
-    suspend fun performClick(id: String, data: Map<String, Any>): Component
+    suspend fun getContent(route: String, data: Map<String, JsonElement> = emptyMap()): Component
+    suspend fun performClick(id: String, data: Map<String, JsonElement> = emptyMap()): Component
 
     /**
      * The UI theme the server was started with (GET /theme), or null when the server
@@ -44,7 +45,7 @@ interface SduiRepository {
     suspend fun getTheme(): ServerTheme?
 
     /** Fetches [route] and returns the file the server responds with. */
-    suspend fun download(route: String, data: Map<String, Any>): DownloadedFile
+    suspend fun download(route: String, data: Map<String, JsonElement> = emptyMap()): DownloadedFile
 
     /** Server-sent events from [path], used for live pages. */
     fun events(path: String): kotlinx.coroutines.flow.Flow<String>

@@ -80,6 +80,8 @@ import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
 import nyx.sdui.components.base.SignatureData
 import nyx.sdui.components.base.SignaturePoint
+import nyx.sdui.ui.component.ComponentContext
+import nyx.sdui.ui.component.LocalComponentRegistry
 import nyx.sdui.util.applyStyle
 
 /** Callbacks a rendered SDUI page can trigger. */
@@ -98,6 +100,49 @@ fun ComponentRenderer(
     modifier: Modifier = Modifier,
 ) {
     if (!component.isVisible(actions)) return
+    // The registry is the extension point: an app can override a built-in or
+    // add a fully custom widget without modifying this library.
+    val registry = LocalComponentRegistry.current
+    val spec = registry.specFor(component)
+    if (spec != null) {
+        spec.Content(ComponentContext(component, actions, modifier, registry))
+        return
+    }
+    if (component.type == ComponentType.CUSTOM) {
+        UnsupportedComponent(component, modifier)
+        return
+    }
+    BuiltInComponent(component, actions, modifier)
+}
+
+/** Placeholder for a CUSTOM component this app build has no renderer for. */
+@Composable
+private fun UnsupportedComponent(component: Component, modifier: Modifier) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(8.dp)
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+            .padding(12.dp),
+    ) {
+        Text(
+            "Custom element unavailable",
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+        )
+        Text(
+            "This app version doesn't know '${component.stringData()}'. Please update the app.",
+            fontSize = 13.sp,
+        )
+    }
+}
+
+@Composable
+private fun BuiltInComponent(
+    component: Component,
+    actions: ComponentActions,
+    modifier: Modifier,
+) {
     val style = component.style
     when (component.type) {
         ComponentType.BOX -> Box(
@@ -235,6 +280,8 @@ fun ComponentRenderer(
         ComponentType.SELECTABLE_LIST, ComponentType.SELECTABLE_ROW -> Box(
             modifier.applyStyle(style).clickableAction(component, actions),
         ) { component.renderChildren(actions) }
+
+        ComponentType.CUSTOM -> UnsupportedComponent(component, modifier)
     }
 }
 
@@ -815,5 +862,3 @@ private fun ImageComponent(component: Component, modifier: Modifier) {
         modifier = modifier.applyStyle(component.style),
     )
 }
-
-private fun Component.stringData(): String = data?.let { Json.decodeFromJsonElement<String>(it) }.orEmpty()

@@ -149,7 +149,7 @@ fun SduiApp(
                         viewModel.onPageDataChanged(id, value)
 
                     override fun pageValue(key: String): String? =
-                        viewModel.pageData[key]?.toString()
+                        viewModel.pageData.string(key)
 
                     override fun onAction(action: CAction) {
                         if (action.dialog != null) {
