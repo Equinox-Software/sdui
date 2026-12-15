@@ -1,7 +1,6 @@
 package nyx.sdui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,32 +12,12 @@ import nyx.sdui.ui.ExpressiveLoadingIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-
-private val infoTexts = listOf(
-    "I like you.",
-    "How is it?",
-    "Tap me!",
-    "You deserve it <3",
-    "Sei meraviglioso!",
-    "Ti voglio bene <3",
-    "Your own app!",
-    "Do you like this?",
-    "You are cute af",
-    "Hug? :3",
-    "More Lasagna?",
-    "My Gnocchi goddess!",
-)
 
 /**
  * The small spinner: waiting for the backend to answer a normal request
@@ -161,25 +140,15 @@ fun LoadingOverlay(slow: Boolean) {
 /** Initial screen while the app boots and connects - small spinner on the brand color. */
 @Composable
 fun LoadingScreen() {
-    var index by rememberSaveable { mutableIntStateOf(0) }
-
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.primary)
-            .clickable { index = (index + 1) % infoTexts.size },
+            .background(MaterialTheme.colorScheme.primary),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            infoTexts[index],
-            color = MaterialTheme.colorScheme.onPrimary,
-            fontSize = 16.sp,
-        )
         ExpressiveLoadingIndicator(
-            Modifier
-                .padding(top = 16.dp)
-                .size(40.dp),
+            Modifier.size(40.dp),
             color = MaterialTheme.colorScheme.onPrimary,
         )
     }
