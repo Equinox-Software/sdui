@@ -25,6 +25,8 @@ fun androidAppServices(
         capabilities = capabilities,
         httpClient = client,
         fileSaver = AndroidFileSaver(context),
-        logExporter = FileLogExporter(context.getExternalFilesDir(null)?.absolutePath ?: context.cacheDir.absolutePath, okio.FileSystem.SYSTEM),
+        // App-private storage: exported logs can hold request details and must
+        // not sit in a world-readable location.
+        logExporter = FileLogExporter(context.filesDir.absolutePath, okio.FileSystem.SYSTEM),
     )
 }

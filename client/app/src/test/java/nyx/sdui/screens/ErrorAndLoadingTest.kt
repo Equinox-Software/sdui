@@ -2,6 +2,7 @@ package nyx.sdui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import android.content.ClipboardManager
@@ -83,6 +84,21 @@ class ErrorAndLoadingTest {
     @Test
     fun `big loading screen explains the wait`() {
         compose.setContent { BigLoadingScreen() }
+
+        compose.onNodeWithText("Waiting for the service").assertIsDisplayed()
+    }
+
+    @Test
+    fun `loading overlay is announced to accessibility services`() {
+        compose.setContent { LoadingOverlay(slow = false) }
+
+        compose.onNodeWithContentDescription("Loading").assertExists()
+        compose.onNodeWithText("Waiting for the backend…").assertIsDisplayed()
+    }
+
+    @Test
+    fun `slow loading overlay shows the big spinner`() {
+        compose.setContent { LoadingOverlay(slow = true) }
 
         compose.onNodeWithText("Waiting for the service").assertIsDisplayed()
     }

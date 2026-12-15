@@ -382,6 +382,26 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `live stream reconnects with backoff after a drop`() = runTest(dispatcher) {
+        val repository = loggedInRepository().apply { failEventsOnce = true }
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.watchLive("/events/warehouse")
+        testScheduler.runCurrent()
+        assertEquals(1, repository.eventsCalls)
+
+        // The first retry waits a second before resubscribing.
+        testScheduler.advanceTimeBy(999)
+        testScheduler.runCurrent()
+        assertEquals(1, repository.eventsCalls)
+
+        testScheduler.advanceTimeBy(2)
+        testScheduler.runCurrent()
+        assertEquals(2, repository.eventsCalls)
+    }
+
+    @Test
     fun `live events reload the current page silently`() = runTest(dispatcher) {
         val repository = loggedInRepository()
         val viewModel = connected(repository)

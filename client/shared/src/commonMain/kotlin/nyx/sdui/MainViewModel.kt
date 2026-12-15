@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -367,15 +369,29 @@ class MainViewModel(
         }
     }
 
-    /** Subscribes to a page's event stream and reloads the page when events arrive. */
+    /**
+     * Subscribes to a page's event stream and reloads the page when events
+     * arrive. A dropped stream (server restart, network blip, SSE timeout)
+     * reconnects with backoff instead of leaving the page silently dead.
+     */
     fun watchLive(path: String) {
         liveJob?.cancel()
         liveJob = viewModelScope.launch {
-            runCatching {
-                repository.events(path).collect {
-                    val content = _uiState.value as? UiState.Content ?: return@collect
-                    loadRoute(content.currentRoute, silent = true)
+            var attempt = 0
+            while (isActive) {
+                val outcome = runCatching {
+                    repository.events(path).collect {
+                        attempt = 0 // a working stream resets the backoff
+                        val content = _uiState.value as? UiState.Content ?: return@collect
+                        loadRoute(content.currentRoute, silent = true)
+                    }
                 }
+                val error = outcome.exceptionOrNull()
+                // Normal end or explicit cancellation: stop. Only a drop reconnects.
+                if (error == null || error is CancellationException) break
+                attempt++
+                AppLog.log("Live stream $path dropped (${error.message}) - reconnecting")
+                delay(liveRetryDelay(attempt))
             }
         }
     }
@@ -497,6 +513,10 @@ class MainViewModel(
     companion object {
         /** After this, a page load counts as "backend waiting for its service". */
         const val LOAD_SLOW_THRESHOLD_MS = 2_000L
+
+        /** Backoff between live-stream reconnects: 1 s, 2 s, 4 s ... capped at 30 s. */
+        internal fun liveRetryDelay(attempt: Int): Long =
+            (1_000L shl (attempt - 1).coerceIn(0, 5)).coerceAtMost(30_000L)
 
         fun factory(
             repository: SduiRepository,

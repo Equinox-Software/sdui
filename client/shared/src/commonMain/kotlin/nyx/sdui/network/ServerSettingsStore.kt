@@ -34,7 +34,8 @@ interface ServerSettingsStore {
 
 /**
  * Normalizes user input into a server URL: trims, drops trailing slashes and adds a scheme
- * (http for local/private hosts, https otherwise). Returns null for invalid input.
+ * (http only for local/private hosts, https otherwise). Cleartext http to a public host is
+ * rejected - the password and token must never travel in the clear. Returns null for invalid input.
  */
 fun normalizeServerUrl(raw: String): String? {
     val trimmed = raw.trim()
@@ -45,18 +46,31 @@ fun normalizeServerUrl(raw: String): String? {
     if (host.isBlank()) return null
 
     val scheme = if ("://" in trimmed) {
-        trimmed.substringBefore("://")
-    } else if (host == "localhost" || host == "10.0.2.2" || IPV4.matches(host)) {
+        trimmed.substringBefore("://").lowercase()
+    } else if (isLocalHost(host)) {
         "http"
     } else {
         "https"
     }
+    if (scheme !in setOf("http", "https")) return null
+    if (scheme == "http" && !isLocalHost(host)) return null
 
     val normalized = "$scheme://$withoutScheme".trimEnd('/')
     return runCatching { Url(normalized) }.map { normalized }.getOrNull()
 }
 
 private val IPV4 = Regex("""\d{1,3}(\.\d{1,3}){3}""")
+
+/** Loopback, emulator host and private LAN ranges - the only places plain http is allowed. */
+internal fun isLocalHost(host: String): Boolean {
+    val h = host.lowercase()
+    if (h == "localhost" || h == "10.0.2.2" || h.endsWith(".local")) return true
+    if (!IPV4.matches(h)) return false
+    return h.startsWith("127.") ||
+        h.startsWith("10.") ||
+        h.startsWith("192.168.") ||
+        Regex("""^172\.(1[6-9]|2\d|3[01])\.""").containsMatchIn(h)
+}
 
 /** Simple non-persistent store, used as the default and in tests. */
 class InMemoryServerSettingsStore(initial: ServerSettings = ServerSettings()) : ServerSettingsStore {

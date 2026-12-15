@@ -397,6 +397,30 @@ class ComponentRendererTest {
     }
 
     @Test
+    fun `failed island shows the server's localised retry label`() {
+        val actions = object : ComponentActions {
+            override fun onPageDataChanged(id: String, value: String) {}
+            override fun onAction(action: CAction) {}
+            override suspend fun loadIsland(route: String): Component? = null
+        }
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "island",
+                    type = ComponentType.ISLAND,
+                    data = JsonPrimitive("Abschnitt wird geladen…"),
+                    label = "Erneut versuchen",
+                    islandRoute = "island/demo",
+                ),
+                actions,
+            )
+        }
+
+        compose.waitForIdle()
+        compose.onNodeWithText("Erneut versuchen").assertIsDisplayed()
+    }
+
+    @Test
     fun `bound text shows the page data value`() {
         val data = androidx.compose.runtime.mutableStateMapOf<String, Any>("username" to "live value")
         val actions = object : ComponentActions {

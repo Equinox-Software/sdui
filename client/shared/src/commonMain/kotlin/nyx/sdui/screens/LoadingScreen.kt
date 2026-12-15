@@ -3,6 +3,7 @@ package nyx.sdui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -107,6 +111,50 @@ fun BigLoadingScreen(
             title = title,
             message = message,
         )
+    }
+}
+
+/**
+ * Swallows every pointer event before it reaches the page below, so the dimmed
+ * content is visible but non-interactive while a request runs.
+ */
+private fun Modifier.blockPointerInput(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            awaitPointerEvent().changes.forEach { it.consume() }
+        }
+    }
+}
+
+/**
+ * Loading state drawn on top of the page instead of replacing it: a scrim that
+ * blocks interaction, plus the small spinner (or the big, unmissable one once
+ * the backend has been waiting for its service for a while).
+ */
+@Composable
+fun LoadingOverlay(slow: Boolean) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .blockPointerInput()
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.30f))
+            .semantics { contentDescription = "Loading" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            tonalElevation = 6.dp,
+            shadowElevation = 6.dp,
+        ) {
+            if (slow) {
+                BigLoadingIndicator(Modifier.padding(28.dp))
+            } else {
+                SmallLoadingIndicator(
+                    message = "Waiting for the backend\u2026",
+                    modifier = Modifier.padding(20.dp),
+                )
+            }
+        }
     }
 }
 

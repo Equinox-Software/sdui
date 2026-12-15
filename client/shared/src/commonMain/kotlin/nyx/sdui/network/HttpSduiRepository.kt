@@ -11,6 +11,7 @@ import io.ktor.http.isSuccess
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.url
 import io.ktor.client.request.setBody
 import kotlinx.serialization.json.JsonElement
 import nyx.sdui.SduiVersion
@@ -116,7 +117,13 @@ class HttpSduiRepository(
     override fun logout() = credentials.clear()
 
     override fun events(path: String): kotlinx.coroutines.flow.Flow<String> = kotlinx.coroutines.flow.flow {
-        client.sse("$baseUrl/${path.trimStart('/')}") {
+        client.sse(
+            request = {
+                url("$baseUrl/${path.trimStart('/')}")
+                // The live streams are authenticated like every other call.
+                credentials.token()?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+            },
+        ) {
             incoming.collect { event ->
                 event.data?.let { emit(it) }
             }

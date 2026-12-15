@@ -43,6 +43,12 @@ enum class ComponentType {
     /** Data table (see TableData): searchable, sortable, pinnable, hideable columns, switch/checkbox cells. */
     TABLE,
 
+    /** Zoomable image: data is the URL, pinch/double-tap to zoom, drag to pan. */
+    IMAGE_VIEWER,
+
+    /** Free board: the children can be dragged around inside it. */
+    DRAGGABLE,
+
     /** Independently loading section: fetches [Component.islandRoute] and shows a localised placeholder meanwhile. */
     ISLAND,
 

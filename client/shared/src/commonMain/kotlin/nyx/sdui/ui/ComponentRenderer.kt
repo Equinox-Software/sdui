@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -84,6 +85,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import nyx.sdui.network.sduiJson
@@ -93,6 +95,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import nyx.sdui.components.base.SignatureData
 import nyx.sdui.components.base.SignaturePoint
 import nyx.sdui.components.base.TableColumn
@@ -313,7 +316,11 @@ private fun BuiltInComponent(
 
         ComponentType.BADGE -> BadgeComponent(component, modifier)
 
-        ComponentType.CHART -> BarChartComponent(component, modifier)
+        ComponentType.CHART -> ChartComponent(component, modifier)
+
+        ComponentType.IMAGE_VIEWER -> ImageViewerComponent(component, modifier)
+
+        ComponentType.DRAGGABLE -> DraggableBoard(component, actions, modifier)
 
         ComponentType.QR_CODE -> QrCodeComponent(component, modifier)
 
@@ -379,6 +386,39 @@ private fun GridComponent(component: Component, actions: ComponentActions, modif
 }
 
 /**
+ * A free board: every child can be dragged around (touch, mouse or pen) and is
+ * kept inside the board's bounds. Offsets are local UI state - nothing is sent
+ * to the server unless the child carries an action.
+ */
+@Composable
+private fun DraggableBoard(component: Component, actions: ComponentActions, modifier: Modifier) {
+    BoxWithConstraints(modifier.applyStyle(component.style)) {
+        val boardWidth = constraints.maxWidth.toFloat()
+        val boardHeight = constraints.maxHeight.toFloat()
+        component.children.orEmpty().forEachIndexed { index, child ->
+            var offset by remember(child.id) { mutableStateOf(Offset(20f * index, 20f * index)) }
+            var childSize by remember(child.id) { mutableStateOf(IntSize.Zero) }
+            Box(
+                Modifier
+                    .offset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
+                    .onSizeChanged { childSize = it }
+                    .pointerInput(child.id) {
+                        detectDragGestures { change, drag ->
+                            change.consume()
+                            offset = Offset(
+                                (offset.x + drag.x).coerceIn(0f, (boardWidth - childSize.width).coerceAtLeast(0f)),
+                                (offset.y + drag.y).coerceIn(0f, (boardHeight - childSize.height).coerceAtLeast(0f)),
+                            )
+                        }
+                    },
+            ) {
+                ComponentRenderer(child, actions)
+            }
+        }
+    }
+}
+
+/**
  * An island loads its section from the server on its own, after the page is
  * already on screen and interactive. While waiting it shows the server's
  * localised label, so the placeholder speaks the user's language.
@@ -401,7 +441,8 @@ private fun IslandComponent(component: Component, actions: ComponentActions, mod
         when {
             loaded != null -> ComponentRenderer(loaded, actions)
             failed -> Text(
-                "Couldn't load this section - tap to retry",
+                // The server localises this label too; the fallback is English.
+                component.label ?: "Couldn't load this section - tap to retry",
                 Modifier.clickable { attempt++ }.padding(8.dp),
                 color = MaterialTheme.colorScheme.error,
                 fontSize = 13.sp,
@@ -465,11 +506,7 @@ private fun TableComponent(component: Component, actions: ComponentActions, modi
             query.isBlank() ||
                 row.cells.values.any { it.contains(query, ignoreCase = true) }
         }
-        .let { rows ->
-            val key = sortKey ?: return@let rows
-            if (sortAscending) rows.sortedBy { it.cells[key].orEmpty().lowercase() }
-            else rows.sortedByDescending { it.cells[key].orEmpty().lowercase() }
-        }
+        .let { rows -> sortKey?.let { key -> sortTableRows(rows, key, sortAscending) } ?: rows }
 
     val cellWidth = 150.dp
     val selectionWidth = 48.dp
@@ -1191,53 +1228,6 @@ private fun BadgeComponent(component: Component, modifier: Modifier) {
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
         )
-    }
-}
-
-@Composable
-private fun BarChartComponent(component: Component, modifier: Modifier) {
-    val bars = component.stringData().split(";").mapNotNull { entry ->
-        val parts = entry.split("=", limit = 2)
-        val value = parts.getOrNull(1)?.toFloatOrNull() ?: return@mapNotNull null
-        parts[0] to value
-    }
-    val maxValue = bars.maxOfOrNull { it.second }?.takeIf { it > 0f } ?: 1f
-    val primary = androidx.compose.material3.MaterialTheme.colorScheme.primary
-
-    Row(
-        modifier.applyStyle(component.style, useBackground = false).fillMaxWidth().height(170.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        bars.forEach { (label, value) ->
-            Column(
-                Modifier.weight(1f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom,
-            ) {
-                Box(
-                    Modifier
-                        .width(36.dp)
-                        .height((120f * value / maxValue).coerceAtLeast(2f).dp)
-                        .background(primary, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
-                )
-                Text(
-                    label,
-                    fontSize = 11.sp,
-                    maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-                Text(
-                    formatNumber(value),
-                    fontSize = 11.sp,
-                    color = Color.Gray,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-            }
-        }
     }
 }
 

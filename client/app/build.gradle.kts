@@ -5,7 +5,7 @@ plugins {
 
 // Calendar versioning (UTC): YYYY.MM.N, N = release number within the month.
 // CI passes the version of the pushed tag; local builds fall back to the default below.
-val calver = providers.environmentVariable("APP_VERSION_NAME").orNull ?: "2026.12.3"
+val calver = providers.environmentVariable("APP_VERSION_NAME").orNull ?: "2026.12.11"
 val calverParts = calver.split(".").map { it.toInt() }
 val calverCode = calverParts[0] * 10000 + calverParts[1] * 100 + calverParts[2]
 

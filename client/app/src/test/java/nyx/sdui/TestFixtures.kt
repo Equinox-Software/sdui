@@ -80,8 +80,19 @@ class FakeSduiRepository : SduiRepository {
     )
 
     val eventFlow = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8)
+    var eventsCalls = 0
 
-    override fun events(path: String): kotlinx.coroutines.flow.Flow<String> = eventFlow
+    /** Makes the first events() subscription fail like a dropped stream. */
+    var failEventsOnce = false
+
+    override fun events(path: String): kotlinx.coroutines.flow.Flow<String> {
+        eventsCalls++
+        return if (failEventsOnce && eventsCalls == 1) {
+            kotlinx.coroutines.flow.flow { throw java.io.IOException("stream dropped") }
+        } else {
+            eventFlow
+        }
+    }
 
     override suspend fun download(route: String, data: Map<String, kotlinx.serialization.json.JsonElement>): DownloadedFile {
         downloadRequests += route to data
