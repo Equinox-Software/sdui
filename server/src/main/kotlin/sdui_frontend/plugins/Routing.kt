@@ -48,6 +48,8 @@ import sdui_frontend.login.UserLogin
 import sdui_frontend.model.BackendError
 import sdui_frontend.network.requestAndCatch
 import sdui_frontend.security.AUTH_JWT
+import sdui_frontend.security.AUTH_RATE_LIMIT
+import io.ktor.server.plugins.ratelimit.rateLimit
 import sdui_frontend.security.AuthService
 import sdui_frontend.security.LoginResult
 import sdui_frontend.backend.BackendApi
@@ -222,7 +224,17 @@ fun Application.configureRouting(
          * Hiding a tile in the UI is cosmetic - this is the real gate.
          */
         fun Route.guarded(path: String?, handler: suspend RoutingContext.() -> Unit) {
-            val wrapped: suspend RoutingContext.() -> Unit = {
+            val wrapped: suspend RoutingContext.() -> Unit = wrapped@{
+                // Cheap first line against memory exhaustion: no page needs a
+                // bigger body (the largest legit payload is a signature).
+                val contentLength = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+                if (contentLength != null && contentLength > MAX_REQUEST_BYTES) {
+                    call.respond(
+                        HttpStatusCode.PayloadTooLarge,
+                        BackendError(HttpStatusCode.PayloadTooLarge, "The request is too large."),
+                    )
+                    return@wrapped
+                }
                 val module = moduleForContentPath(call.request.path())
                 if (module != null && module !in call.callerModules(allowAnonymousModules)) {
                     call.respond(
@@ -258,6 +270,18 @@ fun Application.configureRouting(
         }
         get("/version") {
             call.respond(ServerVersion(SduiVersion.SERVER, SduiVersion.API, SduiVersion.MIN_CLIENT_API))
+        }
+
+        // Unauthenticated probe for load balancers: cheap, no backend call, and
+        // it names the instance that answered.
+        get("/health") {
+            call.respond(
+                sdui_frontend.model.HealthResponse(
+                    instance = sdui_frontend.config.Instance.id,
+                    server = SduiVersion.SERVER,
+                    api = SduiVersion.API,
+                ),
+            )
         }
         get("/theme") {
             call.respond(theme)
@@ -314,18 +338,18 @@ fun Application.configureRouting(
             // Content of an island: fetched by the client after the page is shown.
             getOrPost("island/demo") { call.respondPage(islandDemoView(call.messages())) }
 
-            post("contract/pdf") {
+            getOrPost("contract/pdf") {
                 val input = call.pageInput()
                 val messages = call.messages()
                 val name = input.string("name").trim().take(100)
                 val signature = SignatureData.parseOrNull(input.stringOrNull("signature"))
                 if (name.length < 2) {
                     call.respond(HttpStatusCode.BadRequest, BackendError(HttpStatusCode.BadRequest, messages["contract.nameRequired"]))
-                    return@post
+                    return@getOrPost
                 }
                 if (signature == null || signature.isEmpty) {
                     call.respond(HttpStatusCode.BadRequest, BackendError(HttpStatusCode.BadRequest, messages["contract.signatureRequired"]))
-                    return@post
+                    return@getOrPost
                 }
                 val pdf = ContractPdf.create(
                     title = messages["contract.title"],
@@ -491,22 +515,26 @@ fun Application.configureRouting(
         }
         }
 
-        sse("/events/notifications") {
-            val user = call.request.queryParameters["user"].orEmpty()
-            backendApi.notificationEvents(user).collect { notification ->
-                send(
-                    ServerSentEvent(
-                        data = pageJson.encodeToString(sdui_frontend.domain.Notification.serializer(), notification),
-                        event = "notification",
-                    ),
-                )
+        // Live streams are per signed-in user: the identity comes from the token,
+        // never from a query parameter anyone could set.
+        authenticate(AUTH_JWT) {
+            sse("/events/notifications") {
+                val user = call.username().orEmpty()
+                backendApi.notificationEvents(user).collect { notification ->
+                    send(
+                        ServerSentEvent(
+                            data = pageJson.encodeToString(sdui_frontend.domain.Notification.serializer(), notification),
+                            event = "notification",
+                        ),
+                    )
+                }
             }
-        }
 
-        sse("/events/warehouse") {
-            val warehouse = call.request.queryParameters["warehouse"] ?: "WH-1"
-            backendApi.warehouseEvents(warehouse).collect { event ->
-                send(ServerSentEvent(data = pageJson.encodeToString(WarehouseEvent.serializer(), event), event = "warehouse"))
+            sse("/events/warehouse") {
+                val warehouse = call.request.queryParameters["warehouse"] ?: "WH-1"
+                backendApi.warehouseEvents(warehouse).collect { event ->
+                    send(ServerSentEvent(data = pageJson.encodeToString(WarehouseEvent.serializer(), event), event = "warehouse"))
+                }
             }
         }
 
@@ -516,6 +544,8 @@ fun Application.configureRouting(
         }
 
         route("auth") {
+            // Same limiter as the legacy /auth2 login: brute force is brute force.
+            rateLimit(AUTH_RATE_LIMIT) {
             post("login") {
                 val user = call.receive<UserLogin>()
                 if (backendHost == null) {
@@ -569,6 +599,7 @@ fun Application.configureRouting(
                         },
                     )
                 }
+            }
             }
         }
 
@@ -632,3 +663,6 @@ private fun ApplicationCall.roles(): Set<String> =
 
 private fun ApplicationCall.username(): String? =
     principal<JWTPrincipal>()?.payload?.getClaim("username")?.asString()
+
+/** Largest accepted content request body (the biggest legit payload is a signature). */
+private const val MAX_REQUEST_BYTES = 2L * 1024 * 1024

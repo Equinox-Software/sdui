@@ -9,6 +9,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.http.encodedPath
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -78,6 +79,37 @@ class ModuleLicenseE2ETest {
         val error = Json.decodeFromString<BackendError>(warehouse.bodyAsText())
         assertEquals(403, error.errorCode)
         assertTrue(error.message.contains("plan"), error.message)
+    }
+
+    @Test
+    fun `percent-encoded paths cannot bypass the module gate`() = testApplication {
+        application { module(buyerDeps()) }
+        val token = login("buyer")
+
+        // The router decodes %77arehouse to "warehouse", so the gate must too.
+        val response = client.post {
+            url { encodedPath = "/content/%77arehouse" }
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+
+        val unit = sdui_frontend.pages.moduleForContentPath("/content/%70os/cart")
+        assertEquals("pos", unit)
+    }
+
+    @Test
+    fun `the contract pdf download is gated by its module too`() = testApplication {
+        application { module(buyerDeps()) }
+        val token = login("buyer")
+
+        val response = client.post("/content/contract/pdf") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+            contentType(ContentType.Application.Json)
+            setBody("{}")
+        }
+
+        // The buyer only licensed POS - contract is a separate module.
+        assertEquals(HttpStatusCode.Forbidden, response.status)
     }
 
     @Test

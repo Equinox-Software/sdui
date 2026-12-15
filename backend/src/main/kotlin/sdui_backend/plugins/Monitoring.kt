@@ -51,9 +51,13 @@ fun Application.configureMonitoring() {
     install(StatusPages) {
         exception<Throwable> { call, cause ->
             call.application.log.error("Unhandled exception for ${call.request.path()}", cause)
+            // No internals to the caller - the cause only goes to the server log.
             call.respond(
                 HttpStatusCode.InternalServerError,
-                BackendError(HttpStatusCode.InternalServerError, cause.message ?: "Unexpected error"),
+                BackendError(
+                    HttpStatusCode.InternalServerError,
+                    "Sorry, something went wrong on our side. Please try again in a moment.",
+                ),
             )
         }
     }

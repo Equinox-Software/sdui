@@ -177,3 +177,5 @@ Payload for `/content/d` dropped from 57,638 to 16,262 bytes (1,077 bytes gzippe
   (`server/Dockerfile`). Import the repo on Vercel (`Equinox-Software/sdui`) or run `vercel deploy --prod`.
   The container listens on `$PORT` (Vercel defaults to 80), the server reads it from the environment.
 - **Android**: the APK is a CI artifact; distribute it from there.
+- **Several server instances**: the server is stateless and can run as N replicas behind a load balancer -
+  see [docs/scaling.md](docs/scaling.md) and the example `server/compose.yaml` + `server/Caddyfile`.

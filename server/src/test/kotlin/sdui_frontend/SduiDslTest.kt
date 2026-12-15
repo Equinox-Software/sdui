@@ -174,13 +174,14 @@ class SduiDslTest {
     }
 
     @Test
-    fun `island carries its route and localised label`() {
-        val page = Column { Island("island/demo", label = "Loading…") }
+    fun `island carries its route and localised labels`() {
+        val page = Column { Island("island/demo", label = "Loading…", retryLabel = "Try again") }
 
         val island = page.children?.single()
         assertEquals(ComponentType.ISLAND, island?.type)
         assertEquals("island/demo", island?.islandRoute)
         assertEquals("Loading…", island?.data?.jsonPrimitive?.content)
+        assertEquals("Try again", island?.label)
     }
 
     @Test

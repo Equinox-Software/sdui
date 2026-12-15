@@ -29,6 +29,8 @@ fun Application.configureMonitoring() {
             ?: UUID.randomUUID().toString()
         call.attributes.put(requestId, id)
         call.response.header(HttpHeaders.XRequestId, id)
+        // Which of the load-balanced instances answered - handy when debugging.
+        call.response.header("X-SDUI-Instance", sdui_frontend.config.Instance.id)
         call.attributes.put(requestStart, System.nanoTime())
     }
 

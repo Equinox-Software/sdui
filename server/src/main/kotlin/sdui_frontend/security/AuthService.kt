@@ -61,7 +61,13 @@ class AuthService(
 ) {
     fun login(username: String, password: String): LoginResult {
         val expectedPassword = config.users[username] ?: return LoginResult.UnknownUser
-        if (password != expectedPassword) return LoginResult.WrongPassword
+        // Constant-time comparison: a plain equals leaks how much of the
+        // password matched through its timing.
+        val matches = java.security.MessageDigest.isEqual(
+            expectedPassword.toByteArray(Charsets.UTF_8),
+            password.toByteArray(Charsets.UTF_8),
+        )
+        if (!matches) return LoginResult.WrongPassword
 
         val roles = config.rolesOf(username)
         val licenses = config.licensesOf(username)

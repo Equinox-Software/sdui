@@ -46,6 +46,26 @@ class ViewModelTest {
     }
 
     @Test
+    fun `PosViewModel searches articles and services by text`() = runBlocking {
+        val api = MockBackendApi()
+
+        val byName = PosViewModel(api).uiState(PageInput.of("pos-query" to "sofa"), context())
+        assertEquals(listOf("sofa-lennart"), byName.products.map { it.id })
+        assertEquals("sofa", byName.query)
+
+        // Case-insensitive, also matches details ("linen" is in the fabric's name).
+        val byText = PosViewModel(api).uiState(PageInput.of("pos-query" to "LINEN"), context())
+        assertTrue(byText.products.any { it.id == "fabric-nord" })
+
+        val none = PosViewModel(api).uiState(PageInput.of("pos-query" to "zzz"), context())
+        assertTrue(none.products.isEmpty() && none.services.isEmpty())
+
+        // Room filter and search combine.
+        val combined = PosViewModel(api).uiState(PageInput.of("room" to "Living", "pos-query" to "sofa"), context())
+        assertEquals(listOf("sofa-lennart"), combined.products.map { it.id })
+    }
+
+    @Test
     fun `ProductDetailViewModel provides swiper images and versions with current first`() = runBlocking {
         val state = ProductDetailViewModel(MockBackendApi())
             .uiState(PageInput.of("id" to "sofa-lennart"), context())
@@ -264,7 +284,7 @@ class ViewModelTest {
 
         val pos = posView(
             messages,
-            PosUiState(emptyList(), emptyList(), emptyList(), null, 0.0, 0, emptyMap()),
+            PosUiState(emptyList(), emptyList(), emptyList(), null, null, 0.0, 0, emptyMap()),
         )
         val posJson = pageJson.encodeToString(AppComponent.serializer(), pos)
         assertTrue(posJson.contains("TEXT"))

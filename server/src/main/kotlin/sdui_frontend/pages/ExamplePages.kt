@@ -40,6 +40,7 @@ import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.component.TableColumn
 import sdui_frontend.ui.component.TableRow
 import sdui_frontend.ui.dsl.Box
+import sdui_frontend.ui.dsl.ChartType
 import sdui_frontend.ui.dsl.Column
 import sdui_frontend.ui.dsl.LazyColumn
 import sdui_frontend.ui.dsl.LazyRow
@@ -341,6 +342,7 @@ fun posView(messages: Messages, state: PosUiState): AppComponent {
     val products = state.products
     val services = state.services
     val room = state.room
+    val query = state.query
     val cartSize = state.cartSize
     val cartTotal = state.cartTotalCents
     val stockById = state.stockById
@@ -367,6 +369,32 @@ fun posView(messages: Messages, state: PosUiState): AppComponent {
                 )
             }
             Text("›", Modifier.padding(start = 10, top = 4).color(C_WHITE).fontSize(28).bold())
+        }
+        // Article search: the server filters, the client sends the text back.
+        card {
+            TextField(
+                "pos-query",
+                value = query ?: "",
+                modifier = Modifier.fillMaxWidth(),
+                label = messages["shop.search"],
+            )
+            Row(Modifier.spacing(8)) {
+                Button(
+                    messages["shop.searchButton"],
+                    Modifier.color(C_PRIMARY).corner(14).fontSize(14).bold().weight(1f),
+                ) {
+                    carry("pos-query")
+                    navigate("pos", "room" to (room ?: "All"))
+                }
+                if (query != null) {
+                    Button(
+                        messages["shop.clearSearch"],
+                        Modifier.color(C_GHOST).corner(14).fontSize(14).bold().weight(1f),
+                    ) {
+                        navigate("pos", "room" to (room ?: "All"), "pos-query" to "")
+                    }
+                }
+            }
         }
         // Room / collection filter chips.
         LazyRow(Modifier.fillMaxWidth().spacing(8)) {
@@ -1053,19 +1081,14 @@ fun warehouseView(messages: Messages, state: WarehouseUiState): AppComponent {
                         navigate("warehouse", "claim" to order.id)
                     }
                     order.status == PickingStatus.CLAIMED && order.assignee == username -> {
-                        Button(
-                            messages["warehouse.scan"],
-                            Modifier.fillMaxWidth().color(C_PRIMARY).corner(14).fontSize(15).bold(),
-                        ) {
-                            requestCapability(Capability.BARCODE_SCANNER, resultKey = "scan")
-                        }
-                        Text(
-                            messages["warehouse.lastScan"],
-                            Modifier.color(C_MUTED).fontSize(12).bold(),
-                        )
-                        Text(
-                            bind = "scan",
-                            modifier = Modifier.color(C_PRIMARY).fontSize(15).bold(),
+                        // The scanner writes straight into the field: the code can
+                        // be scanned or typed, and both end up under "scan".
+                        TextField(
+                            "scan",
+                            value = "",
+                            modifier = Modifier.fillMaxWidth(),
+                            label = messages["warehouse.scan"],
+                            scan = Capability.BARCODE_SCANNER,
                         )
                         primaryButton(messages["warehouse.confirmScan"]) {
                             carry("scan")
@@ -1360,6 +1383,13 @@ fun galleryPage(messages: Messages) = LazyColumn(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+    card {
+        Text(messages["gallery.zoomHint"], Modifier.color(C_MUTED).fontSize(13))
+        ImageZoom(
+            "https://picsum.photos/seed/gallery-zoom/1200/800",
+            Modifier.fillMaxWidth().height(260),
+        )
+    }
 
     sectionTitle(messages["gallery.signature"])
     card {
@@ -1388,8 +1418,15 @@ fun galleryPage(messages: Messages) = LazyColumn(
     card {
         Progress(0.65f, Modifier.fillMaxWidth())
         Spacer(Modifier.height(12))
-        Text(messages["gallery.chart"], Modifier.color(C_INK).fontSize(15).bold())
-        BarChart(listOf("Mon" to 4f, "Tue" to 7f, "Wed" to 3f, "Thu" to 9f, "Fri" to 6f), Modifier.fillMaxWidth())
+        val weekly = listOf("Mon" to 4f, "Tue" to 7f, "Wed" to 3f, "Thu" to 9f, "Fri" to 6f)
+        Text(messages["gallery.chart"] + " · " + messages["gallery.chartBar"], Modifier.color(C_INK).fontSize(15).bold())
+        Chart(weekly, ChartType.BAR, Modifier.fillMaxWidth())
+        Text(messages["gallery.chart"] + " · " + messages["gallery.chartLine"], Modifier.color(C_INK).fontSize(15).bold())
+        Chart(weekly, ChartType.LINE, Modifier.fillMaxWidth())
+        Text(messages["gallery.chart"] + " · " + messages["gallery.chartArea"], Modifier.color(C_INK).fontSize(15).bold())
+        Chart(weekly, ChartType.AREA, Modifier.fillMaxWidth())
+        Text(messages["gallery.chart"] + " · " + messages["gallery.chartPie"], Modifier.color(C_INK).fontSize(15).bold())
+        Chart(weekly, ChartType.PIE, Modifier.fillMaxWidth())
     }
     card {
         Text(messages["gallery.qr"], Modifier.color(C_INK).fontSize(15).bold())
@@ -1405,7 +1442,26 @@ fun galleryPage(messages: Messages) = LazyColumn(
 
     sectionTitle(messages["gallery.islands"])
     Text(messages["gallery.islandHint"], Modifier.color(C_MUTED).fontSize(13))
-    Island("island/demo", messages["gallery.islandLoading"], Modifier.fillMaxWidth())
+    Island(
+        "island/demo",
+        label = messages["gallery.islandLoading"],
+        retryLabel = messages["gallery.islandRetry"],
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    sectionTitle(messages["gallery.drag"])
+    Text(messages["gallery.dragHint"], Modifier.color(C_MUTED).fontSize(13))
+    DraggableBoard(Modifier.fillMaxWidth().height(220).color(C_GHOST).corner(18)) {
+        listOf(
+            Triple("Sofa", C_PRIMARY, 120),
+            Triple("Chair", C_TEAL, 110),
+            Triple("Lamp", C_AMBER, 100),
+        ).forEach { (name, color, width) ->
+            Box(Modifier.width(width).height(52).color(color).corner(14).center()) {
+                Text(name, Modifier.color(C_WHITE).fontSize(14).bold())
+            }
+        }
+    }
 
     sectionTitle(messages["gallery.table"])
     Text(messages["gallery.tableHint"], Modifier.color(C_MUTED).fontSize(13))

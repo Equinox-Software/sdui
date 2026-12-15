@@ -43,6 +43,8 @@ fun Application.configureSecurity(
                     .build(),
             )
             validate { credential ->
+                // Tokens without an expiry would be valid forever - refuse them.
+                if (credential.expiresAt == null) return@validate null
                 credential.payload.getClaim("username").asString()
                     ?.takeIf(String::isNotBlank)
                     ?.let { JWTPrincipal(credential.payload) }

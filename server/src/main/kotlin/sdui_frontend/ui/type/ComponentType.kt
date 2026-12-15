@@ -45,6 +45,12 @@ enum class ComponentType {
     /** Independently loading section: the client fetches [AppComponent.islandRoute] and shows a localised placeholder meanwhile. */
     ISLAND,
 
+    /** Zoomable image: data is the URL, the client pinches/double-taps to zoom and drags to pan. */
+    IMAGE_VIEWER,
+
+    /** Free board: the children can be dragged around inside it. */
+    DRAGGABLE,
+
     /** Fully custom widget: data carries its name and the client decides how to render it. */
     CUSTOM
 }

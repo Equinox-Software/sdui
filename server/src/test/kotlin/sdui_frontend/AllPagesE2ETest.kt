@@ -339,6 +339,8 @@ class AllPagesE2ETest {
         val claimed = client.content("warehouse", """{"claim":"$orderId"}""")
         assertTrue(claimed.texts().any { it.contains("Picked up") }, claimed.texts().toString())
         assertTrue(claimed.capabilities().contains(Capability.BARCODE_SCANNER))
+        // The code is scanned (or typed) into a real field, not a read-only line.
+        assertTrue(claimed.inputKeys().contains("scan"), claimed.inputKeys().toString())
 
         val wrongScan = client.content("warehouse", """{"complete":"$orderId","scan":"WRONG-CODE"}""")
         assertTrue(wrongScan.texts().any { it.contains("does not match") }, wrongScan.texts().toString())

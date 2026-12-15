@@ -1,0 +1,12 @@
+# Load balancer in front of the SDUI server replicas (see compose.yaml).
+# `sdui` resolves to every replica's address; round robin spreads the load and
+# /health takes an instance out while it is starting or unhealthy.
+:80 {
+	reverse_proxy sdui:8080 {
+		lb_policy round_robin
+		health_uri /health
+		health_interval 10s
+		# Server-sent events (/events/*) must stream through unbuffered.
+		flush_interval -1
+	}
+}

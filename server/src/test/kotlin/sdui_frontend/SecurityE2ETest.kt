@@ -89,6 +89,57 @@ class SecurityE2ETest {
     }
 
     @Test
+    fun `token without expiry is rejected`() = testApplication {
+        application { module(deps) }
+        // Correctly signed, but without exp it would be valid forever.
+        val forever = JWT.create()
+            .withIssuer(TEST_ISSUER)
+            .withAudience(TEST_AUDIENCE)
+            .withKeyId(TEST_KEY_ID)
+            .withClaim("username", "abc")
+            .sign(Algorithm.RSA256(null, TestKeys.privateKey))
+
+        val response = client.get("/hello") { header(HttpHeaders.Authorization, "Bearer $forever") }
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun `live event streams require a token`() = testApplication {
+        application { module(deps) }
+
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/events/notifications").status)
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/events/warehouse").status)
+    }
+
+    @Test
+    fun `the login endpoint is rate limited`() = testApplication {
+        // Local auth (no backend proxy) so a wrong password is an honest 401.
+        application { module(testDependencies(backendHost = null)) }
+
+        val statuses = (1..21).map {
+            client.post("/auth/login") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"username":"abc","password":"wrong"}""")
+            }.status
+        }
+
+        assertEquals(HttpStatusCode.Unauthorized, statuses.first())
+        assertEquals(HttpStatusCode.TooManyRequests, statuses.last())
+    }
+
+    @Test
+    fun `oversized request bodies are rejected before they are read`() = testApplication {
+        application { module(deps) }
+
+        val response = client.post("/content/e") {
+            contentType(ContentType.Application.Json)
+            setBody("{\"x\":\"" + "a".repeat(3 * 1024 * 1024) + "\"}")
+        }
+
+        assertEquals(HttpStatusCode.PayloadTooLarge, response.status)
+    }
+
+    @Test
     fun `jwks endpoint serves the certificate`() = testApplication {
         application { module(deps) }
         val response = client.get("/.well-known/jwks.json")

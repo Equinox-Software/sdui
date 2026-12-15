@@ -74,6 +74,38 @@ class ExamplePagesE2ETest {
     }
 
     @Test
+    fun `meter articles show their unit and keep fractional cart quantities`() = testApplication {
+        application { module(deps) }
+
+        val shop = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(client.get("/content/pos").bodyAsText())
+        assertTrue(shop.texts().any { it.contains("Nord linen fabric") }, shop.texts().toString())
+        assertTrue(shop.texts().any { it.contains("/ m") }, shop.texts().toString())
+
+        val detail = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(
+            client.get("/content/pos/product") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"id":"fabric-nord"}""")
+            }.bodyAsText(),
+        )
+        // The quantity slider snaps to 10 cm steps for cut-to-length goods.
+        fun AppComponent.nodes(): List<AppComponent> =
+            listOf(this) + children.orEmpty().flatMap { it.nodes() }
+        val slider = detail.nodes().first { it.type == ComponentType.SLIDER }
+        val sliderData = (slider.data as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+        assertTrue(sliderData.endsWith(":0.1"), sliderData)
+
+        val cart = kotlinx.serialization.json.Json.decodeFromString<AppComponent>(
+            client.get("/content/pos/cart") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"add":"fabric-nord","qty":"2.5"}""")
+            }.bodyAsText(),
+        )
+        assertTrue(cart.texts().any { it.contains("Nord linen fabric x2,5 m") }, cart.texts().toString())
+        // 2.5 m at 34,90 €/m = 87,25 € (rendered with the platform's decimal separator).
+        assertTrue(cart.texts().any { it.contains("87.25") || it.contains("87,25") }, cart.texts().toString())
+    }
+
+    @Test
     fun `pos adds products to the cart and places an order`() = testApplication {
         application { module(deps) }
 

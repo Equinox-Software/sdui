@@ -1,5 +1,7 @@
 package sdui_frontend.pages
 
+import io.ktor.http.decodeURLPart
+
 /**
  * An app (route + title) a user can open. Roles decide who may use it; the
  * [module] is the licensed entitlement the backend checks on every content
@@ -55,9 +57,16 @@ fun routesFor(roles: Set<String>, licenses: Set<String>? = null): List<String> =
  * Maps any content path (including sub-routes and downloads) to the licensed
  * module that owns it. Returns null for paths that are not apps (playground
  * pages, unknown routes) - those are public.
+ *
+ * Segments are percent-decoded first, exactly like the router matches them:
+ * otherwise "/content/%70os" reaches the POS handler while this check sees no
+ * module and skips the license gate.
  */
 fun moduleForContentPath(path: String): String? {
-    val rest = path.substringAfter("/content/", path).trimStart('/')
+    val decoded = path.split('/').joinToString("/") { segment ->
+        runCatching { segment.decodeURLPart() }.getOrDefault(segment)
+    }
+    val rest = decoded.substringAfter("/content/", decoded).trimStart('/')
     if (rest.isEmpty()) return null
     val segments = rest.split('/').filter { it.isNotBlank() }
     val top = segments.firstOrNull() ?: return null

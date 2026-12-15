@@ -18,6 +18,8 @@ data class PosUiState(
     val products: List<Product>,
     val services: List<Product>,
     val room: String?,
+    /** Search text the product list was filtered by, if any. */
+    val query: String?,
     /** Sum of the cart quantities (pieces whole, meters fractional). */
     val cartSize: Double,
     val cartTotalCents: Int,
@@ -28,10 +30,15 @@ class PosViewModel(private val api: BackendApi) : PageViewModel<PosUiState> {
 
     override suspend fun uiState(input: PageInput, context: PageContext): PosUiState {
         val room = input.stringOrNull("room")
+        val query = input.stringOrNull("pos-query")?.trim()?.takeIf { it.isNotEmpty() }
         val all = api.products()
         val departments = all.filter { it.kind == "product" }.map { it.department }.distinct()
-        val products = all.filter { it.kind == "product" && (room.isNullOrBlank() || room == "All" || it.department == room) }
-        val services = all.filter { it.kind == "service" }
+        val products = all.filter { product ->
+            product.kind == "product" &&
+                (room.isNullOrBlank() || room == "All" || product.department == room) &&
+                (query == null || product.matches(query))
+        }
+        val services = all.filter { it.kind == "service" && (query == null || it.matches(query)) }
         val cart = api.cart()
         val stockById = products.associate { it.id to api.inventoryItem(it.id) }
         return PosUiState(
@@ -39,11 +46,18 @@ class PosViewModel(private val api: BackendApi) : PageViewModel<PosUiState> {
             products = products,
             services = services,
             room = room,
+            query = query,
             cartSize = cart.sumOf { it.quantity },
             cartTotalCents = cart.sumOf { it.subtotalCents },
             stockById = stockById,
         )
     }
+}
+
+/** True when the search text appears in the article's name, number, detail or room. */
+private fun Product.matches(query: String): Boolean {
+    val q = query.lowercase()
+    return listOf(name, articleNo, detail, department).any { it.lowercase().contains(q) }
 }
 
 // --- Article detail ---

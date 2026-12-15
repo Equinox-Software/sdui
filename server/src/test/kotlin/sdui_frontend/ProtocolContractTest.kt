@@ -363,6 +363,16 @@ class ProtocolContractTest {
                         problems += "$where CHART entry '$entry' is not label=nonNegativeNumber"
                     }
                 }
+                // The shape travels in the label; older clients ignore it and draw bars.
+                node.label?.let { type ->
+                    if (type !in setOf("bar", "line", "area", "pie")) problems += "$where CHART has unknown type label '$type'"
+                }
+            }
+            ComponentType.IMAGE_VIEWER -> {
+                val url = node.text().orEmpty()
+                if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                    problems += "$where IMAGE_VIEWER url is not http(s): '$url'"
+                }
             }
             ComponentType.QR_CODE -> {
                 val rows = node.text().orEmpty().split("/")

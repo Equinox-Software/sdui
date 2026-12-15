@@ -1,0 +1,31 @@
+# Runs several SDUI server instances behind one load balancer:
+#
+#   docker compose up --scale sdui=3
+#
+# Every instance must see the SAME configuration (JWT_PRIVATE_KEY, JWT_ISSUER,
+# JWT_AUDIENCE, AUTH_USERS, LICENSES) - tokens are self-contained, so any
+# instance can serve any request. Shared business state lives in the backend:
+# set BACKEND_HOST. See docs/scaling.md.
+services:
+  sdui:
+    build: .
+    environment:
+      PORT: 8080
+      JWT_ISSUER: ${JWT_ISSUER:-sdui-demo}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?set one shared key for all instances}
+      AUTH_USERS: ${AUTH_USERS:-admin:admin}
+      LICENSES: ${LICENSES:-}
+      BACKEND_HOST: ${BACKEND_HOST:-}
+      # Names this replica in logs, /health and the X-SDUI-Instance header.
+      INSTANCE_ID: ${HOSTNAME:-sdui}
+    expose:
+      - "8080"
+
+  proxy:
+    image: caddy:2
+    depends_on:
+      - sdui
+    ports:
+      - "8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
