@@ -276,7 +276,16 @@ class MainViewModel(
 
     private fun authenticate(request: suspend () -> AuthResult) {
         viewModelScope.launch {
-            when (val result = request()) {
+            // Whatever happens, the user must leave the loading state: a request
+            // that throws (not just returns Failure) would otherwise spin forever.
+            val outcome = try {
+                request()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                AuthResult.Failure(e)
+            }
+            when (val result = outcome) {
                 is AuthResult.Success -> {
                     repository.saveToken(result.response.token)
                     repository.saveTokenValidity(result.response.validUntil)

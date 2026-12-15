@@ -77,7 +77,8 @@ class HttpSduiRepository(
             }
     } catch (e: CancellationException) {
         throw e
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
+        // Throwable, not Exception: on the web a failed fetch is a JS error.
         AppLog.log("Login request failed: ${e.message}")
         AuthResult.Failure(e)
     }

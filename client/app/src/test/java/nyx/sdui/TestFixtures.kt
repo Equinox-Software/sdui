@@ -47,6 +47,8 @@ class FakeSduiRepository : SduiRepository {
     var savedLogin: UserLogin? = null
     var savedToken: String? = null
     var authResult: AuthResult = AuthResult.Success(RouteTokenResponse("token", 1_000, listOf("a", "b")))
+    /** Thrown from logIn/signUp instead of returning [authResult] - e.g. a JS error on the web. */
+    var authThrowable: Throwable? = null
     var contentResults = mutableMapOf<String, Result<Component>>()
     val contentRequests = mutableListOf<Pair<String, Map<String, kotlinx.serialization.json.JsonElement>>>()
 
@@ -56,9 +58,15 @@ class FakeSduiRepository : SduiRepository {
         savedToken = token
     }
 
-    override suspend fun logIn(user: UserLogin): AuthResult = authResult
+    override suspend fun logIn(user: UserLogin): AuthResult {
+        authThrowable?.let { throw it }
+        return authResult
+    }
 
-    override suspend fun signUp(user: UserLogin): AuthResult = authResult
+    override suspend fun signUp(user: UserLogin): AuthResult {
+        authThrowable?.let { throw it }
+        return authResult
+    }
 
     override suspend fun getTheme(): ServerTheme? {
         themeRequests++

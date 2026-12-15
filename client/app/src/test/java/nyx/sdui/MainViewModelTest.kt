@@ -542,6 +542,24 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `a login request that throws still leaves the loading state`() = runTest(dispatcher) {
+        // On the web a failed fetch surfaces as a JS error, which is no Exception.
+        val repository = FakeSduiRepository().apply {
+            savedLogin = UserLogin("abc", "123")
+            authThrowable = Error("web engine failure")
+        }
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        val error = assertIs<UiState.Error>(viewModel.uiState.value)
+        assertEquals(
+            "We couldn't reach the server. Please check your internet connection " +
+                "and the server address, then try again.",
+            error.message,
+        )
+    }
+
+    @Test
     fun `session id is a short hex id`() {
         val viewModel = MainViewModel(FakeSduiRepository())
 

@@ -10,7 +10,8 @@ import nyx.sdui.model.UserLogin
 sealed interface AuthResult {
     data class Success(val response: RouteTokenResponse) : AuthResult
     data class Rejected(val error: BackendError) : AuthResult
-    data class Failure(val cause: Exception) : AuthResult
+    /** [cause] is any throwable: on the web, failed fetches surface as JS errors that are no [Exception]. */
+    data class Failure(val cause: Throwable) : AuthResult
 }
 
 interface SduiRepository {
