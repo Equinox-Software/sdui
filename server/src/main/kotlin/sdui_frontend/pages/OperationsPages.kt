@@ -431,7 +431,7 @@ fun deliveryDetailView(messages: Messages, state: DeliveryDetailUiState): AppCom
             // Phones: info and items stacked in one column.
             deliveryInfoCard(messages, delivery)
             sectionTitle(messages["delivery.items"])
-            deliveryItemsCard(delivery)
+            deliveryItemsCard(messages, delivery)
         } else {
             // Tablets/desktop: info and items side by side instead of one long scroll.
             Row(Modifier.fillMaxWidth().spacing(14)) {
@@ -440,7 +440,7 @@ fun deliveryDetailView(messages: Messages, state: DeliveryDetailUiState): AppCom
                 }
                 Column(Modifier.weight(1f).spacing(14)) {
                     sectionTitle(messages["delivery.items"])
-                    deliveryItemsCard(delivery)
+                    deliveryItemsCard(messages, delivery)
                 }
             }
         }
@@ -508,10 +508,10 @@ private fun UiScope.deliveryInfoCard(messages: Messages, delivery: Delivery) {
     }
 }
 
-private fun UiScope.deliveryItemsCard(delivery: Delivery) {
+private fun UiScope.deliveryItemsCard(messages: Messages, delivery: Delivery) {
     card {
         if (delivery.items.isEmpty()) {
-            Text("-", Modifier.color(C_MUTED).fontSize(14))
+            Text(messages["delivery.itemsEmpty"], Modifier.color(C_MUTED).fontSize(14))
         }
         delivery.items.forEach { item -> Text("📦 $item", Modifier.color(C_INK).fontSize(14)) }
     }

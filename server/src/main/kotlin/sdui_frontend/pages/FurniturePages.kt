@@ -207,7 +207,7 @@ fun invoiceDetailView(messages: Messages, state: InvoiceDetailUiState): AppCompo
         sectionTitle(messages["revenue.lines"])
         card {
             if (invoice.lines.isEmpty()) {
-                Text("-", Modifier.color(C_MUTED).fontSize(14))
+                Text(messages["revenue.linesEmpty"], Modifier.color(C_MUTED).fontSize(14))
             }
             invoice.lines.forEach { line ->
                 Row(Modifier.fillMaxWidth()) {

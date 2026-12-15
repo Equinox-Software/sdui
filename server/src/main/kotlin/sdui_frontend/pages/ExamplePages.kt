@@ -1103,7 +1103,7 @@ fun warehouseView(messages: Messages, state: WarehouseUiState): AppComponent {
         sectionTitle(messages["warehouse.stock"])
         card {
             if (stock.isEmpty()) {
-                Text("-", Modifier.color(C_MUTED).fontSize(14))
+                Text(messages["warehouse.stockEmpty"], Modifier.color(C_MUTED).fontSize(14))
             } else {
                 stock.forEach { (sku, quantity) ->
                     Text("$sku: $quantity", Modifier.color(C_INK).fontSize(15))
@@ -1537,7 +1537,6 @@ fun galleryPage(messages: Messages) = LazyColumn(
         }
     }
 }.pageMeta(
-    title = messages["gallery.title"],
     refreshSeconds = 60,
     cacheSeconds = 300,
 )
@@ -1570,7 +1569,7 @@ fun notificationsView(messages: Messages, state: NotificationsUiState): AppCompo
     if (notifications.isNotEmpty()) {
         ghostButton(messages["notifications.clear"]) { navigate("notifications/clear") }
     }
-}.live("/events/notifications").pageMeta(title = messages["notifications.title"])
+}.live("/events/notifications")
 }
 
 

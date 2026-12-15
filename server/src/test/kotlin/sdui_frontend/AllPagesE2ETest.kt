@@ -130,7 +130,8 @@ class AllPagesE2ETest {
 
         val page = client.content("gallery")
 
-        assertEquals("Component gallery", page.title)
+        // The hero names the page; the top bar stays title-less like every other page.
+        assertEquals(null, page.title)
         assertEquals(60, page.refreshSeconds)
         assertEquals(300, page.cacheSeconds)
         val types = page.types().toSet()

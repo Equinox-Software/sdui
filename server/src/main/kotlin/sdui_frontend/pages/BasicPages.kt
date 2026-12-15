@@ -158,7 +158,7 @@ fun basicsPage(messages: Messages): AppComponent = LazyColumn(
 
     primaryButton(messages["basics.gallery"]) { navigate("gallery") }
     ghostButton(messages["basics.back"]) { navigate("index") }
-}.pageMeta(title = messages["basics.title"])
+}
 
 internal val pageC: CachedPage by lazy {
     cached {
