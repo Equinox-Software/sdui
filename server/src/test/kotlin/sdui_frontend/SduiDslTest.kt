@@ -74,6 +74,20 @@ class SduiDslTest {
     }
 
     @Test
+    fun `scan-enabled text field requests the scanner with the field as result key`() {
+        val page = Column {
+            TextField("barcode", scan = Capability.BARCODE_SCANNER)
+            TextField("plain")
+        }
+
+        val scan = page.children?.get(0)?.action?.request
+        assertEquals(Capability.BARCODE_SCANNER, scan?.capability)
+        // The result must land under the field id, so the client fills the field.
+        assertEquals("barcode", scan?.resultKey)
+        assertNull(page.children?.get(1)?.action)
+    }
+
+    @Test
     fun `button actions declare behavior`() {
         val page = Column {
             Button("go") { navigate("next") }

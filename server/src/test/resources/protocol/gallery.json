@@ -362,11 +362,85 @@
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": []
+                },
+                {
+                    "id": "gallery-scan",
+                    "type": "EDIT_TEXT",
+                    "action": {
+                        "click": null,
+                        "navigate": null,
+                        "select": null,
+                        "keys": null,
+                        "payload": {},
+                        "request": {
+                            "id": "barcode_scanner",
+                            "capability": "BARCODE_SCANNER",
+                            "parameters": {},
+                            "resultKey": "gallery-scan"
+                        },
+                        "download": null,
+                        "dialog": null,
+                        "toast": null,
+                        "bottomSheet": null
+                    },
+                    "style": {
+                        "padding": null,
+                        "color": null,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "",
+                    "dataKey": null,
+                    "label": "Scan a code into this field",
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "text-11",
+                    "type": "TEXT",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": 4284895396,
+                        "width": null,
+                        "height": null,
+                        "fontSize": 15,
+                        "bold": true,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "",
+                    "dataKey": "gallery-scan",
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
                 }
             ]
         },
         {
-            "id": "text-11",
+            "id": "text-12",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -400,7 +474,7 @@
             "children": []
         },
         {
-            "id": "vertical-12",
+            "id": "vertical-13",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -469,7 +543,7 @@
                     "children": []
                 },
                 {
-                    "id": "text-13",
+                    "id": "text-14",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -498,7 +572,7 @@
                     "children": []
                 },
                 {
-                    "id": "conditional-14",
+                    "id": "conditional-15",
                     "type": "BOX",
                     "action": null,
                     "style": null,
@@ -515,7 +589,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-15",
+                            "id": "text-16",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -548,7 +622,7 @@
             ]
         },
         {
-            "id": "text-16",
+            "id": "text-17",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -582,7 +656,7 @@
             "children": []
         },
         {
-            "id": "vertical-17",
+            "id": "vertical-18",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -731,7 +805,7 @@
             ]
         },
         {
-            "id": "text-18",
+            "id": "text-19",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -765,7 +839,7 @@
             "children": []
         },
         {
-            "id": "vertical-19",
+            "id": "vertical-20",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -798,7 +872,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-20",
+                    "id": "text-21",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -855,7 +929,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "swiper-image-21",
+                            "id": "swiper-image-22",
                             "type": "IMAGE",
                             "action": null,
                             "style": null,
@@ -873,7 +947,7 @@
                             "children": []
                         },
                         {
-                            "id": "swiper-image-22",
+                            "id": "swiper-image-23",
                             "type": "IMAGE",
                             "action": null,
                             "style": null,
@@ -891,7 +965,7 @@
                             "children": []
                         },
                         {
-                            "id": "swiper-image-23",
+                            "id": "swiper-image-24",
                             "type": "IMAGE",
                             "action": null,
                             "style": null,
@@ -913,7 +987,7 @@
             ]
         },
         {
-            "id": "text-24",
+            "id": "text-25",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -947,7 +1021,7 @@
             "children": []
         },
         {
-            "id": "vertical-25",
+            "id": "vertical-26",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -980,7 +1054,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-26",
+                    "id": "text-27",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -1040,7 +1114,7 @@
             ]
         },
         {
-            "id": "text-27",
+            "id": "text-28",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -1074,7 +1148,7 @@
             "children": []
         },
         {
-            "id": "vertical-28",
+            "id": "vertical-29",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -1107,7 +1181,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-29",
+                    "id": "text-30",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -1136,7 +1210,7 @@
                     "children": []
                 },
                 {
-                    "id": "scroll_horizontal-30",
+                    "id": "scroll_horizontal-31",
                     "type": "SCROLL_HORIZONTAL",
                     "action": null,
                     "style": {
@@ -1164,7 +1238,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-31",
+                            "id": "box-32",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1192,7 +1266,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-32",
+                                    "id": "text-33",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1223,7 +1297,7 @@
                             ]
                         },
                         {
-                            "id": "box-33",
+                            "id": "box-34",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1251,7 +1325,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-34",
+                                    "id": "text-35",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1282,7 +1356,7 @@
                             ]
                         },
                         {
-                            "id": "box-35",
+                            "id": "box-36",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1310,7 +1384,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-36",
+                                    "id": "text-37",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1341,7 +1415,7 @@
                             ]
                         },
                         {
-                            "id": "box-37",
+                            "id": "box-38",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1369,7 +1443,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-38",
+                                    "id": "text-39",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1400,7 +1474,7 @@
                             ]
                         },
                         {
-                            "id": "box-39",
+                            "id": "box-40",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1428,7 +1502,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-40",
+                                    "id": "text-41",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1459,7 +1533,7 @@
                             ]
                         },
                         {
-                            "id": "box-41",
+                            "id": "box-42",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1487,7 +1561,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-42",
+                                    "id": "text-43",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1518,7 +1592,7 @@
                             ]
                         },
                         {
-                            "id": "box-43",
+                            "id": "box-44",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1546,7 +1620,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-44",
+                                    "id": "text-45",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1577,7 +1651,7 @@
                             ]
                         },
                         {
-                            "id": "box-45",
+                            "id": "box-46",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1605,7 +1679,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-46",
+                                    "id": "text-47",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1636,7 +1710,7 @@
                             ]
                         },
                         {
-                            "id": "box-47",
+                            "id": "box-48",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1664,7 +1738,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-48",
+                                    "id": "text-49",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1695,7 +1769,7 @@
                             ]
                         },
                         {
-                            "id": "box-49",
+                            "id": "box-50",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1723,7 +1797,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-50",
+                                    "id": "text-51",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1754,7 +1828,7 @@
                             ]
                         },
                         {
-                            "id": "box-51",
+                            "id": "box-52",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1782,7 +1856,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-52",
+                                    "id": "text-53",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1813,7 +1887,7 @@
                             ]
                         },
                         {
-                            "id": "box-53",
+                            "id": "box-54",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1841,7 +1915,7 @@
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-54",
+                                    "id": "text-55",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1876,7 +1950,7 @@
             ]
         },
         {
-            "id": "text-55",
+            "id": "text-56",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -1910,7 +1984,7 @@
             "children": []
         },
         {
-            "id": "vertical-56",
+            "id": "vertical-57",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -1943,7 +2017,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "progress-57",
+                    "id": "progress-58",
                     "type": "PROGRESS",
                     "action": null,
                     "style": {
@@ -1972,7 +2046,7 @@
                     "children": []
                 },
                 {
-                    "id": "spacer-58",
+                    "id": "spacer-59",
                     "type": "SPACER",
                     "action": null,
                     "style": {
@@ -2001,7 +2075,7 @@
                     "children": []
                 },
                 {
-                    "id": "text-59",
+                    "id": "text-60",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -2030,7 +2104,7 @@
                     "children": []
                 },
                 {
-                    "id": "chart-60",
+                    "id": "chart-61",
                     "type": "CHART",
                     "action": null,
                     "style": {
@@ -2061,7 +2135,7 @@
             ]
         },
         {
-            "id": "vertical-61",
+            "id": "vertical-62",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -2094,7 +2168,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-62",
+                    "id": "text-63",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -2123,7 +2197,7 @@
                     "children": []
                 },
                 {
-                    "id": "qr-63",
+                    "id": "qr-64",
                     "type": "QR_CODE",
                     "action": null,
                     "style": {
@@ -2154,7 +2228,7 @@
             ]
         },
         {
-            "id": "vertical-64",
+            "id": "vertical-65",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -2187,7 +2261,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-65",
+                    "id": "text-66",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -2216,7 +2290,7 @@
                     "children": []
                 },
                 {
-                    "id": "map-66",
+                    "id": "map-67",
                     "type": "MAP_TRAIL",
                     "action": null,
                     "style": {
@@ -2247,7 +2321,7 @@
             ]
         },
         {
-            "id": "text-67",
+            "id": "text-68",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -2281,7 +2355,7 @@
             "children": []
         },
         {
-            "id": "text-68",
+            "id": "text-69",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -2310,7 +2384,7 @@
             "children": []
         },
         {
-            "id": "grid-69",
+            "id": "grid-70",
             "type": "GRID",
             "action": null,
             "style": {
@@ -2338,7 +2412,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "vertical-70",
+                    "id": "vertical-71",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2371,7 +2445,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-71",
+                            "id": "text-72",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2400,7 +2474,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-72",
+                            "id": "text-73",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2431,7 +2505,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-73",
+                    "id": "vertical-74",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2464,7 +2538,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-74",
+                            "id": "text-75",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2493,7 +2567,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-75",
+                            "id": "text-76",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2524,7 +2598,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-76",
+                    "id": "vertical-77",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2557,7 +2631,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-77",
+                            "id": "text-78",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2586,7 +2660,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-78",
+                            "id": "text-79",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2617,7 +2691,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-79",
+                    "id": "vertical-80",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2650,7 +2724,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-80",
+                            "id": "text-81",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2679,7 +2753,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-81",
+                            "id": "text-82",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2710,7 +2784,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-82",
+                    "id": "vertical-83",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2743,7 +2817,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-83",
+                            "id": "text-84",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2772,7 +2846,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-84",
+                            "id": "text-85",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2803,7 +2877,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-85",
+                    "id": "vertical-86",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2836,7 +2910,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-86",
+                            "id": "text-87",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2865,7 +2939,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-87",
+                            "id": "text-88",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2896,7 +2970,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-88",
+                    "id": "vertical-89",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2929,7 +3003,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-89",
+                            "id": "text-90",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2958,7 +3032,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-90",
+                            "id": "text-91",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2989,7 +3063,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-91",
+                    "id": "vertical-92",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -3022,7 +3096,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-92",
+                            "id": "text-93",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -3051,7 +3125,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-93",
+                            "id": "text-94",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -3084,7 +3158,7 @@
             ]
         },
         {
-            "id": "text-94",
+            "id": "text-95",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -3118,7 +3192,7 @@
             "children": []
         },
         {
-            "id": "vertical-95",
+            "id": "vertical-96",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -3198,7 +3272,7 @@
             ]
         },
         {
-            "id": "text-96",
+            "id": "text-97",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -3232,7 +3306,7 @@
             "children": []
         },
         {
-            "id": "vertical-97",
+            "id": "vertical-98",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -3265,7 +3339,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "button-98",
+                    "id": "button-99",
                     "type": "BUTTON",
                     "action": {
                         "click": null,
@@ -3322,7 +3396,7 @@
                     "children": []
                 },
                 {
-                    "id": "button-99",
+                    "id": "button-100",
                     "type": "BUTTON",
                     "action": {
                         "click": null,
@@ -3362,7 +3436,7 @@
                     "children": []
                 },
                 {
-                    "id": "button-100",
+                    "id": "button-101",
                     "type": "BUTTON",
                     "action": {
                         "click": null,

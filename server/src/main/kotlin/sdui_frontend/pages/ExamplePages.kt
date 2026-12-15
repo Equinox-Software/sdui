@@ -189,8 +189,10 @@ fun indexPage(
         badge = username?.let { messages.format("index.signedIn", it) },
     )
     card {
+        // Icons at 20sp+ resolve to crisp Material vectors on the client
+        // (smaller inline emoji render as thin monochrome glyphs).
         Row(Modifier.spacing(8)) {
-            Text("🖥", Modifier.fontSize(15))
+            Text("🖥", Modifier.color(C_MUTED).fontSize(20))
             Text(
                 messages.format("index.server", info.serverVersion, info.apiVersion),
                 Modifier.color(C_INK).fontSize(14).bold(),
@@ -202,7 +204,7 @@ fun indexPage(
             Modifier.color(C_MUTED).fontSize(13))
         if (info.demoData) {
             Row(Modifier.spacing(8)) {
-                Text("🧪", Modifier.fontSize(13))
+                Text("🧪", Modifier.color(C_AMBER).fontSize(20))
                 Text(
                     messages["index.demoData"],
                     Modifier.color(C_AMBER).fontSize(13).bold(),
@@ -1209,6 +1211,13 @@ fun galleryPage(messages: Messages) = LazyColumn(
         Badge("✨ SDUI", Modifier)
         Text(messages["gallery.liveHint"], Modifier.color(C_MUTED).fontSize(12))
         Text(bind = "gallery-name", modifier = Modifier.color(C_PRIMARY).fontSize(15).bold())
+        TextField(
+            key = "gallery-scan",
+            label = messages["gallery.scan"],
+            modifier = Modifier.fillMaxWidth(),
+            scan = Capability.BARCODE_SCANNER,
+        )
+        Text(bind = "gallery-scan", modifier = Modifier.color(C_PRIMARY).fontSize(15).bold())
     }
 
     sectionTitle(messages["gallery.toggles"])

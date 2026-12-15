@@ -138,18 +138,29 @@ class UiScope internal constructor(
         parent.children?.add(textComponent(ids, text, bind, modifier, action))
     }
 
-    /** Text input bound to [key]; the entered value flows back to the server under that key. */
+    /**
+     * Text input bound to [key]; the entered value flows back to the server under that key.
+     *
+     * With [scan] the client also shows a scanner icon button in the field: the
+     * scanned code is written into the same page-data key, so it fills the field
+     * exactly like typed input (and is carried on submit).
+     */
     fun TextField(
         key: String,
         value: String = "",
         modifier: SduiModifier = Modifier,
         label: String? = null,
         validation: sdui_frontend.ui.component.Validation? = null,
+        scan: Capability? = null,
     ) {
+        val scanAction = scan?.let { capability ->
+            CAction().apply { requestCapability(capability, resultKey = key) }
+        }
         parent.children?.add(
             TopLevelWidget.editText(
                 id = key,
                 text = value,
+                action = scanAction,
                 style = modifier.toCStyle(),
                 label = label,
             ).apply { this.validation = validation }
