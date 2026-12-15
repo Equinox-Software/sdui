@@ -103,6 +103,18 @@ class ComponentSerializationTest {
     }
 
     @Test
+    fun `server json with omitted nulls decodes to defaults`() {
+        // Current servers omit null fields entirely; every model field has a default.
+        val component = Json.decodeFromString<Component>("""{"id":"x","type":"TEXT","data":"hi"}""")
+
+        assertEquals("x", component.id)
+        assertNull(component.dataKey)
+        assertNull(component.action)
+        assertNull(component.children)
+        assertNull(component.islandRoute)
+    }
+
+    @Test
     fun `bound component keeps its data key`() {
         val component = Json.decodeFromString<Component>("""{"id":"t","type":"TEXT","data":"fallback","dataKey":"username"}""")
 
