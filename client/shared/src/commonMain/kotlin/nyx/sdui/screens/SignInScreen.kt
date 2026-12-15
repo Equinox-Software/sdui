@@ -1,31 +1,46 @@
 package nyx.sdui.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import nyx.sdui.UiState
 
+/** Demo accounts of the test server; the password equals the username. */
+private val DEMO_USERS = listOf("admin", "pos", "delivery", "inhouse", "warehouse", "user")
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SignInScreen(
     state: UiState.SignIn,
@@ -33,27 +48,22 @@ fun SignInScreen(
 ) {
     var username by rememberSaveable { mutableStateOf(state.username) }
     var password by rememberSaveable { mutableStateOf(state.password) }
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    val canSubmit = username.isNotEmpty() && password.isNotEmpty() && !state.submitting
 
-    // Cap the form width so it stays a tidy column on tablets/desktop instead
-    // of stretching across the whole window.
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-    Column(
-        Modifier
-            .widthIn(max = 480.dp)
-            .fillMaxHeight()
-            .padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+    AuthScaffold(
+        title = "Sign in",
+        subtitle = "Your account decides which apps you see.",
     ) {
-        Text("Sign In", fontSize = 18.sp)
-        Text("Demo users, password = username:\nadmin, pos, delivery, inhouse, warehouse, user")
-
-        TextField(
+        OutlinedTextField(
             value = username,
             onValueChange = { username = it },
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
             isError = state.usernameError,
-            label = { Text("username") },
+            leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+            label = { Text("Username") },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             supportingText = if (state.usernameError) {
                 { Text("We couldn't find this username - check the spelling and try again.") }
             } else {
@@ -61,13 +71,29 @@ fun SignInScreen(
             },
         )
 
-        TextField(
+        OutlinedTextField(
             value = password,
             onValueChange = { password = it },
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
             isError = state.passwordError,
-            visualTransformation = PasswordVisualTransformation(),
-            label = { Text("password") },
+            leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+            trailingIcon = {
+                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    Icon(
+                        if (passwordVisible) {
+                            Icons.Filled.VisibilityOff
+                        } else {
+                            Icons.Filled.Visibility
+                        },
+                        contentDescription = if (passwordVisible) "Hide password" else "Show password",
+                    )
+                }
+            },
+            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            label = { Text("Password") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSignIn(username, password) }),
             supportingText = if (state.passwordError) {
                 { Text("That password doesn't seem right - please try again.") }
             } else {
@@ -78,16 +104,44 @@ fun SignInScreen(
         Button(
             onClick = { onSignIn(username, password) },
             modifier = Modifier
-                .padding(top = 16.dp)
-                .fillMaxWidth(),
-            enabled = username.isNotEmpty() && password.isNotEmpty() && !state.submitting,
+                .fillMaxWidth()
+                .height(48.dp),
+            enabled = canSubmit,
+            // While submitting the button is disabled, but keep the primary
+            // colors so the spinner stays visible instead of washing out.
+            colors = if (state.submitting) {
+                ButtonDefaults.buttonColors(
+                    disabledContainerColor = MaterialTheme.colorScheme.primary,
+                    disabledContentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            } else {
+                ButtonDefaults.buttonColors()
+            },
         ) {
             if (state.submitting) {
-                CircularProgressIndicator(Modifier.size(16.dp), color = MaterialTheme.colorScheme.onPrimary)
+                CircularProgressIndicator(Modifier.size(18.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
             } else {
-                Text("Sign in!")
+                Text("Sign in")
+            }
+        }
+
+        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+        Text(
+            "Demo accounts - tap one to fill in the form (password = username)",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DEMO_USERS.forEach { demo ->
+                SuggestionChip(
+                    onClick = {
+                        username = demo
+                        password = demo
+                    },
+                    label = { Text(demo) },
+                )
             }
         }
     }
-    }
 }
+

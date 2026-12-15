@@ -49,6 +49,13 @@ fun SduiTheme(
     // Accessibility: the server theme may ask for larger text (fontScale > 1).
     val fontScale = serverTheme?.fontScale?.takeIf { it in 0.8f..2.0f && it != 1f }
     val themed: @Composable () -> Unit = {
+        // Material 3 Expressive design tokens where the multiplatform
+        // Material3 port exposes them publicly: the expressive shape scale
+        // (see Shape.kt). The expressive motion scheme and built-in
+        // loading indicator are internal in this port, so loading uses our
+        // own ExpressiveLoadingIndicator instead. The app has no custom
+        // animations yet - when it grows some, they should use springy
+        // expressive specs (low damping ratio, medium stiffness).
         MaterialTheme(
             colorScheme = colorScheme,
             shapes = Shape,

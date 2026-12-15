@@ -10,6 +10,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import nyx.sdui.UiState
 import org.junit.Rule
@@ -107,7 +108,8 @@ class ServerSelectionScreenTest {
         }
 
         compose.onNodeWithText("Previously used").assertIsDisplayed()
-        compose.onNodeWithText("https://two.example").performClick()
+        // The form scrolls; on a small test window the history entry can be below the fold.
+        compose.onNodeWithText("https://two.example").performScrollTo().performClick()
 
         assertEquals("https://two.example", selected)
     }

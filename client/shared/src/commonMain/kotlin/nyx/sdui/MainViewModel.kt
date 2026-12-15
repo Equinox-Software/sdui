@@ -25,6 +25,7 @@ import nyx.sdui.logging.LogExporter
 import nyx.sdui.model.ServerTheme
 import nyx.sdui.model.UserLogin
 import nyx.sdui.network.AuthResult
+import nyx.sdui.network.DEFAULT_SERVER_URL
 import nyx.sdui.network.FileSaver
 import nyx.sdui.network.InMemoryServerSettingsStore
 import nyx.sdui.network.SduiRequestException
@@ -96,7 +97,9 @@ class MainViewModel(
             startLogin()
         } else {
             _uiState.value = UiState.ServerSelection(
-                url = settings.serverUrl.orEmpty(),
+                // Prefill with the demo server so a first start can connect in
+                // one tap instead of staring at an empty field.
+                url = settings.serverUrl ?: settings.history.firstOrNull() ?: DEFAULT_SERVER_URL,
                 history = settings.history,
                 autoConnect = settings.autoConnect,
             )
@@ -133,7 +136,7 @@ class MainViewModel(
     fun changeServer() {
         val settings = serverSettings.current
         _uiState.value = UiState.ServerSelection(
-            url = settings.serverUrl.orEmpty(),
+            url = settings.serverUrl ?: settings.history.firstOrNull() ?: DEFAULT_SERVER_URL,
             history = settings.history,
             autoConnect = settings.autoConnect,
         )

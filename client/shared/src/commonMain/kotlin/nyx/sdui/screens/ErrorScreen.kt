@@ -14,13 +14,21 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,11 +82,11 @@ fun ErrorScreen(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    "!",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
+                Icon(
+                    Icons.Filled.ErrorOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(36.dp),
                 )
             }
             Text(
@@ -98,11 +106,15 @@ fun ErrorScreen(
             )
             onRetry?.let {
                 Button(onClick = it, modifier = Modifier.padding(top = 24.dp)) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
                     Text("Try again")
                 }
             }
             onChangeServer?.let {
                 TextButton(onClick = it, modifier = Modifier.padding(top = 8.dp)) {
+                    Icon(Icons.Filled.Dns, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
                     Text("Change server")
                 }
             }
@@ -131,6 +143,8 @@ fun ErrorScreen(
             }
             onExportReport?.let {
                 OutlinedButton(onClick = it, modifier = Modifier.padding(top = 16.dp)) {
+                    Icon(Icons.Filled.FileDownload, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
                     Text("Save error report")
                 }
             }

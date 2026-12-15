@@ -33,12 +33,12 @@ import nyx.sdui.screens.SmallLoadingIndicator
 import nyx.sdui.screens.ServerSelectionScreen
 import nyx.sdui.screens.SignInScreen
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import nyx.sdui.screens.SettingsScreen
+import nyx.sdui.screens.PageTopBar
 import nyx.sdui.ui.ComponentActions
 import nyx.sdui.ui.ComponentRenderer
 import nyx.sdui.ui.ViewportBucket
@@ -164,7 +164,14 @@ fun SduiApp(
                 }
             }
 
-            Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+            PageTopBar(
+                title = current.page?.title,
+                canGoBack = current.backStack.isNotEmpty(),
+                onBack = viewModel::navigateBack,
+                onSettings = { showSettings = true },
+            )
+            Box(Modifier.fillMaxWidth().weight(1f)) {
                 // Measure the window: the size class goes to the server (which may
                 // restructure the page), and page content is capped at the expanded
                 // breakpoint so it stays readable instead of stretching edge to
@@ -191,16 +198,6 @@ fun SduiApp(
                             .widthIn(max = 840.dp)
                             .fillMaxHeight(),
                     ) {
-                        current.page.title?.let { title ->
-                            Text(
-                                title,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant)
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-                            )
-                        }
                         if (current.offlineShowingCache) {
                             Text(
                                 "Showing a saved copy - you're offline. We'll refresh as soon as the server is reachable again.",
@@ -281,15 +278,6 @@ fun SduiApp(
                     )
                 }
 
-                SmallFloatingActionButton(
-                    onClick = { showSettings = true },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(16.dp),
-                ) {
-                    Text("⚙")
-                }
-
                 if (showSettings) {
                     SettingsScreen(
                         username = viewModel.username,
@@ -307,6 +295,7 @@ fun SduiApp(
                     )
                 }
                 }
+            }
             }
         }
 

@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import nyx.sdui.ui.ExpressiveLoadingIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,10 +47,7 @@ fun SmallLoadingIndicator(message: String? = null, modifier: Modifier = Modifier
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CircularProgressIndicator(
-            Modifier.size(20.dp),
-            strokeWidth = 2.dp,
-        )
+        ExpressiveLoadingIndicator(Modifier.size(36.dp))
         message?.let {
             Text(
                 it,
@@ -79,10 +76,7 @@ fun BigLoadingScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CircularProgressIndicator(
-                Modifier.size(72.dp),
-                strokeWidth = 6.dp,
-            )
+            ExpressiveLoadingIndicator(Modifier.size(80.dp))
             Text(
                 title,
                 Modifier.padding(top = 24.dp),
@@ -117,11 +111,10 @@ fun LoadingScreen() {
             color = MaterialTheme.colorScheme.onPrimary,
             fontSize = 16.sp,
         )
-        CircularProgressIndicator(
+        ExpressiveLoadingIndicator(
             Modifier
                 .padding(top = 16.dp)
-                .size(20.dp),
-            strokeWidth = 2.dp,
+                .size(40.dp),
             color = MaterialTheme.colorScheme.onPrimary,
         )
     }

@@ -53,7 +53,9 @@ class MainViewModelTest {
         val viewModel = MainViewModel(FakeSduiRepository())
 
         val state = assertIs<UiState.ServerSelection>(viewModel.uiState.value)
-        assertEquals("", state.url)
+        // No saved server yet: the field is prefilled with the default demo
+        // server so connecting takes one tap.
+        assertEquals(nyx.sdui.network.DEFAULT_SERVER_URL, state.url)
         assertTrue(state.history.isEmpty())
         assertFalse(state.autoConnect)
     }

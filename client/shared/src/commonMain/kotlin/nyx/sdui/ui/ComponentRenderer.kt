@@ -1,10 +1,13 @@
 package nyx.sdui.ui
 
+import androidx.compose.foundation.layout.IntrinsicSize
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -17,7 +20,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
@@ -204,13 +208,37 @@ private fun BuiltInComponent(
 
         ComponentType.CHIP_GROUP -> ChipGroupComponent(component, actions, modifier)
 
-        ComponentType.TEXT -> Text(
-            text = component.dataKey?.let(actions::pageValue) ?: component.stringData(),
-            modifier = modifier.applyStyle(style, useBackground = false),
-            color = style?.color?.let(::Color) ?: Color.Unspecified,
-            fontSize = style?.fontSize?.sp ?: androidx.compose.ui.unit.TextUnit.Unspecified,
-            fontWeight = if (style?.bold == true) FontWeight.Bold else null,
-        )
+        ComponentType.TEXT -> {
+            val text = component.dataKey?.let(actions::pageValue) ?: component.stringData()
+            // A lone icon token (emoji or Material icon name) at icon size
+            // renders as a vector icon instead of a text glyph - see SduiIcon.
+            val icon = if ((style?.fontSize ?: 0) >= 20) resolveIcon(text) else null
+            if (icon != null) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    modifier = modifier
+                        .applyStyle(style, useBackground = false)
+                        .size((style?.fontSize ?: 24).dp),
+                    tint = style?.color?.let(::Color) ?: MaterialTheme.colorScheme.onSurface,
+                )
+            } else {
+                Text(
+                    text = text,
+                    modifier = modifier.applyStyle(style, useBackground = false),
+                    color = style?.color?.let(::Color) ?: Color.Unspecified,
+                    fontSize = style?.fontSize?.sp ?: androidx.compose.ui.unit.TextUnit.Unspecified,
+                    fontWeight = if (style?.bold == true) FontWeight.Bold else null,
+                    // A server font size used to keep the theme's 24sp line height and
+                    // 0.5sp tracking, so small captions looked double spaced. Scale
+                    // both with the size instead.
+                    lineHeight = style?.fontSize?.let { (it * TEXT_LINE_HEIGHT).sp }
+                        ?: androidx.compose.ui.unit.TextUnit.Unspecified,
+                    letterSpacing = style?.fontSize?.let { if (it >= 18) 0.sp else 0.1.sp }
+                        ?: androidx.compose.ui.unit.TextUnit.Unspecified,
+                )
+            }
+        }
 
         ComponentType.EDIT_TEXT -> EditTextComponent(component, actions, modifier)
 
@@ -300,10 +328,22 @@ private fun GridComponent(component: Component, actions: ComponentActions, modif
         val gap = component.style?.spacing?.dp ?: 12.dp
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             component.children.orEmpty().chunked(columns).forEach { rowChildren ->
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                // Cards in one row get the height of the tallest one, so tiles
+                // with a longer description don't leave a ragged grid. Intrinsic
+                // measurement is only safe for plain layouts (subcomposing
+                // children like lazy lists or nested grids would crash).
+                val equalHeights = rowChildren.all { it.isIntrinsicSafe() }
+                Row(
+                    modifier = if (equalHeights) Modifier.height(IntrinsicSize.Max) else Modifier,
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                ) {
                     rowChildren.forEach { child ->
-                        Box(Modifier.weight(1f)) {
-                            ComponentRenderer(child, actions, Modifier.fillMaxWidth())
+                        Box(if (equalHeights) Modifier.weight(1f).fillMaxHeight() else Modifier.weight(1f)) {
+                            ComponentRenderer(
+                                child,
+                                actions,
+                                if (equalHeights) Modifier.fillMaxWidth().fillMaxHeight() else Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                     repeat(columns - rowChildren.size) { Box(Modifier.weight(1f)) {} }
@@ -381,6 +421,12 @@ private fun ChipGroupComponent(component: Component, actions: ComponentActions, 
     var current = actions.pageValue(bound) ?: component.stringData()
     if (current !in options) current = options.firstOrNull().orEmpty()
 
+    // Report the displayed selection even before the user taps a chip, so a
+    // carried "chip=..." intent sends the value the page showed as selected.
+    if (current.isNotEmpty()) {
+        LaunchedEffect(bound, current) { actions.onPageDataChanged(bound, current) }
+    }
+
     Row(
         modifier
             .applyStyle(component.style, useBackground = false)
@@ -425,8 +471,13 @@ private fun Component.renderChildren(actions: ComponentActions) {
 @Composable
 private fun EditTextComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
     val defaultValue = component.data?.let { Json.decodeFromJsonElement<String>(it) }.orEmpty()
-    var text by rememberSaveable(component.id) { mutableStateOf(defaultValue) }
+    var text by rememberSaveable(component.id) { mutableStateOf(actions.pageValue(component.id) ?: defaultValue) }
     var touched by rememberSaveable(component.id) { mutableStateOf(false) }
+    // Untouched prefilled fields must still be carried on submit (e.g. the
+    // customer edit form); empty defaults need no report - absent reads as "".
+    LaunchedEffect(component.id) {
+        if (text.isNotEmpty()) actions.onPageDataChanged(component.id, text)
+    }
     val error = if (touched) component.validation?.errorFor(text) else null
     val errorText = error
 
@@ -452,6 +503,8 @@ private fun ToggleComponent(component: Component, actions: ComponentActions, mod
         ?: component.stringData().toBooleanStrictOrNull()
         ?: false
     var checked by rememberSaveable(component.id) { mutableStateOf(initial) }
+    // Report the server-provided default so an untouched toggle is carried too.
+    LaunchedEffect(bound) { actions.onPageDataChanged(bound, checked.toString()) }
     val label = component.label.orEmpty().ifBlank { component.stringData().takeIf { it != "true" && it != "false" }.orEmpty() }
 
     Row(
@@ -495,6 +548,8 @@ private fun SliderComponent(component: Component, actions: ComponentActions, mod
         ?: parts.getOrNull(2)
         ?: min
     var value by rememberSaveable(component.id) { mutableStateOf(initial.coerceIn(min, max)) }
+    // Report the server-provided default so an untouched slider is carried too.
+    LaunchedEffect(bound) { actions.onPageDataChanged(bound, formatNumber(value)) }
 
     Column(modifier.applyStyle(component.style, useBackground = false)) {
         val label = component.label.orEmpty()
@@ -524,6 +579,11 @@ private fun DropdownComponent(component: Component, actions: ComponentActions, m
         mutableStateOf(actions.pageValue(bound) ?: component.stringData())
     }
     var expanded by remember { mutableStateOf(false) }
+    // Report the displayed selection even before the user opens the dropdown,
+    // so a carried intent sends the value the page showed as selected.
+    LaunchedEffect(bound) {
+        if (selected.isNotEmpty()) actions.onPageDataChanged(bound, selected)
+    }
 
     Box(modifier.applyStyle(component.style, useBackground = false)) {
         TextButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
@@ -559,13 +619,22 @@ private fun DateComponent(component: Component, actions: ComponentActions, modif
         mutableStateOf(actions.pageValue(bound) ?: component.stringData())
     }
     var showPicker by remember { mutableStateOf(false) }
+    // Report a server-prefilled date even before the picker is touched.
+    LaunchedEffect(bound) {
+        if (value.isNotEmpty()) actions.onPageDataChanged(bound, value)
+    }
 
     Column(modifier.applyStyle(component.style, useBackground = false)) {
         TextButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
             Text(
                 (component.label?.let { "$it: " }.orEmpty()) +
-                    value.ifEmpty { "Pick a date" } + " 📅",
+                    value.ifEmpty { "Pick a date" },
                 modifier = Modifier.weight(1f),
+            )
+            Icon(
+                androidx.compose.material.icons.Icons.Filled.CalendarMonth,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -670,8 +739,21 @@ private fun BarChartComponent(component: Component, modifier: Modifier) {
                         .height((120f * value / maxValue).coerceAtLeast(2f).dp)
                         .background(primary, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
                 )
-                Text(label, fontSize = 11.sp, maxLines = 1)
-                Text(formatNumber(value), fontSize = 11.sp, color = Color.Gray)
+                Text(
+                    label,
+                    fontSize = 11.sp,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Text(
+                    formatNumber(value),
+                    fontSize = 11.sp,
+                    color = Color.Gray,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
             }
         }
     }
@@ -856,9 +938,28 @@ private fun ImageComponent(component: Component, modifier: Modifier) {
             .data(component.stringData())
             .crossfade(true)
             .build(),
-        loading = { CircularProgressIndicator() },
+        loading = {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                ExpressiveLoadingIndicator(Modifier.size(40.dp))
+            }
+        },
         contentDescription = null,
         contentScale = ContentScale.Crop,
         modifier = modifier.applyStyle(component.style),
     )
 }
+
+private const val TEXT_LINE_HEIGHT = 1.35f
+
+private val INTRINSIC_SAFE_TYPES = setOf(
+    ComponentType.BOX,
+    ComponentType.VERTICAL,
+    ComponentType.HORIZONTAL,
+    ComponentType.TEXT,
+    ComponentType.BUTTON,
+    ComponentType.DIVIDER,
+    ComponentType.SPACER,
+)
+
+private fun Component.isIntrinsicSafe(): Boolean =
+    type in INTRINSIC_SAFE_TYPES && children.orEmpty().all { it.isIntrinsicSafe() }
