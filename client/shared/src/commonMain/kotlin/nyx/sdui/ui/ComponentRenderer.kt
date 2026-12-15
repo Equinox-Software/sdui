@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -84,6 +86,7 @@ import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
 import nyx.sdui.components.base.SignatureData
 import nyx.sdui.components.base.SignaturePoint
+import nyx.sdui.hardware.Capability
 import nyx.sdui.ui.component.ComponentContext
 import nyx.sdui.ui.component.LocalComponentRegistry
 import nyx.sdui.util.applyStyle
@@ -478,8 +481,21 @@ private fun EditTextComponent(component: Component, actions: ComponentActions, m
     LaunchedEffect(component.id) {
         if (text.isNotEmpty()) actions.onPageDataChanged(component.id, text)
     }
+    // Values written from outside (a scan result, a capability result, another
+    // widget) land in page data under this field's key: mirror them into the
+    // field, so scanning fills it in exactly like typing would.
+    val externalValue = actions.pageValue(component.id)
+    LaunchedEffect(externalValue) {
+        if (externalValue != null && externalValue != text) {
+            text = externalValue
+            touched = true
+        }
+    }
     val error = if (touched) component.validation?.errorFor(text) else null
     val errorText = error
+    // A field can offer scanning itself: the server attaches a BARCODE_SCANNER
+    // request (resultKey = field id), so the scan fills this field via page data.
+    val scanAction = component.action?.takeIf { it.request?.capability == Capability.BARCODE_SCANNER }
 
     TextField(
         value = text,
@@ -492,6 +508,13 @@ private fun EditTextComponent(component: Component, actions: ComponentActions, m
         label = { Text(component.label ?: component.id.replaceFirstChar { it.uppercase() }) },
         isError = error != null,
         supportingText = errorText?.let { { Text(errorText, color = androidx.compose.material3.MaterialTheme.colorScheme.error) } },
+        trailingIcon = scanAction?.let { action ->
+            {
+                IconButton(onClick = { actions.onAction(action) }) {
+                    Icon(androidx.compose.material.icons.Icons.Filled.QrCodeScanner, contentDescription = "Scan")
+                }
+            }
+        },
         singleLine = true,
     )
 }

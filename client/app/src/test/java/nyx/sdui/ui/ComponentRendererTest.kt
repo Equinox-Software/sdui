@@ -3,6 +3,7 @@ package nyx.sdui.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -138,6 +139,53 @@ class ComponentRendererTest {
         compose.onNode(hasSetTextAction()).performTextInput("typed")
 
         assertEquals("field" to "typed", actions.lastPageData)
+    }
+
+    @Test
+    fun `edit text mirrors values written from outside like a scan result`() {
+        val data = androidx.compose.runtime.mutableStateMapOf<String, Any>()
+        val actions = object : ComponentActions {
+            override fun onPageDataChanged(id: String, value: String) {}
+            override fun onAction(action: CAction) {}
+            override fun pageValue(key: String): String? = data[key]?.toString()
+        }
+        compose.setContent {
+            ComponentRenderer(
+                Component(id = "field", type = ComponentType.EDIT_TEXT, data = JsonPrimitive("")),
+                actions,
+            )
+        }
+
+        // A scan engine writes its result into page data under the field's key.
+        compose.runOnIdle { data["field"] = "4006381333931" }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("4006381333931").assertIsDisplayed()
+    }
+
+    @Test
+    fun `edit text with a scanner request shows a scan button that dispatches it`() {
+        val actions = RecordingActions()
+        val request = nyx.sdui.hardware.CapabilityRequest(
+            "barcode_scanner",
+            nyx.sdui.hardware.Capability.BARCODE_SCANNER,
+            resultKey = "field",
+        )
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "field",
+                    type = ComponentType.EDIT_TEXT,
+                    data = JsonPrimitive(""),
+                    action = CAction(request = request),
+                ),
+                actions,
+            )
+        }
+
+        compose.onNodeWithContentDescription("Scan").performClick()
+
+        assertEquals(CAction(request = request), actions.lastAction)
     }
 
     @Test

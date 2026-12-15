@@ -5,9 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -61,13 +63,13 @@ class ServerSelectionScreenTest {
             )
         }
 
-        compose.onNodeWithText("Scan QR code").performClick()
+        compose.onNodeWithContentDescription("Scan QR code").performClick()
 
         assertTrue(scanned)
     }
 
     @Test
-    fun `scan button is hidden without a scanner`() {
+    fun `scan icon stays but is disabled without a scanner`() {
         compose.setContent {
             ServerSelectionScreen(
                 state = UiState.ServerSelection(),
@@ -78,7 +80,7 @@ class ServerSelectionScreenTest {
             )
         }
 
-        assertTrue(runCatching { compose.onNodeWithText("Scan QR code").assertExists() }.isFailure)
+        compose.onNodeWithContentDescription("Scan QR code").assertIsNotEnabled()
     }
 
     @Test

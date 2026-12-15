@@ -8,24 +8,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import nyx.sdui.UiState
 
@@ -48,6 +49,13 @@ fun ServerSelectionScreen(
             singleLine = true,
             isError = state.invalidUrl,
             leadingIcon = { Icon(Icons.Filled.Dns, contentDescription = null) },
+            // Always an icon button next to the address; only platforms with a
+            // scanner can actually scan, elsewhere it stays disabled.
+            trailingIcon = {
+                IconButton(onClick = { onScanQr?.invoke() }, enabled = onScanQr != null) {
+                    Icon(Icons.Filled.QrCodeScanner, contentDescription = "Scan QR code")
+                }
+            },
             label = { Text("Server URL") },
             placeholder = { Text("https://sdui.example.com") },
             supportingText = if (state.invalidUrl) {
@@ -77,19 +85,6 @@ fun ServerSelectionScreen(
             Text("Connect")
         }
 
-        if (onScanQr != null) {
-            OutlinedButton(
-                onClick = onScanQr,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            ) {
-                Icon(Icons.Filled.QrCodeScanner, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Scan QR code")
-            }
-        }
-
         if (state.history.isNotEmpty()) {
             Text(
                 "Previously used",
@@ -100,16 +95,29 @@ fun ServerSelectionScreen(
             Column {
                 state.history.forEachIndexed { index, url ->
                     if (index > 0) HorizontalDivider()
-                    Text(
-                        url,
+                    Row(
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
                             .clickable { onUrlChange(url) }
                             .padding(horizontal = 4.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.History,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            url,
+                            Modifier.padding(start = 12.dp).weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
