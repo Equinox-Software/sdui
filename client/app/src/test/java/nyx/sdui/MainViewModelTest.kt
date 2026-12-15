@@ -477,23 +477,75 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `download failure is reported`() = runTest(dispatcher) {
+    fun `download failure is shown as a notice with the request id`() = runTest(dispatcher) {
         val repository = FakeSduiRepository().apply {
-            downloadResult = Result.failure(IOException("offline"))
+            downloadResult = Result.failure(SduiRequestException("offline", requestId = "req-3"))
         }
         val viewModel = MainViewModel(repository)
-        val received = mutableListOf<UiEvent>()
-        val collector = launch { viewModel.events.collect { received += it } }
 
         viewModel.download("content/contract/pdf")
         testScheduler.advanceUntilIdle()
-        collector.cancel()
 
-        val event = assertIs<UiEvent.DownloadFinished>(received.single())
+        val notice = assertIs<AppNotice>(viewModel.notice.value)
         assertEquals(
             "Sorry, the download didn't work. Please check your connection and try again.",
-            event.message,
+            notice.message,
         )
+        assertEquals("Request ID: req-3", notice.reference)
+    }
+
+    @Test
+    fun `capability failure is shown as a notice with the session id`() = runTest(dispatcher) {
+        val engine = object : CapabilityEngine {
+            override val capability = Capability.NFC
+            override fun isAvailable() = true
+            override suspend fun execute(request: CapabilityRequest) =
+                CapabilityResult.Failure("reader broke")
+        }
+        val viewModel = MainViewModel(
+            FakeSduiRepository(),
+            CapabilityManager(listOf(engine)),
+            InMemoryServerSettingsStore(ServerSettings(serverUrl = "https://test.local", autoConnect = true)),
+        )
+
+        viewModel.executeCapability(CapabilityRequest("scan", Capability.NFC))
+        testScheduler.advanceUntilIdle()
+
+        val notice = assertIs<AppNotice>(viewModel.notice.value)
+        assertEquals("reader broke", notice.message)
+        assertEquals("Session ID: ${viewModel.sessionId}", notice.reference)
+
+        viewModel.dismissNotice()
+        assertEquals(null, viewModel.notice.value)
+    }
+
+    @Test
+    fun `an engine that throws becomes a notice instead of a crash`() = runTest(dispatcher) {
+        val engine = object : CapabilityEngine {
+            override val capability = Capability.NFC
+            override fun isAvailable() = true
+            override suspend fun execute(request: CapabilityRequest): CapabilityResult =
+                throw IllegalStateException("nfc service died")
+        }
+        val viewModel = MainViewModel(
+            FakeSduiRepository(),
+            CapabilityManager(listOf(engine)),
+            InMemoryServerSettingsStore(ServerSettings(serverUrl = "https://test.local", autoConnect = true)),
+        )
+
+        viewModel.executeCapability(CapabilityRequest("scan", Capability.NFC))
+        testScheduler.advanceUntilIdle()
+
+        val notice = assertIs<AppNotice>(viewModel.notice.value)
+        assertEquals("nfc service died", notice.message)
+        assertEquals("error: nfc service died", viewModel.pageData.string("scan"))
+    }
+
+    @Test
+    fun `session id is a short hex id`() {
+        val viewModel = MainViewModel(FakeSduiRepository())
+
+        assertTrue(viewModel.sessionId.matches(Regex("[0-9a-f]{8}")), viewModel.sessionId)
     }
 
     @Test

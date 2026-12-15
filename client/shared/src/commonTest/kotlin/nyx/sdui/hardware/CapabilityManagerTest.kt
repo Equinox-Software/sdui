@@ -11,10 +11,14 @@ class CapabilityManagerTest {
         private val available: Boolean = true,
         private val result: CapabilityResult = CapabilityResult.Success("ok"),
         private val failure: Exception? = null,
+        private val availabilityFailure: Exception? = null,
     ) : CapabilityEngine {
         var executed: CapabilityRequest? = null
 
-        override fun isAvailable(): Boolean = available
+        override fun isAvailable(): Boolean {
+            availabilityFailure?.let { throw it }
+            return available
+        }
 
         override suspend fun execute(request: CapabilityRequest): CapabilityResult {
             executed = request
@@ -78,6 +82,30 @@ class CapabilityManagerTest {
         val result = manager.execute(CapabilityRequest("scan", Capability.NFC))
 
         assertEquals(CapabilityResult.Failure("reader broke"), result)
+    }
+
+    @Test
+    fun `a throwing availability check counts as unavailable`() {
+        val manager = CapabilityManager(
+            listOf(
+                FakeEngine(Capability.NFC),
+                FakeEngine(Capability.CAMERA, availabilityFailure = SecurityException("camera denied")),
+            ),
+        )
+
+        assertEquals(listOf(Capability.NFC), manager.available())
+        assertEquals(false, manager.isAvailable(Capability.CAMERA))
+    }
+
+    @Test
+    fun `a throwing availability check becomes unsupported instead of crashing`() = runTest {
+        val manager = CapabilityManager(
+            listOf(FakeEngine(Capability.CAMERA, availabilityFailure = SecurityException("camera denied"))),
+        )
+
+        val result = manager.execute(CapabilityRequest("photo", Capability.CAMERA))
+
+        assertEquals(CapabilityResult.Unsupported("CAMERA is not available on this device"), result)
     }
 
     @Test

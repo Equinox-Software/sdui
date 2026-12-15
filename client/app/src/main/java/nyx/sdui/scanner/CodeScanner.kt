@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +38,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -70,83 +72,122 @@ fun CodeScanner(
         }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
+    // No camera hardware or a broken camera service fails here already; that
+    // becomes the error state below instead of a crash.
     val controller = remember {
-        LifecycleCameraController(context).apply {
-            setEnabledUseCases(CameraController.IMAGE_ANALYSIS)
-        }
+        runCatching {
+            LifecycleCameraController(context).apply {
+                setEnabledUseCases(CameraController.IMAGE_ANALYSIS)
+            }
+        }.getOrNull()
+    }
+
+    // A camera that is busy, missing or revoked mid-session throws when bound;
+    // show that as an in-scanner error instead of taking the whole app down.
+    var cameraError by remember {
+        mutableStateOf(if (controller == null) "The camera is not available on this device." else null)
     }
 
     DisposableEffect(controller, lifecycleOwner) {
-        previewView.controller = controller
-        controller.bindToLifecycle(lifecycleOwner)
-        onDispose { controller.unbind() }
+        val camera = controller ?: return@DisposableEffect onDispose {}
+        val bound = runCatching {
+            previewView.controller = camera
+            camera.bindToLifecycle(lifecycleOwner)
+        }
+        bound.exceptionOrNull()?.let { error ->
+            cameraError = error.message ?: "The camera could not be opened."
+        }
+        onDispose { if (bound.isSuccess) camera.unbind() }
     }
 
     DisposableEffect(controller) {
+        val camera = controller ?: return@DisposableEffect onDispose {}
         var delivered = false
-        controller.setImageAnalysisAnalyzer(
-            ContextCompat.getMainExecutor(context),
-            BarcodeAnalyzer { barcodes, imageWidth, imageHeight ->
-                frame = AnalyzedFrame(barcodes, imageWidth, imageHeight)
-                if (!delivered) {
-                    barcodes.firstOrNull { it.value.isNotBlank() }?.let {
-                        delivered = true
-                        onResult(it.value)
+        runCatching {
+            camera.setImageAnalysisAnalyzer(
+                ContextCompat.getMainExecutor(context),
+                BarcodeAnalyzer { barcodes, imageWidth, imageHeight ->
+                    frame = AnalyzedFrame(barcodes, imageWidth, imageHeight)
+                    if (!delivered) {
+                        barcodes.firstOrNull { it.value.isNotBlank() }?.let {
+                            delivered = true
+                            onResult(it.value)
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        }.exceptionOrNull()?.let { error ->
+            cameraError = error.message ?: "The camera could not be started."
+        }
         onDispose {
-            controller.clearImageAnalysisAnalyzer()
-            controller.enableTorch(false)
+            runCatching { camera.clearImageAnalysisAnalyzer() }
+            runCatching { camera.enableTorch(false) }
         }
     }
 
     LaunchedEffect(torch) {
-        controller.enableTorch(torch)
+        controller?.let { camera -> runCatching { camera.enableTorch(torch) } }
     }
 
     Box(modifier.fillMaxSize().background(Color.Black)) {
-        Box(
-            Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth()
-                .aspectRatio(4f / 3f),
-        ) {
-            AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+        if (cameraError != null) {
+            Column(
+                Modifier
+                    .align(Alignment.Center)
+                    .padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("The camera couldn't be opened", color = Color.White, fontSize = 18.sp)
+                Text(
+                    cameraError ?: "",
+                    color = Color.LightGray,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        } else {
+            Box(
+                Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .aspectRatio(4f / 3f),
+            ) {
+                AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
 
-            Canvas(Modifier.fillMaxSize()) {
-                frame?.let { analyzed ->
-                    analyzed.barcodes.forEach { barcode ->
-                        val rect = mapToPreview(
-                            barcode.box,
-                            analyzed.imageWidth,
-                            analyzed.imageHeight,
-                            size.width,
-                            size.height,
-                        )
-                        if (rect.width > 0 && rect.height > 0) {
-                            drawRoundRect(
-                                color = Color(0xFF7CFC00),
-                                topLeft = Offset(rect.left, rect.top),
-                                size = Size(rect.width, rect.height),
-                                cornerRadius = CornerRadius(16f),
-                                style = Stroke(width = 6f),
+                Canvas(Modifier.fillMaxSize()) {
+                    frame?.let { analyzed ->
+                        analyzed.barcodes.forEach { barcode ->
+                            val rect = mapToPreview(
+                                barcode.box,
+                                analyzed.imageWidth,
+                                analyzed.imageHeight,
+                                size.width,
+                                size.height,
                             )
+                            if (rect.width > 0 && rect.height > 0) {
+                                drawRoundRect(
+                                    color = Color(0xFF7CFC00),
+                                    topLeft = Offset(rect.left, rect.top),
+                                    size = Size(rect.width, rect.height),
+                                    cornerRadius = CornerRadius(16f),
+                                    style = Stroke(width = 6f),
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
 
-        Text(
-            "Hold a QR or barcode in front of the camera",
-            color = Color.White,
-            fontSize = 14.sp,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 48.dp),
-        )
+            Text(
+                "Hold a QR or barcode in front of the camera",
+                color = Color.White,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 48.dp),
+            )
+        }
 
         Row(
             Modifier
@@ -155,7 +196,7 @@ fun CodeScanner(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (hasFlash) {
+            if (hasFlash && cameraError == null) {
                 Button(
                     onClick = { torch = !torch },
                     colors = ButtonDefaults.buttonColors(

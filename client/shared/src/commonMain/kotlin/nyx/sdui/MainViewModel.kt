@@ -65,6 +65,27 @@ class MainViewModel(
     private val _exportStatus = MutableStateFlow<String?>(null)
     val exportStatus: StateFlow<String?> = _exportStatus.asStateFlow()
 
+    /**
+     * Short id of this app run, shown in error dialogs and log exports so a
+     * problem that never reached the server can still be traced.
+     */
+    val sessionId: String = newSessionId()
+
+    private val _notice = MutableStateFlow<AppNotice?>(null)
+
+    /** The problem dialog currently shown, if any. */
+    val notice: StateFlow<AppNotice?> = _notice.asStateFlow()
+
+    /** Shows a problem in a small dialog. Safe to call from any main-thread callback. */
+    fun showNotice(message: String, requestId: String? = null, sessionId: String? = null) {
+        AppLog.log("Problem shown to the user: $message")
+        _notice.value = AppNotice(message, requestId, sessionId ?: this.sessionId)
+    }
+
+    fun dismissNotice() {
+        _notice.value = null
+    }
+
     /** Theme of the connected server (read by the server at start), null until fetched. */
     private val _theme = MutableStateFlow<ServerTheme?>(null)
     val theme: StateFlow<ServerTheme?> = _theme.asStateFlow()
@@ -196,6 +217,7 @@ class MainViewModel(
                 appendLine("Time (UTC): ${kotlin.time.Instant.fromEpochMilliseconds(now)}")
                 appendLine("Server: ${serverSettings.current.serverUrl ?: "-"}")
                 appendLine("Client API: ${SduiVersion.CLIENT_API}")
+                appendLine("Session ID: $sessionId")
                 appendLine("Request ID: ${requestId ?: "-"}")
                 appendLine("Error: $title")
                 appendLine("Message: $message")
@@ -352,23 +374,46 @@ class MainViewModel(
     fun download(route: String, keys: List<String>? = null) {
         val data = pageData.snapshot(keys?.toSet())
         viewModelScope.launch {
-            val message = runCatching {
+            runCatching {
                 val file = repository.download(route, data)
                 fileSaver.save(file.fileName, file.mimeType, file.bytes)
-            }.getOrElse { error ->
+            }.onSuccess { saved ->
+                _events.send(UiEvent.DownloadFinished(saved))
+            }.onFailure { error ->
                 AppLog.log("Download failed: ${error.message}")
-                val reference = error.requestIdOrNull()?.let { " Reference code: $it." }.orEmpty()
-                "Sorry, the download didn't work. Please check your connection and try again.$reference"
+                showNotice(
+                    message = "Sorry, the download didn't work. Please check your connection and try again.",
+                    requestId = error.requestIdOrNull(),
+                )
             }
-            _events.send(UiEvent.DownloadFinished(message))
         }
     }
 
-    /** Executes a capability the server asked for and stores the result for the next request. */
+    /**
+     * Executes a capability the server asked for and stores the result for the
+     * next request. Anything the engine throws (a missing permission, a camera
+     * that is already in use, a broken device service) becomes a failure the UI
+     * shows as a dialog - it never takes the app down.
+     */
     fun executeCapability(request: CapabilityRequest) {
         viewModelScope.launch {
-            val result = capabilities.execute(request)
+            val result = try {
+                capabilities.execute(request)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                AppLog.log("Capability ${request.capability} crashed: $e")
+                CapabilityResult.Failure(e.message ?: "The action could not be completed")
+            }
             pageData.put(request.storageKey, result.toPageValue())
+            if (result is CapabilityResult.Failure || result is CapabilityResult.Unsupported) {
+                val reason = when (result) {
+                    is CapabilityResult.Failure -> result.reason
+                    is CapabilityResult.Unsupported -> result.reason
+                    else -> ""
+                }
+                showNotice(reason.ifBlank { "That didn't work just now. Please try again." })
+            }
             _events.send(UiEvent.CapabilityFinished(request, result))
         }
     }
@@ -579,6 +624,11 @@ private fun Throwable.toFriendlyMessage(): String = when (this) {
 
 @OptIn(kotlin.time.ExperimentalTime::class)
 private fun nowMillis(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
+
+/** Short, log-friendly id for one app run (8 hex characters). */
+internal fun newSessionId(): String = buildString {
+    repeat(8) { append("0123456789abcdef"[kotlin.random.Random.nextInt(16)]) }
+}
 
 /** The server request id carried by [SduiRequestException] / version errors, if any. */
 private fun Throwable.requestIdOrNull(): String? = when (this) {

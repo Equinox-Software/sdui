@@ -25,6 +25,7 @@ import nyx.sdui.image.createImageLoader
 import nyx.sdui.components.base.CAction
 import nyx.sdui.hardware.CapabilityResult
 import nyx.sdui.hardware.QrScanner
+import nyx.sdui.screens.AppNoticeDialog
 import nyx.sdui.screens.ErrorScreen
 import nyx.sdui.screens.BigLoadingIndicator
 import nyx.sdui.screens.LoadingOverlay
@@ -61,6 +62,7 @@ fun SduiApp(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val serverTheme by viewModel.theme.collectAsStateWithLifecycle()
     val darkMode by viewModel.darkMode.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     val systemDark = isSystemInDarkTheme()
@@ -73,16 +75,14 @@ fun SduiApp(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is UiEvent.CapabilityFinished -> notify(
-                    when (event.result) {
-                        is CapabilityResult.Success ->
-                            "${event.request.capability.name.lowercase().replace('_', ' ')} worked"
+                is UiEvent.CapabilityFinished -> when (event.result) {
+                    is CapabilityResult.Success ->
+                        notify("${event.request.capability.name.lowercase().replace('_', ' ')} worked")
 
-                        is CapabilityResult.Cancelled -> "Cancelled"
-                        is CapabilityResult.Failure, is CapabilityResult.Unsupported ->
-                            "That didn't work just now. Please try again."
-                    },
-                )
+                    is CapabilityResult.Cancelled -> notify("Cancelled")
+                    // Failures are already shown as a problem dialog by the view model.
+                    is CapabilityResult.Failure, is CapabilityResult.Unsupported -> Unit
+                }
                 is UiEvent.DownloadFinished -> notify(event.message)
             }
         }
@@ -126,8 +126,14 @@ fun SduiApp(
                 onDispose { viewModel.stopLive() }
             }
 
-            BackHandler(enabled = current.backStack.isNotEmpty() || showSettings) {
-                if (showSettings) showSettings = false else viewModel.navigateBack()
+            BackHandler(enabled = current.backStack.isNotEmpty() || showSettings || current.loading) {
+                when {
+                    showSettings -> showSettings = false
+                    current.backStack.isNotEmpty() -> viewModel.navigateBack()
+                    // Still loading the next page: swallow Back so the
+                    // transition can finish instead of leaving the app.
+                    else -> Unit
+                }
             }
             var pendingDialogAction by remember { mutableStateOf<CAction?>(null) }
             var pendingSheetAction by remember { mutableStateOf<CAction?>(null) }
@@ -167,12 +173,16 @@ fun SduiApp(
             }
 
             Column(Modifier.fillMaxSize()) {
-            PageTopBar(
-                title = current.page?.title,
-                canGoBack = current.backStack.isNotEmpty(),
-                onBack = viewModel::navigateBack,
-                onSettings = { showSettings = true },
-            )
+            // Nothing to navigate yet (right after sign-in): the bar would be
+            // empty, so only the spinner below is shown.
+            if (current.page != null || !current.loading) {
+                PageTopBar(
+                    title = current.page?.title,
+                    canGoBack = current.backStack.isNotEmpty(),
+                    onBack = viewModel::navigateBack,
+                    onSettings = { showSettings = true },
+                )
+            }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 // Measure the window: the size class goes to the server (which may
                 // restructure the page), and page content is capped at the expanded
@@ -193,6 +203,19 @@ fun SduiApp(
                         },
                         exportStatus = errorReportStatus,
                     )
+
+                    // Between sign-in and the first page: just the spinner, no
+                    // scrim over an empty screen.
+                    current.page == null && current.loading -> Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (current.loadingSlow) {
+                            BigLoadingIndicator(Modifier.padding(32.dp))
+                        } else {
+                            SmallLoadingIndicator(message = "Waiting for the backend\u2026")
+                        }
+                    }
 
                     else -> Box(Modifier.fillMaxSize()) {
                         current.page?.let { page ->
@@ -321,6 +344,8 @@ fun SduiApp(
             )
         }
     }
+
+    notice?.let { AppNoticeDialog(it, onDismiss = viewModel::dismissNotice) }
     }
 }
 

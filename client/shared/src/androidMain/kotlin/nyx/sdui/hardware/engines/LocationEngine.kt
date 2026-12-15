@@ -1,5 +1,6 @@
 package nyx.sdui.hardware.engines
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Criteria
@@ -15,8 +16,15 @@ import nyx.sdui.hardware.CapabilityRequest
 import nyx.sdui.hardware.CapabilityResult
 import kotlin.coroutines.resume
 
-/** Requests a fresh GPS fix (falling back to the last known location) as "lat,lon". */
-class LocationEngine(private val context: Context) : CapabilityEngine {
+/**
+ * Requests a fresh GPS fix (falling back to the last known location) as "lat,lon".
+ * [ensurePermissions] asks for the runtime permission right when the action runs
+ * (the platform supplies it); without it the engine assumes it is granted.
+ */
+class LocationEngine(
+    private val context: Context,
+    private val ensurePermissions: suspend (List<String>) -> Boolean = { true },
+) : CapabilityEngine {
 
     override val capability = Capability.LOCATION
 
@@ -27,9 +35,12 @@ class LocationEngine(private val context: Context) : CapabilityEngine {
     @SuppressLint("MissingPermission")
     override suspend fun execute(request: CapabilityRequest): CapabilityResult {
         val manager = manager ?: return CapabilityResult.Unsupported("This device has no location service")
-        val provider = manager.getBestProvider(Criteria().apply { accuracy = Criteria.ACCURACY_FINE }, true)
-            ?: return CapabilityResult.Failure("No location provider is enabled")
+        if (!ensurePermissions(listOf(Manifest.permission.ACCESS_FINE_LOCATION))) {
+            return CapabilityResult.Failure("The location permission is required for this action")
+        }
         return try {
+            val provider = manager.getBestProvider(Criteria().apply { accuracy = Criteria.ACCURACY_FINE }, true)
+                ?: return CapabilityResult.Failure("No location provider is enabled")
             val location = withTimeoutOrNull(FIX_TIMEOUT_MS) { awaitLocation(manager, provider) }
                 ?: manager.getLastKnownLocation(provider)
                 ?: return CapabilityResult.Failure("Could not determine a location")

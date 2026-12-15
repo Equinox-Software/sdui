@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
@@ -34,6 +33,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.withLock
 import nyx.sdui.hardware.CapabilityManager
 import nyx.sdui.hardware.QrScanner
 import nyx.sdui.model.DisplayMode
@@ -60,18 +62,26 @@ class MainActivity : ComponentActivity() {
     private var paymentResult: CompletableDeferred<PaymentOutcome>? = null
     private var scanResult: CompletableDeferred<String?>? = null
     private var showScanner by mutableStateOf(false)
-    private var cameraPermissionRequest: CompletableDeferred<Boolean>? = null
 
-    private val cameraPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        cameraPermissionRequest?.complete(granted)
-        cameraPermissionRequest = null
+    /** One permission dialog at a time; callers queue on the mutex. */
+    private val permissionMutex = Mutex()
+    private var permissionRequest: CompletableDeferred<Boolean>? = null
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { results ->
+        permissionRequest?.complete(results.values.all { it })
+        permissionRequest = null
     }
 
     private val takePicture: ActivityResultLauncher<Void?> =
         registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
             val pending = photoResult
             photoResult = null
-            pending?.complete(bitmap?.let(::saveCapture))
+            val path = runCatching { bitmap?.let(::saveCapture) }
+                .onFailure { reportProblem("The photo was taken but could not be saved.", it) }
+                .getOrNull()
+            pending?.complete(path)
         }
 
     private val runPayment = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -97,8 +107,10 @@ class MainActivity : ComponentActivity() {
         CapabilityManager(
             listOf(
                 NfcEngine(this),
-                BluetoothEngine(this),
-                LocationEngine(this),
+                // Location and Bluetooth ask for their runtime permission the
+                // moment the action needs it, not only at app start.
+                BluetoothEngine(this, ensurePermissions = ::ensurePermissionList),
+                LocationEngine(this, ensurePermissions = ::ensurePermissionList),
                 CameraEngine(
                     hasCamera = { packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) },
                     capturePhoto = ::capturePhoto,
@@ -153,22 +165,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val focusRequester = remember { FocusRequester() }
-            val permissionLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.RequestMultiplePermissions(),
-            ) { results ->
-                val denied = results.keys.filter { key -> results[key] == false }
-                if (denied.isNotEmpty()) {
-                    Toast.makeText(
-                        context,
-                        "Some permissions were denied. The app needs them for location and Bluetooth. Please enable them in the system settings.",
-                        Toast.LENGTH_LONG,
-                    ).show()
-                }
-            }
 
             LaunchedEffect(Unit) {
                 focusRequester.requestFocus()
-                permissionLauncher.launch(runtimePermissions())
+                if (!ensurePermissions(*runtimePermissions())) {
+                    viewModel.showNotice(
+                        "Some permissions were denied. Location and Bluetooth need them; you can enable them in the system settings.",
+                    )
+                }
             }
 
             Box(
@@ -194,21 +198,56 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun awaitCameraPermission(): Boolean {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            return true
+    /**
+     * Asks for the given runtime permissions right now - only the ones still
+     * missing - and suspends until the user answered. Used for the start-up ask
+     * and whenever a capability needs a permission mid-action (camera, location,
+     * Bluetooth). Returns false when they were denied or the dialog could not
+     * be shown; callers turn that into a readable error instead of crashing.
+     */
+    private suspend fun ensurePermissions(vararg permissions: String): Boolean {
+        fun missing() = permissions.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
-        val result = CompletableDeferred<Boolean>()
-        cameraPermissionRequest = result
-        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-        return result.await()
+        if (missing().isEmpty()) return true
+        return permissionMutex.withLock {
+            // Another action may have asked while this one waited for the lock.
+            val stillMissing = missing()
+            if (stillMissing.isEmpty()) return@withLock true
+            val request = CompletableDeferred<Boolean>()
+            permissionRequest = request
+            val launched = runCatching {
+                permissionLauncher.launch(stillMissing.toTypedArray())
+            }.isSuccess
+            if (!launched) {
+                permissionRequest = null
+                return@withLock false
+            }
+            // Bounded: a recreation while the dialog is open would otherwise
+            // leave this waiting forever.
+            val granted = withTimeoutOrNull(PERMISSION_TIMEOUT_MS) { request.await() }
+            if (granted == null) permissionRequest = null
+            granted ?: false
+        }
+    }
+
+    /** Adapter for engines that ask for a list of permissions. */
+    private suspend fun ensurePermissionList(permissions: List<String>): Boolean =
+        ensurePermissions(*permissions.toTypedArray())
+
+    /** Shows a problem in a small dialog instead of crashing or a toast that disappears. */
+    private fun reportProblem(message: String, cause: Throwable? = null) {
+        cause?.let { nyx.sdui.logging.AppLog.log("$message (${it::class.simpleName}: ${it.message})") }
+        viewModel.showNotice(message)
     }
 
     private suspend fun scanCode(): String? {
-        check(scanResult == null) { "A scan is already running" }
-        val cameraGranted = awaitCameraPermission()
-        if (!cameraGranted) {
-            Toast.makeText(this, "The camera permission is required to scan. Please enable it in the system settings.", Toast.LENGTH_LONG).show()
+        if (scanResult != null) {
+            reportProblem("A scan is already running. Please finish it first.")
+            return null
+        }
+        if (!ensurePermissions(Manifest.permission.CAMERA)) {
+            reportProblem("The camera permission is required to scan. You can enable it in the system settings.")
             return null
         }
         val result = CompletableDeferred<String?>()
@@ -229,22 +268,38 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun capturePhoto(): String? {
-        check(photoResult == null) { "A camera capture is already running" }
-        if (!awaitCameraPermission()) {
-            Toast.makeText(this, "The camera permission is required to take photos. Please enable it in the system settings.", Toast.LENGTH_LONG).show()
+        if (photoResult != null) {
+            reportProblem("A photo is already being taken. Please finish it first.")
+            return null
+        }
+        if (!ensurePermissions(Manifest.permission.CAMERA)) {
+            reportProblem("The camera permission is required to take photos. You can enable it in the system settings.")
             return null
         }
         val result = CompletableDeferred<String?>()
         photoResult = result
-        takePicture.launch(null)
+        val launched = runCatching { takePicture.launch(null) }
+        if (launched.isFailure) {
+            photoResult = null
+            reportProblem("No camera app is available to take a photo.", launched.exceptionOrNull())
+            return null
+        }
         return result.await()
     }
 
     private suspend fun launchPayment(request: PaymentRequest): PaymentOutcome {
-        check(paymentResult == null) { "A payment is already running" }
+        if (paymentResult != null) {
+            reportProblem("A payment is already running. Please finish it first.")
+            return PaymentOutcome.Cancelled
+        }
         val result = CompletableDeferred<PaymentOutcome>()
         paymentResult = result
-        runPayment.launch(VrPaymeContract.paymentIntent(request))
+        val launched = runCatching { runPayment.launch(VrPaymeContract.paymentIntent(request)) }
+        if (launched.isFailure) {
+            paymentResult = null
+            reportProblem("No payment app is available on this device.", launched.exceptionOrNull())
+            return PaymentOutcome.Cancelled
+        }
         return result.await()
     }
 
@@ -255,6 +310,10 @@ class MainActivity : ComponentActivity() {
         }
         add(Manifest.permission.ACCESS_FINE_LOCATION)
         // CAMERA is not asked up front: scanning and photo capture request it
-        // the moment they need it (see awaitCameraPermission).
+        // the moment they need it (see ensurePermissions).
     }.toTypedArray()
+
+    private companion object {
+        const val PERMISSION_TIMEOUT_MS = 120_000L
+    }
 }
