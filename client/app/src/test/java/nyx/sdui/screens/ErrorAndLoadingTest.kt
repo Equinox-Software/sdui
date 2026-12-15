@@ -102,4 +102,12 @@ class ErrorAndLoadingTest {
 
         compose.onNodeWithText("Waiting for the service").assertIsDisplayed()
     }
+
+    @Test
+    fun `loading overlay without a message is just the spinner`() {
+        compose.setContent { LoadingOverlay(slow = false, message = null) }
+
+        compose.onNodeWithContentDescription("Loading").assertExists()
+        compose.onNodeWithText("Waiting for the backend…").assertDoesNotExist()
+    }
 }

@@ -27,7 +27,6 @@ import nyx.sdui.hardware.CapabilityResult
 import nyx.sdui.hardware.QrScanner
 import nyx.sdui.screens.AppNoticeDialog
 import nyx.sdui.screens.ErrorScreen
-import nyx.sdui.screens.BigLoadingIndicator
 import nyx.sdui.screens.LoadingOverlay
 import nyx.sdui.screens.LoadingScreen
 import nyx.sdui.screens.SmallLoadingIndicator
@@ -126,12 +125,13 @@ fun SduiApp(
                 onDispose { viewModel.stopLive() }
             }
 
-            BackHandler(enabled = current.backStack.isNotEmpty() || showSettings || current.loading) {
+            // Back only walks the page stack (or closes settings). It is
+            // consumed even at the root, so it can never leave the app page -
+            // not for the sign-in screen, not for the launcher mid-load.
+            BackHandler(enabled = true) {
                 when {
                     showSettings -> showSettings = false
                     current.backStack.isNotEmpty() -> viewModel.navigateBack()
-                    // Still loading the next page: swallow Back so the
-                    // transition can finish instead of leaving the app.
                     else -> Unit
                 }
             }
@@ -204,18 +204,10 @@ fun SduiApp(
                         exportStatus = errorReportStatus,
                     )
 
-                    // Between sign-in and the first page: just the spinner, no
-                    // scrim over an empty screen.
-                    current.page == null && current.loading -> Box(
-                        Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (current.loadingSlow) {
-                            BigLoadingIndicator(Modifier.padding(32.dp))
-                        } else {
-                            SmallLoadingIndicator(message = "Waiting for the backend\u2026")
-                        }
-                    }
+                    // Between sign-in and the first page: the regular overlaid
+                    // spinner, with nothing else on screen.
+                    current.page == null && current.loading ->
+                        LoadingOverlay(slow = false, message = null)
 
                     else -> Box(Modifier.fillMaxSize()) {
                         current.page?.let { page ->

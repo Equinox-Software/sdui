@@ -111,7 +111,7 @@ private fun Modifier.blockPointerInput(): Modifier = pointerInput(Unit) {
  * the backend has been waiting for its service for a while).
  */
 @Composable
-fun LoadingOverlay(slow: Boolean) {
+fun LoadingOverlay(slow: Boolean, message: String? = "Waiting for the backend\u2026") {
     Box(
         Modifier
             .fillMaxSize()
@@ -129,7 +129,7 @@ fun LoadingOverlay(slow: Boolean) {
                 BigLoadingIndicator(Modifier.padding(28.dp))
             } else {
                 SmallLoadingIndicator(
-                    message = "Waiting for the backend\u2026",
+                    message = message,
                     modifier = Modifier.padding(20.dp),
                 )
             }
