@@ -1224,6 +1224,15 @@ fun storageView(messages: Messages, state: StorageUiState): AppComponent {
     }
 }
 
+/** Content of the island demo in the gallery: loaded separately from the page. */
+fun islandDemoView(messages: Messages) = Column(
+    Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(6),
+) {
+    Text(messages["gallery.islandTitle"], Modifier.color(C_INK).fontSize(16).bold())
+    Text(messages["gallery.islandBody"], Modifier.color(C_MUTED).fontSize(13))
+    Progress(0.4f, Modifier.fillMaxWidth())
+}
+
 /** One selectable row of the bulk-editor demo: article name plus its editable value. */
 private fun UiScope.bulkRow(key: String, title: String, fallback: String) {
     SelectableRow(key, "bulk-selected", Modifier.fillMaxWidth()) {
@@ -1393,6 +1402,10 @@ fun galleryPage(messages: Messages) = LazyColumn(
             Modifier.fillMaxWidth(),
         )
     }
+
+    sectionTitle(messages["gallery.islands"])
+    Text(messages["gallery.islandHint"], Modifier.color(C_MUTED).fontSize(13))
+    Island("island/demo", messages["gallery.islandLoading"], Modifier.fillMaxWidth())
 
     sectionTitle(messages["gallery.table"])
     Text(messages["gallery.tableHint"], Modifier.color(C_MUTED).fontSize(13))

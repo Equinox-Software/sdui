@@ -60,7 +60,7 @@ class ProtocolContractTest {
         "delivery", "delivery/detail", "inhouse", "inhouse/time", "info", "warehouse", "warehouse/receive", "warehouse/ship",
         "warehouse/pallet", "warehouse/storage", "revenue", "revenue/invoice", "revenue/export",
         "inventory", "inventory/item", "customers", "customers/detail", "production",
-        "production/detail", "purchasing", "purchasing/detail", "service", "service/detail",
+        "production/detail", "purchasing", "purchasing/detail", "service", "service/detail", "island/demo",
     )
 
     /** Routes fetched as file downloads (POST contract PDF, GET CSV export). */
@@ -206,6 +206,7 @@ class ProtocolContractTest {
 
                 nodes.forEach { node ->
                     checkNode(name, node, inputKeys, problems)
+                    node.islandRoute?.let { targetedRoutes += it }
                     collectActions(node.action).forEach { action ->
                         checkAction(name, action, problems)
                         action.navigate?.let { targetedRoutes += it.substringBefore("?") }
@@ -429,6 +430,9 @@ class ProtocolContractTest {
                     problems += "$where RADIO_GROUP selected '$selected' not in options"
                 }
                 if (node.dataKey.isNullOrBlank()) problems += "$where RADIO_GROUP has no dataKey"
+            }
+            ComponentType.ISLAND -> {
+                if (node.islandRoute.isNullOrBlank()) problems += "$where ISLAND without islandRoute"
             }
             ComponentType.TABLE -> {
                 val table = node.data?.let {

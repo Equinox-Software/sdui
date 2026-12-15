@@ -2,6 +2,7 @@ package sdui_frontend.config
 
 import io.ktor.client.HttpClient
 import sdui_frontend.backend.BackendApi
+import sdui_frontend.backend.CachedBackendApi
 import sdui_frontend.backend.HttpBackendApi
 import sdui_frontend.backend.MockBackendApi
 import sdui_frontend.pages.ALL_MODULES
@@ -22,11 +23,13 @@ class ServerDependencies(
     /** Data source for the apps: mocked on Vercel, HTTP when a backend is configured. */
     /** UI theme read at server start from THEME_FILE or theme.json. */
     val theme: ThemeConfig = ThemeSource.load(),
-    val backendApi: BackendApi = if (backendHost == null) {
-        MockBackendApi()
-    } else {
-        HttpBackendApi(backendClient, "https://$backendHost")
-    },
+    val backendApi: BackendApi = CachedBackendApi(
+        if (backendHost == null) {
+            MockBackendApi()
+        } else {
+            HttpBackendApi(backendClient, "https://$backendHost")
+        },
+    ),
 ) {
     companion object {
         fun fromEnvironment() = ServerDependencies(

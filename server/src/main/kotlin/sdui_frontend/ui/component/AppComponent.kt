@@ -43,6 +43,8 @@ class AppComponent(
      * in this page-data key (bulk edit of the selection).
      */
     var applyToSelection: String? = null,
+    /** ISLAND only: content route the client fetches on its own (rest of the page stays interactive). */
+    var islandRoute: String? = null,
     // --- page metadata (meaningful on the root component) ---
     var title: String? = null,
     /** Auto-reload the page every N seconds; null/0 = off. */

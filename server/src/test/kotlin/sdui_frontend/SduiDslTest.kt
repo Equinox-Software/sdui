@@ -174,6 +174,16 @@ class SduiDslTest {
     }
 
     @Test
+    fun `island carries its route and localised label`() {
+        val page = Column { Island("island/demo", label = "Loading…") }
+
+        val island = page.children?.single()
+        assertEquals(ComponentType.ISLAND, island?.type)
+        assertEquals("island/demo", island?.islandRoute)
+        assertEquals("Loading…", island?.data?.jsonPrimitive?.content)
+    }
+
+    @Test
     fun `items unrolls collections into children`() {
         val page = LazyColumn {
             items(listOf("a", "b", "c")) { value ->

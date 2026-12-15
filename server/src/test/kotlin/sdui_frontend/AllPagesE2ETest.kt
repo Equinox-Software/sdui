@@ -58,6 +58,17 @@ class AllPagesE2ETest {
         )
 
     @Test
+    fun `app pages carry their configured client cache seconds`() = testApplication {
+        application { module(deps) }
+
+        // posapp configures a minute of page cache; routes without an app keep the default.
+        assertEquals(60, client.content("pos").cacheSeconds)
+        assertEquals(null, client.content("index").cacheSeconds)
+        // A page's own declaration wins over the app policy.
+        assertEquals(300, client.content("gallery").cacheSeconds)
+    }
+
+    @Test
     fun `every list and landing route answers 200 with a non-empty page`() = testApplication {
         application { module(deps) }
 

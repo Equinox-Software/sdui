@@ -2,7 +2,9 @@ package sdui_frontend.pages
 
 import io.ktor.http.ContentType
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.path
 import io.ktor.server.request.receive
+import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import kotlinx.serialization.json.JsonElement
 import sdui_frontend.i18n.Language
@@ -19,6 +21,17 @@ fun cached(build: () -> AppComponent) = CachedPage(build())
 
 suspend fun ApplicationCall.respondCached(page: CachedPage) =
     respondText(page.json, ContentType.Application.Json)
+
+/**
+ * Responds with a content page, applying the client cache policy of its app
+ * (see [sdui_frontend.cache.AppCaches]) when the page declares no cacheSeconds
+ * of its own. Static pages served through [respondCached] keep their own meta.
+ */
+suspend fun ApplicationCall.respondPage(page: AppComponent) {
+    val seconds = sdui_frontend.cache.AppCaches.forModule(moduleForContentPath(request.path())).clientSeconds
+    if (page.cacheSeconds == null && seconds > 0) page.cacheSeconds = seconds
+    respond(page)
+}
 
 /** A page that exists once per supported language, each pre-serialized. */
 class LocalizedPage(build: (Messages) -> AppComponent) {

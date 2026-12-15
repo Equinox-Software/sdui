@@ -420,6 +420,27 @@ class UiScope internal constructor(
         )
     }
 
+    /**
+     * An island: this section loads [route] on its own after the page arrived,
+     * showing [label] (already localised via the messages) while it waits.
+     * The rest of the page stays interactive in the meantime.
+     */
+    fun Island(
+        route: String,
+        label: String = "",
+        modifier: SduiModifier = Modifier,
+    ) {
+        parent.children?.add(
+            AppComponent(
+                id = ids.next("island"),
+                type = ComponentType.ISLAND,
+                style = modifier.toCStyle(),
+                data = kotlinx.serialization.json.JsonPrimitive(label),
+                islandRoute = route,
+            ),
+        )
+    }
+
     /** Container for [SelectableRow]s (rendered as a plain list). */
     fun SelectableList(modifier: SduiModifier = Modifier, content: UiScope.() -> Unit = {}) {
         add(ComponentType.SELECTABLE_LIST, modifier, null, content)

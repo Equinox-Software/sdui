@@ -69,6 +69,7 @@ import sdui_frontend.pages.inventoryView
 import sdui_frontend.pages.invoiceDetailView
 import sdui_frontend.pages.moduleForContentPath
 import sdui_frontend.pages.infoCenterView
+import sdui_frontend.pages.islandDemoView
 import sdui_frontend.pages.shippingView
 import sdui_frontend.pages.timeClockView
 import sdui_frontend.pages.notificationsView
@@ -92,7 +93,10 @@ import sdui_frontend.pages.purchaseOrderDetailView
 import sdui_frontend.pages.purchasingView
 import sdui_frontend.pages.receivePage
 import sdui_frontend.pages.respondCached
+import sdui_frontend.pages.respondPage
 import sdui_frontend.pages.revenueView
+import sdui_frontend.cache.AppCaches
+import sdui_frontend.cache.AppScope
 import sdui_frontend.pages.routesFor
 import sdui_frontend.pages.serviceDetailView
 import sdui_frontend.pages.serviceView
@@ -229,7 +233,11 @@ fun Application.configureRouting(
                         ),
                     )
                 } else {
-                    handler()
+                    // Scopes the per-app caches (client TTL via the response
+                    // hook, backend reads via the coroutine context).
+                    kotlinx.coroutines.withContext(AppScope(AppCaches.appForModule(module) ?: "default")) {
+                        handler()
+                    }
                 }
             }
             if (path == null) {
@@ -274,7 +282,7 @@ fun Application.configureRouting(
                     licenses = call.callerModules(allowAnonymousModules),
                     username = call.username(),
                 )
-                call.respond(indexView(call.messages(), state))
+                call.respondPage(indexView(call.messages(), state))
             }
             getOrPost("a") { call.respondCached(pageA) }
             getOrPost("b") { call.respondCached(pageB.forLanguage(call.language())) }
@@ -284,14 +292,14 @@ fun Application.configureRouting(
             getOrPost("capabilities") { call.respondCached(pageCapabilities.forLanguage(call.language())) }
             getOrPost("contract") { call.respondCached(pageContract.forLanguage(call.language())) }
             getOrPost("contract/list") {
-                call.respond(agreementsView(call.messages(), agreementsViewModel.uiState(PageInput.Empty, call.pageContext())))
+                call.respondPage(agreementsView(call.messages(), agreementsViewModel.uiState(PageInput.Empty, call.pageContext())))
             }
             getOrPost("gallery") { call.respondCached(pageGallery.forLanguage(call.language())) }
             getOrPost("notifications") {
-                call.respond(notificationsView(call.messages(), notificationsViewModel.uiState(call.pageInput(), call.pageContext())))
+                call.respondPage(notificationsView(call.messages(), notificationsViewModel.uiState(call.pageInput(), call.pageContext())))
             }
             getOrPost("notifications/clear") {
-                call.respond(
+                call.respondPage(
                     notificationsView(
                         call.messages(),
                         notificationsViewModel.uiState(PageInput.of("clear" to "1"), call.pageContext()),
@@ -300,8 +308,11 @@ fun Application.configureRouting(
             }
 
             getOrPost("info") {
-                call.respond(infoCenterView(call.messages(), infoCenterViewModel.uiState(call.pageInput(), call.pageContext())))
+                call.respondPage(infoCenterView(call.messages(), infoCenterViewModel.uiState(call.pageInput(), call.pageContext())))
             }
+
+            // Content of an island: fetched by the client after the page is shown.
+            getOrPost("island/demo") { call.respondPage(islandDemoView(call.messages())) }
 
             post("contract/pdf") {
                 val input = call.pageInput()
@@ -327,68 +338,68 @@ fun Application.configureRouting(
             }
 
             getOrPost("e") {
-                call.respond(Text(call.pageInput().string("abTpuT")))
+                call.respondPage(Text(call.pageInput().string("abTpuT")))
             }
 
             route("pos") {
                 getOrPost {
-                    call.respond(posView(call.messages(), posViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(posView(call.messages(), posViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("product") {
-                    call.respond(productDetailView(call.messages(), productDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(productDetailView(call.messages(), productDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("cart") {
-                    call.respond(cartView(call.messages(), cartViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(cartView(call.messages(), cartViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("checkout") {
-                    call.respond(checkoutView(call.messages(), checkoutViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(checkoutView(call.messages(), checkoutViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("order") {
-                    call.respond(orderView(call.messages(), orderViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(orderView(call.messages(), orderViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             route("delivery") {
                 getOrPost {
-                    call.respond(deliveryView(call.messages(), deliveryViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(deliveryView(call.messages(), deliveryViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("detail") {
-                    call.respond(deliveryDetailView(call.messages(), deliveryDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(deliveryDetailView(call.messages(), deliveryDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             route("inhouse") {
                 getOrPost {
-                    call.respond(inhouseView(call.messages(), inhouseViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(inhouseView(call.messages(), inhouseViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("time") {
-                    call.respond(timeClockView(call.messages(), timeClockViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(timeClockView(call.messages(), timeClockViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             route("warehouse") {
                 getOrPost {
-                    call.respond(warehouseView(call.messages(), warehouseViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(warehouseView(call.messages(), warehouseViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
-                getOrPost("receive") { call.respond(receivePage(call.messages())) }
+                getOrPost("receive") { call.respondPage(receivePage(call.messages())) }
 
                 getOrPost("pallet") {
-                    call.respond(palletView(call.messages(), palletViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(palletView(call.messages(), palletViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("storage") {
-                    call.respond(storageView(call.messages(), storageViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(storageView(call.messages(), storageViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("ship") {
-                    call.respond(shippingView(call.messages(), shippingViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(shippingView(call.messages(), shippingViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
@@ -396,11 +407,11 @@ fun Application.configureRouting(
 
             route("revenue") {
                 getOrPost {
-                    call.respond(revenueView(call.messages(), revenueViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(revenueView(call.messages(), revenueViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("invoice") {
-                    call.respond(invoiceDetailView(call.messages(), invoiceDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(invoiceDetailView(call.messages(), invoiceDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("export") {
@@ -414,11 +425,11 @@ fun Application.configureRouting(
 
             route("inventory") {
                 getOrPost {
-                    call.respond(inventoryView(call.messages(), inventoryViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(inventoryView(call.messages(), inventoryViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
 
                 getOrPost("item") {
-                    call.respond(inventoryItemView(call.messages(), inventoryItemViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(inventoryItemView(call.messages(), inventoryItemViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
@@ -430,8 +441,8 @@ fun Application.configureRouting(
                     // Creating a customer in select mode continues at checkout - a
                     // navigation decision, so the controller maps the UiState here.
                     when (val state = customersViewModel.uiState(call.pageInput(), context)) {
-                        is CustomersUiState.Listing -> call.respond(customersView(context.messages, state))
-                        is CustomersUiState.RedirectToCheckout -> call.respond(
+                        is CustomersUiState.Listing -> call.respondPage(customersView(context.messages, state))
+                        is CustomersUiState.RedirectToCheckout -> call.respondPage(
                             checkoutView(
                                 context.messages,
                                 checkoutViewModel.uiState(
@@ -444,37 +455,37 @@ fun Application.configureRouting(
                 }
 
                 getOrPost("detail") {
-                    call.respond(customerDetailView(call.messages(), customerDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(customerDetailView(call.messages(), customerDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             // --- Production ---
 
             route("production") {
-                getOrPost { call.respond(productionView(call.messages(), productionViewModel.uiState(call.pageInput(), call.pageContext()))) }
+                getOrPost { call.respondPage(productionView(call.messages(), productionViewModel.uiState(call.pageInput(), call.pageContext()))) }
 
                 getOrPost("detail") {
-                    call.respond(workOrderDetailView(call.messages(), workOrderDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(workOrderDetailView(call.messages(), workOrderDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             // --- Purchasing ---
 
             route("purchasing") {
-                getOrPost { call.respond(purchasingView(call.messages(), purchasingViewModel.uiState(call.pageInput(), call.pageContext()))) }
+                getOrPost { call.respondPage(purchasingView(call.messages(), purchasingViewModel.uiState(call.pageInput(), call.pageContext()))) }
 
                 getOrPost("detail") {
-                    call.respond(purchaseOrderDetailView(call.messages(), purchaseOrderDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(purchaseOrderDetailView(call.messages(), purchaseOrderDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
 
             // --- Service & repairs ---
 
             route("service") {
-                getOrPost { call.respond(serviceView(call.messages(), serviceViewModel.uiState(call.pageInput(), call.pageContext()))) }
+                getOrPost { call.respondPage(serviceView(call.messages(), serviceViewModel.uiState(call.pageInput(), call.pageContext()))) }
 
                 getOrPost("detail") {
-                    call.respond(serviceDetailView(call.messages(), serviceDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPage(serviceDetailView(call.messages(), serviceDetailViewModel.uiState(call.pageInput(), call.pageContext())))
                 }
             }
         }
