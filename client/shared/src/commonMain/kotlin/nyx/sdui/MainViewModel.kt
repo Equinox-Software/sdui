@@ -293,7 +293,11 @@ class MainViewModel(
     fun navigate(route: String, keys: List<String>? = null, payload: Map<String, JsonElement> = emptyMap()) {
         val content = _uiState.value as? UiState.Content ?: return
         this.keys = keys ?: this.keys
-        _uiState.value = content.copy(backStack = content.backStack + content.currentRoute)
+        // Switching a tab/filter of the same page replaces it in place: Back
+        // then leaves the page instead of walking through every tab visited.
+        if (route != content.currentRoute) {
+            _uiState.value = content.copy(backStack = content.backStack + content.currentRoute)
+        }
         loadRoute(route, payload)
     }
 

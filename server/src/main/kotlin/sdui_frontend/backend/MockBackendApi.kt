@@ -82,16 +82,16 @@ class MockBackendApi : BackendApi {
     private val discountCodes = mapOf("WILLKOMMEN5" to 5, "BERGER10" to 10, "TEAM15" to 15)
 
     private val deliveryList = mutableListOf(
-        Delivery("D-1001", "Familie Berger", "Ahornweg 4, 88131 Lindau", DeliveryStatus.OPEN,
+        Delivery("D-1001", "Familie Berger", "Ahornweg 4, 10405 Berlin", DeliveryStatus.OPEN,
             phone = "+49 171 2345678", windowLabel = "Tue 09:00–12:00",
             items = listOf("Lennart 3-seater sofa (5766/00)", "Aura dining table (2104/10)"), assembly = true, driver = "David Rossi"),
-        Delivery("D-1002", "Büro Klarheit GmbH", "Marktplatz 3, 88131 Lindau", DeliveryStatus.OPEN,
+        Delivery("D-1002", "Büro Klarheit GmbH", "Marktplatz 3, 10115 Berlin", DeliveryStatus.OPEN,
             phone = "+49 8382 555010", windowLabel = "Wed 08:00–10:00",
             items = listOf("Flex desk ×6 (9020/03)", "Form chair ×6 (1180/05)"), assembly = false, driver = "David Rossi"),
-        Delivery("D-1003", "Hotel Seewinkel", "Seepromenade 7, 6900 Bregenz", DeliveryStatus.ON_THE_WAY,
+        Delivery("D-1003", "Hotel Seewinkel", "Seepromenade 7, 12555 Berlin", DeliveryStatus.ON_THE_WAY,
             phone = "+43 5574 77880", windowLabel = "Mon 13:00–16:00",
             items = listOf("Ruh bed 180×200 ×8 (8012/18)"), assembly = true, driver = "Anna Mayer"),
-        Delivery("D-1004", "Café Morgenrot", "Bahnhofstraße 1, 88212 Ravensburg", DeliveryStatus.DELIVERED,
+        Delivery("D-1004", "Café Morgenrot", "Bahnhofstraße 1, 10627 Berlin", DeliveryStatus.DELIVERED,
             phone = "+49 751 90210", windowLabel = "Fri 08:00–09:30",
             items = listOf("Form chair ×12 (1180/05)"), assembly = false, driver = "David Rossi"),
     )
@@ -138,12 +138,12 @@ class MockBackendApi : BackendApi {
     // --- Furniture company demo data (customers, revenue, inventory, ...) ---
 
     private val customerList = mutableListOf(
-        Customer("C-1", "Familie Berger", "berger@example.de", "+49 171 2345678", "Ahornweg 4", "Lindau",
+        Customer("C-1", "Familie Berger", "berger@example.de", "+49 30 2345678", "Ahornweg 4", "Berlin-Prenzlauer Berg",
             listOf("Prefers oak + stone grey fabrics", "Delivery only Thu after 16:00")),
-        Customer("C-2", "Büro Klarheit GmbH", "office@klarheit.example", "+49 8382 555010", "Marktplatz 3", "Lindau"),
-        Customer("C-3", "Hotel Seewinkel", "einkauf@seewinkel.example", "+43 5574 77880", "Seepromenade 7", "Bregenz"),
-        Customer("C-4", "Café Morgenrot", "hallo@morgenrot.example", "+49 751 90210", "Bahnhofstraße 1", "Ravensburg"),
-        Customer("C-5", "Kindergarten Regenbogen", "leitung@regenbogen.example", "+49 8382 44120", "Ringstraße 9", "Lindau"),
+        Customer("C-2", "Büro Klarheit GmbH", "office@klarheit.example", "+49 30 555010", "Marktplatz 3", "Berlin-Mitte"),
+        Customer("C-3", "Hotel Seewinkel", "einkauf@seewinkel.example", "+49 30 77880", "Seepromenade 7", "Berlin-Köpenick"),
+        Customer("C-4", "Café Morgenrot", "hallo@morgenrot.example", "+49 30 90210", "Bahnhofstraße 1", "Berlin-Charlottenburg"),
+        Customer("C-5", "Kindergarten Regenbogen", "leitung@regenbogen.example", "+49 30 44120", "Ringstraße 9", "Berlin-Neukölln"),
     )
     private var customerCounter = 5
 
@@ -190,9 +190,9 @@ class MockBackendApi : BackendApi {
     private var movementCounter = 5
 
     private val supplierList = listOf(
-        Supplier("SUP-1", "Holzwerk Süd", "Ebersberg", leadDays = 10, rating = 5),
-        Supplier("SUP-2", "Stoff & Form GmbH", "Memmingen", leadDays = 7, rating = 4),
-        Supplier("SUP-3", "Beschläge Werner", "Augsburg", leadDays = 4, rating = 5),
+        Supplier("SUP-1", "Holzwerk Süd", "Potsdam", leadDays = 10, rating = 5),
+        Supplier("SUP-2", "Stoff & Form GmbH", "Oranienburg", leadDays = 7, rating = 4),
+        Supplier("SUP-3", "Beschläge Werner", "Berlin", leadDays = 4, rating = 5),
     )
 
     private val purchaseOrderList = mutableListOf(

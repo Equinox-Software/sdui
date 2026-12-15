@@ -19,6 +19,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,9 +30,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.CompletableDeferred
 import nyx.sdui.hardware.CapabilityManager
 import nyx.sdui.hardware.QrScanner
+import nyx.sdui.model.DisplayMode
 import nyx.sdui.hardware.engines.BluetoothEngine
 import nyx.sdui.hardware.engines.CameraEngine
 import nyx.sdui.hardware.engines.CameraScannerEngine
@@ -134,6 +139,19 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val context = LocalContext.current
+            // The server theme decides the presentation: "fullscreen" hides the
+            // system bars (swipe to reveal), everything else keeps them.
+            val serverTheme by viewModel.theme.collectAsStateWithLifecycle()
+            LaunchedEffect(serverTheme?.displayMode) {
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                if (DisplayMode.from(serverTheme?.displayMode).hidesSystemBars) {
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(WindowInsetsCompat.Type.systemBars())
+                } else {
+                    controller.show(WindowInsetsCompat.Type.systemBars())
+                }
+            }
             val focusRequester = remember { FocusRequester() }
             val permissionLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestMultiplePermissions(),

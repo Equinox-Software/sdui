@@ -48,6 +48,29 @@ class ThemeTest {
     }
 
     @Test
+    fun `display mode defaults to standalone and can be configured`() {
+        assertEquals("standalone", ThemeSource.load(null).displayMode)
+
+        val file = File.createTempFile("theme", ".json").apply {
+            writeText(themeJson().replace("\"name\":\"Test\"", "\"name\":\"Test\",\"displayMode\":\"fullscreen\""))
+            deleteOnExit()
+        }
+
+        assertEquals("fullscreen", ThemeSource.load(file.absolutePath).displayMode)
+    }
+
+    @Test
+    fun `unknown display mode is rejected`() {
+        val file = File.createTempFile("theme", ".json").apply {
+            writeText(themeJson().replace("\"name\":\"Test\"", "\"name\":\"Test\",\"displayMode\":\"kiosk\""))
+            deleteOnExit()
+        }
+
+        val error = assertFailsWith<IllegalArgumentException> { ThemeSource.load(file.absolutePath) }
+        assertContains(error.message.orEmpty(), "displayMode")
+    }
+
+    @Test
     fun `invalid json is rejected with the file in the message`() {
         val file = File.createTempFile("theme", ".json").apply {
             writeText("{oops")

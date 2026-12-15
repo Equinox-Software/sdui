@@ -1,6 +1,7 @@
 {
   "name": "SDUI Default",
   "fontScale": 1.0,
+  "displayMode": "standalone",
   "light": {
     "primary": "#6650A4",
     "onPrimary": "#FFFFFF",

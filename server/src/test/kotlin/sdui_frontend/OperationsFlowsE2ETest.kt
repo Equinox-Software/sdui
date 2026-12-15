@@ -170,11 +170,11 @@ class OperationsFlowsE2ETest {
     fun `customer search matches city phone and email`() = testApplication {
         application { module(deps) }
 
-        val byCity = client.content("customers", """{"customer-query":"Bregenz"}""")
+        val byCity = client.content("customers", """{"customer-query":"Köpenick"}""")
         assertTrue(byCity.texts().any { it.contains("Hotel Seewinkel") })
         assertTrue(byCity.texts().none { it.contains("Familie Berger") }, byCity.texts().toString())
 
-        val byPhone = client.content("customers", """{"customer-query":"8382"}""")
+        val byPhone = client.content("customers", """{"customer-query":"555010"}""")
         assertTrue(byPhone.texts().any { it.contains("Büro Klarheit") })
 
         val byEmail = client.content("customers", """{"customer-query":"morgenrot"}""")

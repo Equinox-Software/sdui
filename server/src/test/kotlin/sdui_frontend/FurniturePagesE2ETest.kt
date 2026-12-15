@@ -138,7 +138,7 @@ class FurniturePagesE2ETest {
 
         val page = client.content(
             "customers",
-            """{"create":"1","select":"1","new-name":"Max Muster","new-email":"max@example.de","new-phone":"0123","new-address":"Weg 1","new-city":"Lindau"}""",
+            """{"create":"1","select":"1","new-name":"Max Muster","new-email":"max@example.de","new-phone":"0123","new-address":"Weg 1","new-city":"Berlin-Mitte"}""",
         )
 
         assertTrue(page.texts().any { it.contains("Max Muster") }, page.texts().toString())

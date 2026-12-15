@@ -28,6 +28,13 @@ data class ThemeConfig(
      * for larger text; the client applies it through LocalDensity.
      */
     val fontScale: Float = 1f,
+    /**
+     * How the app presents itself, like the PWA display modes: "fullscreen"
+     * hides the system bars, "standalone" (default) keeps them, "minimal-ui"
+     * and "browser" are accepted for parity. Only platforms with system bars
+     * act on it (Android today).
+     */
+    val displayMode: String = "standalone",
 )
 
 /**
@@ -59,8 +66,14 @@ object ThemeSource {
         return theme
     }
 
+    /** The PWA display modes a theme may request. */
+    val DISPLAY_MODES = setOf("fullscreen", "standalone", "minimal-ui", "browser")
+
     private fun ThemeConfig.validate() {
         require(fontScale in 0.8f..2.0f) { "fontScale must be between 0.8 and 2.0 (was $fontScale)" }
+        require(displayMode in DISPLAY_MODES) {
+            "displayMode must be one of $DISPLAY_MODES (was '$displayMode')"
+        }
         listOf(light to "light", dark to "dark").forEach { (colors, name) ->
             listOf(
                 colors.primary, colors.onPrimary, colors.secondary, colors.tertiary,

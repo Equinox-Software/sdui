@@ -150,9 +150,10 @@ class MockBackendFlowsTest {
     fun `customer search covers name email phone spacing and city`() = runBlocking {
         val api = MockBackendApi()
         assertEquals(listOf("C-2"), api.searchCustomers("klarheit") .map { it.id })
-        assertEquals(listOf("C-1"), api.searchCustomers("+49 171").map { it.id })
-        assertEquals(listOf("C-1"), api.searchCustomers("+49171").map { it.id })
-        assertEquals(setOf("C-1", "C-2", "C-5"), api.searchCustomers("LINDAU").map { it.id }.toSet())
+        assertEquals(listOf("C-1"), api.searchCustomers("+49 30 2345").map { it.id })
+        assertEquals(listOf("C-1"), api.searchCustomers("+49302345").map { it.id })
+        assertEquals(setOf("C-5"), api.searchCustomers("NEUKÖLLN").map { it.id }.toSet())
+        assertEquals(5, api.searchCustomers("berlin").size)
         assertTrue(api.searchCustomers("nope").isEmpty())
         assertEquals(5, api.searchCustomers("  ").size)
     }

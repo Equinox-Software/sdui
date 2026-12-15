@@ -447,7 +447,7 @@ fun deliveryDetailView(messages: Messages, state: DeliveryDetailUiState): AppCom
         sectionTitle(messages["delivery.route"])
         card {
             MapTrail(
-                listOf(47.7468 to 9.6963, 47.7400 to 9.7100, 47.7350 to 9.7200),
+                listOf(52.5200 to 13.4050, 52.5140 to 13.4230, 52.5050 to 13.4380),
                 Modifier.fillMaxWidth(),
             )
         }

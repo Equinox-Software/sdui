@@ -241,6 +241,27 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `switching tabs of the same page does not grow the back stack`() = runTest(dispatcher) {
+        val viewModel = connected(loggedInRepository())
+        testScheduler.advanceUntilIdle()
+
+        viewModel.navigate("pos")
+        testScheduler.advanceUntilIdle()
+        // A tab switch: same route, different payload (room filter).
+        viewModel.navigate("pos", payload = mapOf("room" to kotlinx.serialization.json.JsonPrimitive("Living")))
+        testScheduler.advanceUntilIdle()
+
+        val state = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertEquals("pos", state.currentRoute)
+        // Back leaves the page; it does not return to the previous tab.
+        assertEquals(listOf("a"), state.backStack)
+
+        viewModel.navigateBack()
+        testScheduler.advanceUntilIdle()
+        assertEquals("a", assertIs<UiState.Content>(viewModel.uiState.value).currentRoute)
+    }
+
+    @Test
     fun `the previous page stays visible while the next one loads`() = runTest(dispatcher) {
         val repository = loggedInRepository()
         val viewModel = connected(repository)
