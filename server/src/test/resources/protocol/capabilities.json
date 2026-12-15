@@ -1,7 +1,6 @@
 {
     "id": "scroll_vertical-0",
     "type": "SCROLL_VERTICAL",
-    "action": null,
     "style": {
         "padding": [
             16,
@@ -9,35 +8,13 @@
             16,
             16
         ],
-        "color": null,
         "width": -1,
-        "height": null,
-        "fontSize": null,
-        "bold": null,
-        "corner": null,
-        "spacing": 12,
-        "weight": null,
-        "center": null
+        "spacing": 12
     },
-    "data": null,
-    "dataKey": null,
-    "label": null,
-    "live": null,
-    "validation": null,
-    "visibleWhen": null,
-    "visibleEquals": null,
-    "options": null,
-    "selectGroup": null,
-    "applyToSelection": null,
-    "islandRoute": null,
-    "title": null,
-    "refreshSeconds": null,
-    "cacheSeconds": null,
     "children": [
         {
             "id": "box-1",
             "type": "BOX",
-            "action": null,
             "style": {
                 "padding": [
                     24,
@@ -47,122 +24,35 @@
                 ],
                 "color": 4281867890,
                 "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": 24,
-                "spacing": null,
-                "weight": null,
-                "center": null
+                "corner": 24
             },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "selectGroup": null,
-            "applyToSelection": null,
-            "islandRoute": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
             "children": [
                 {
                     "id": "vertical-2",
                     "type": "VERTICAL",
-                    "action": null,
                     "style": {
-                        "padding": null,
-                        "color": null,
-                        "width": null,
-                        "height": null,
-                        "fontSize": null,
-                        "bold": null,
-                        "corner": null,
-                        "spacing": 4,
-                        "weight": null,
-                        "center": null
+                        "spacing": 4
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-3",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4294967295,
-                                "width": null,
-                                "height": null,
                                 "fontSize": 27,
-                                "bold": true,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "bold": true
                             },
                             "data": "Request a hardware capability from this client:",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         },
                         {
                             "id": "text-4",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 3657433087,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 14,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 14
                             },
                             "data": "Hardware this device can offer the server.",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -173,21 +63,13 @@
             "id": "horizontal-5",
             "type": "HORIZONTAL",
             "action": {
-                "click": null,
-                "navigate": null,
-                "select": null,
-                "keys": null,
                 "payload": {},
                 "request": {
                     "id": "nfc",
                     "capability": "NFC",
                     "parameters": {},
                     "resultKey": "capability-nfc"
-                },
-                "download": null,
-                "dialog": null,
-                "toast": null,
-                "bottomSheet": null
+                }
             },
             "style": {
                 "padding": [
@@ -198,90 +80,28 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": 20,
-                "spacing": null,
-                "weight": null,
-                "center": null
+                "corner": 20
             },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "selectGroup": null,
-            "applyToSelection": null,
-            "islandRoute": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
             "children": [
                 {
                     "id": "box-6",
                     "type": "BOX",
-                    "action": null,
                     "style": {
-                        "padding": null,
                         "color": 4278217069,
                         "width": 52,
                         "height": 52,
-                        "fontSize": null,
-                        "bold": null,
                         "corner": 16,
-                        "spacing": null,
-                        "weight": null,
                         "center": true
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-7",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4294967295,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 24,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 24
                             },
                             "data": "📶",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -289,7 +109,6 @@
                 {
                     "id": "vertical-8",
                     "type": "VERTICAL",
-                    "action": null,
                     "style": {
                         "padding": [
                             16,
@@ -297,93 +116,29 @@
                             0,
                             0
                         ],
-                        "color": null,
-                        "width": null,
-                        "height": null,
-                        "fontSize": null,
-                        "bold": null,
-                        "corner": null,
                         "spacing": 2,
-                        "weight": 1.0,
-                        "center": null
+                        "weight": 1.0
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-9",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4280032031,
-                                "width": null,
-                                "height": null,
                                 "fontSize": 17,
-                                "bold": true,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "bold": true
                             },
                             "data": "NFC",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         },
                         {
                             "id": "text-10",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4284636017,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 13,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 13
                             },
                             "data": "Read an NFC tag",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -391,7 +146,6 @@
                 {
                     "id": "text-11",
                     "type": "TEXT",
-                    "action": null,
                     "style": {
                         "padding": [
                             10,
@@ -400,29 +154,10 @@
                             0
                         ],
                         "color": 4284636017,
-                        "width": null,
-                        "height": null,
                         "fontSize": 28,
-                        "bold": true,
-                        "corner": null,
-                        "spacing": null,
-                        "weight": null,
-                        "center": null
+                        "bold": true
                     },
                     "data": "›",
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": []
                 }
             ]
@@ -431,21 +166,13 @@
             "id": "horizontal-12",
             "type": "HORIZONTAL",
             "action": {
-                "click": null,
-                "navigate": null,
-                "select": null,
-                "keys": null,
                 "payload": {},
                 "request": {
                     "id": "bluetooth",
                     "capability": "BLUETOOTH",
                     "parameters": {},
                     "resultKey": "capability-bluetooth"
-                },
-                "download": null,
-                "dialog": null,
-                "toast": null,
-                "bottomSheet": null
+                }
             },
             "style": {
                 "padding": [
@@ -456,90 +183,28 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": 20,
-                "spacing": null,
-                "weight": null,
-                "center": null
+                "corner": 20
             },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "selectGroup": null,
-            "applyToSelection": null,
-            "islandRoute": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
             "children": [
                 {
                     "id": "box-13",
                     "type": "BOX",
-                    "action": null,
                     "style": {
-                        "padding": null,
                         "color": 4279592384,
                         "width": 52,
                         "height": 52,
-                        "fontSize": null,
-                        "bold": null,
                         "corner": 16,
-                        "spacing": null,
-                        "weight": null,
                         "center": true
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-14",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4294967295,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 24,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 24
                             },
                             "data": "🔵",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -547,7 +212,6 @@
                 {
                     "id": "vertical-15",
                     "type": "VERTICAL",
-                    "action": null,
                     "style": {
                         "padding": [
                             16,
@@ -555,93 +219,29 @@
                             0,
                             0
                         ],
-                        "color": null,
-                        "width": null,
-                        "height": null,
-                        "fontSize": null,
-                        "bold": null,
-                        "corner": null,
                         "spacing": 2,
-                        "weight": 1.0,
-                        "center": null
+                        "weight": 1.0
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-16",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4280032031,
-                                "width": null,
-                                "height": null,
                                 "fontSize": 17,
-                                "bold": true,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "bold": true
                             },
                             "data": "BLUETOOTH",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         },
                         {
                             "id": "text-17",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4284636017,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 13,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 13
                             },
                             "data": "Talk to Bluetooth devices",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -649,7 +249,6 @@
                 {
                     "id": "text-18",
                     "type": "TEXT",
-                    "action": null,
                     "style": {
                         "padding": [
                             10,
@@ -658,29 +257,10 @@
                             0
                         ],
                         "color": 4284636017,
-                        "width": null,
-                        "height": null,
                         "fontSize": 28,
-                        "bold": true,
-                        "corner": null,
-                        "spacing": null,
-                        "weight": null,
-                        "center": null
+                        "bold": true
                     },
                     "data": "›",
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": []
                 }
             ]
@@ -689,21 +269,13 @@
             "id": "horizontal-19",
             "type": "HORIZONTAL",
             "action": {
-                "click": null,
-                "navigate": null,
-                "select": null,
-                "keys": null,
                 "payload": {},
                 "request": {
                     "id": "location",
                     "capability": "LOCATION",
                     "parameters": {},
                     "resultKey": "capability-location"
-                },
-                "download": null,
-                "dialog": null,
-                "toast": null,
-                "bottomSheet": null
+                }
             },
             "style": {
                 "padding": [
@@ -714,90 +286,28 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": 20,
-                "spacing": null,
-                "weight": null,
-                "center": null
+                "corner": 20
             },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "selectGroup": null,
-            "applyToSelection": null,
-            "islandRoute": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
             "children": [
                 {
                     "id": "box-20",
                     "type": "BOX",
-                    "action": null,
                     "style": {
-                        "padding": null,
                         "color": 4286403168,
                         "width": 52,
                         "height": 52,
-                        "fontSize": null,
-                        "bold": null,
                         "corner": 16,
-                        "spacing": null,
-                        "weight": null,
                         "center": true
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-21",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4294967295,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 24,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 24
                             },
                             "data": "📍",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -805,7 +315,6 @@
                 {
                     "id": "vertical-22",
                     "type": "VERTICAL",
-                    "action": null,
                     "style": {
                         "padding": [
                             16,
@@ -813,93 +322,29 @@
                             0,
                             0
                         ],
-                        "color": null,
-                        "width": null,
-                        "height": null,
-                        "fontSize": null,
-                        "bold": null,
-                        "corner": null,
                         "spacing": 2,
-                        "weight": 1.0,
-                        "center": null
+                        "weight": 1.0
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-23",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4280032031,
-                                "width": null,
-                                "height": null,
                                 "fontSize": 17,
-                                "bold": true,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "bold": true
                             },
                             "data": "LOCATION",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         },
                         {
                             "id": "text-24",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4284636017,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 13,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 13
                             },
                             "data": "Where is this device?",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -907,7 +352,6 @@
                 {
                     "id": "text-25",
                     "type": "TEXT",
-                    "action": null,
                     "style": {
                         "padding": [
                             10,
@@ -916,29 +360,10 @@
                             0
                         ],
                         "color": 4284636017,
-                        "width": null,
-                        "height": null,
                         "fontSize": 28,
-                        "bold": true,
-                        "corner": null,
-                        "spacing": null,
-                        "weight": null,
-                        "center": null
+                        "bold": true
                     },
                     "data": "›",
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": []
                 }
             ]
@@ -947,21 +372,13 @@
             "id": "horizontal-26",
             "type": "HORIZONTAL",
             "action": {
-                "click": null,
-                "navigate": null,
-                "select": null,
-                "keys": null,
                 "payload": {},
                 "request": {
                     "id": "camera",
                     "capability": "CAMERA",
                     "parameters": {},
                     "resultKey": "capability-camera"
-                },
-                "download": null,
-                "dialog": null,
-                "toast": null,
-                "bottomSheet": null
+                }
             },
             "style": {
                 "padding": [
@@ -972,90 +389,28 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": 20,
-                "spacing": null,
-                "weight": null,
-                "center": null
+                "corner": 20
             },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "selectGroup": null,
-            "applyToSelection": null,
-            "islandRoute": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
             "children": [
                 {
                     "id": "box-27",
                     "type": "BOX",
-                    "action": null,
                     "style": {
-                        "padding": null,
                         "color": 4282735204,
                         "width": 52,
                         "height": 52,
-                        "fontSize": null,
-                        "bold": null,
                         "corner": 16,
-                        "spacing": null,
-                        "weight": null,
                         "center": true
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-28",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4294967295,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 24,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 24
                             },
                             "data": "📷",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -1063,7 +418,6 @@
                 {
                     "id": "vertical-29",
                     "type": "VERTICAL",
-                    "action": null,
                     "style": {
                         "padding": [
                             16,
@@ -1071,93 +425,29 @@
                             0,
                             0
                         ],
-                        "color": null,
-                        "width": null,
-                        "height": null,
-                        "fontSize": null,
-                        "bold": null,
-                        "corner": null,
                         "spacing": 2,
-                        "weight": 1.0,
-                        "center": null
+                        "weight": 1.0
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-30",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4280032031,
-                                "width": null,
-                                "height": null,
                                 "fontSize": 17,
-                                "bold": true,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "bold": true
                             },
                             "data": "CAMERA",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         },
                         {
                             "id": "text-31",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4284636017,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 13,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 13
                             },
                             "data": "Take a photo",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -1165,7 +455,6 @@
                 {
                     "id": "text-32",
                     "type": "TEXT",
-                    "action": null,
                     "style": {
                         "padding": [
                             10,
@@ -1174,29 +463,10 @@
                             0
                         ],
                         "color": 4284636017,
-                        "width": null,
-                        "height": null,
                         "fontSize": 28,
-                        "bold": true,
-                        "corner": null,
-                        "spacing": null,
-                        "weight": null,
-                        "center": null
+                        "bold": true
                     },
                     "data": "›",
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": []
                 }
             ]
@@ -1205,21 +475,13 @@
             "id": "horizontal-33",
             "type": "HORIZONTAL",
             "action": {
-                "click": null,
-                "navigate": null,
-                "select": null,
-                "keys": null,
                 "payload": {},
                 "request": {
                     "id": "barcode_scanner",
                     "capability": "BARCODE_SCANNER",
                     "parameters": {},
                     "resultKey": "capability-barcode_scanner"
-                },
-                "download": null,
-                "dialog": null,
-                "toast": null,
-                "bottomSheet": null
+                }
             },
             "style": {
                 "padding": [
@@ -1230,90 +492,28 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": 20,
-                "spacing": null,
-                "weight": null,
-                "center": null
+                "corner": 20
             },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "selectGroup": null,
-            "applyToSelection": null,
-            "islandRoute": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
             "children": [
                 {
                     "id": "box-34",
                     "type": "BOX",
-                    "action": null,
                     "style": {
-                        "padding": null,
                         "color": 4284895396,
                         "width": 52,
                         "height": 52,
-                        "fontSize": null,
-                        "bold": null,
                         "corner": 16,
-                        "spacing": null,
-                        "weight": null,
                         "center": true
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-35",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4294967295,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 24,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 24
                             },
                             "data": "🔲",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -1321,7 +521,6 @@
                 {
                     "id": "vertical-36",
                     "type": "VERTICAL",
-                    "action": null,
                     "style": {
                         "padding": [
                             16,
@@ -1329,93 +528,29 @@
                             0,
                             0
                         ],
-                        "color": null,
-                        "width": null,
-                        "height": null,
-                        "fontSize": null,
-                        "bold": null,
-                        "corner": null,
                         "spacing": 2,
-                        "weight": 1.0,
-                        "center": null
+                        "weight": 1.0
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-37",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4280032031,
-                                "width": null,
-                                "height": null,
                                 "fontSize": 17,
-                                "bold": true,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "bold": true
                             },
                             "data": "BARCODE_SCANNER",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         },
                         {
                             "id": "text-38",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4284636017,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 13,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 13
                             },
                             "data": "Scan a barcode or QR code",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -1423,7 +558,6 @@
                 {
                     "id": "text-39",
                     "type": "TEXT",
-                    "action": null,
                     "style": {
                         "padding": [
                             10,
@@ -1432,29 +566,10 @@
                             0
                         ],
                         "color": 4284636017,
-                        "width": null,
-                        "height": null,
                         "fontSize": 28,
-                        "bold": true,
-                        "corner": null,
-                        "spacing": null,
-                        "weight": null,
-                        "center": null
+                        "bold": true
                     },
                     "data": "›",
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": []
                 }
             ]
@@ -1463,21 +578,13 @@
             "id": "horizontal-40",
             "type": "HORIZONTAL",
             "action": {
-                "click": null,
-                "navigate": null,
-                "select": null,
-                "keys": null,
                 "payload": {},
                 "request": {
                     "id": "payment",
                     "capability": "PAYMENT",
                     "parameters": {},
                     "resultKey": "capability-payment"
-                },
-                "download": null,
-                "dialog": null,
-                "toast": null,
-                "bottomSheet": null
+                }
             },
             "style": {
                 "padding": [
@@ -1488,90 +595,28 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": 20,
-                "spacing": null,
-                "weight": null,
-                "center": null
+                "corner": 20
             },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "selectGroup": null,
-            "applyToSelection": null,
-            "islandRoute": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
             "children": [
                 {
                     "id": "box-41",
                     "type": "BOX",
-                    "action": null,
                     "style": {
-                        "padding": null,
                         "color": 4281228878,
                         "width": 52,
                         "height": 52,
-                        "fontSize": null,
-                        "bold": null,
                         "corner": 16,
-                        "spacing": null,
-                        "weight": null,
                         "center": true
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-42",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4294967295,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 24,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 24
                             },
                             "data": "💳",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -1579,7 +624,6 @@
                 {
                     "id": "vertical-43",
                     "type": "VERTICAL",
-                    "action": null,
                     "style": {
                         "padding": [
                             16,
@@ -1587,93 +631,29 @@
                             0,
                             0
                         ],
-                        "color": null,
-                        "width": null,
-                        "height": null,
-                        "fontSize": null,
-                        "bold": null,
-                        "corner": null,
                         "spacing": 2,
-                        "weight": 1.0,
-                        "center": null
+                        "weight": 1.0
                     },
-                    "data": null,
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": [
                         {
                             "id": "text-44",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4280032031,
-                                "width": null,
-                                "height": null,
                                 "fontSize": 17,
-                                "bold": true,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "bold": true
                             },
                             "data": "PAYMENT",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         },
                         {
                             "id": "text-45",
                             "type": "TEXT",
-                            "action": null,
                             "style": {
-                                "padding": null,
                                 "color": 4284636017,
-                                "width": null,
-                                "height": null,
-                                "fontSize": 13,
-                                "bold": null,
-                                "corner": null,
-                                "spacing": null,
-                                "weight": null,
-                                "center": null
+                                "fontSize": 13
                             },
                             "data": "Pay with VR Payme",
-                            "dataKey": null,
-                            "label": null,
-                            "live": null,
-                            "validation": null,
-                            "visibleWhen": null,
-                            "visibleEquals": null,
-                            "options": null,
-                            "selectGroup": null,
-                            "applyToSelection": null,
-                            "islandRoute": null,
-                            "title": null,
-                            "refreshSeconds": null,
-                            "cacheSeconds": null,
                             "children": []
                         }
                     ]
@@ -1681,7 +661,6 @@
                 {
                     "id": "text-46",
                     "type": "TEXT",
-                    "action": null,
                     "style": {
                         "padding": [
                             10,
@@ -1690,29 +669,10 @@
                             0
                         ],
                         "color": 4284636017,
-                        "width": null,
-                        "height": null,
                         "fontSize": 28,
-                        "bold": true,
-                        "corner": null,
-                        "spacing": null,
-                        "weight": null,
-                        "center": null
+                        "bold": true
                     },
                     "data": "›",
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "selectGroup": null,
-                    "applyToSelection": null,
-                    "islandRoute": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
                     "children": []
                 }
             ]

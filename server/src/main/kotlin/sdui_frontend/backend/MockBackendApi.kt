@@ -260,6 +260,11 @@ class MockBackendApi : BackendApi {
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'")),
         )
         notificationList += notification
+        // Bounded inbox: repeated actions must not grow the list (and every
+        // rendered notifications page) without limit.
+        if (notificationList.size > MAX_NOTIFICATIONS) {
+            notificationList.subList(0, notificationList.size - MAX_NOTIFICATIONS).clear()
+        }
         notificationFlow.tryEmit(notification)
     }
 
@@ -964,3 +969,6 @@ class MockBackendApi : BackendApi {
         )
     }
 }
+
+/** Oldest notifications are dropped beyond this - keeps the demo inbox bounded. */
+private const val MAX_NOTIFICATIONS = 100

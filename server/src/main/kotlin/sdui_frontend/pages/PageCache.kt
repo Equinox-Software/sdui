@@ -5,22 +5,25 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.path
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondText
+import io.ktor.server.response.respondBytes
 import kotlinx.serialization.json.JsonElement
 import sdui_frontend.i18n.Language
 import sdui_frontend.i18n.Messages
 import sdui_frontend.plugins.pageJson
 import sdui_frontend.ui.component.AppComponent
 
-/** A page that is built once and then served pre-serialized. */
+/**
+ * A page that is built once and then served pre-serialized. The JSON is kept
+ * as UTF-8 bytes: they are what goes on the wire, no re-encoding per request.
+ */
 class CachedPage(component: AppComponent) {
-    val json: String = pageJson.encodeToString(AppComponent.serializer(), component)
+    val bytes: ByteArray = pageJson.encodeToString(AppComponent.serializer(), component).encodeToByteArray()
 }
 
 fun cached(build: () -> AppComponent) = CachedPage(build())
 
 suspend fun ApplicationCall.respondCached(page: CachedPage) =
-    respondText(page.json, ContentType.Application.Json)
+    respondBytes(page.bytes, ContentType.Application.Json)
 
 /**
  * Responds with a content page, applying the client cache policy of its app

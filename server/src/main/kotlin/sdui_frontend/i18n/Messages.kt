@@ -29,7 +29,13 @@ class Messages private constructor(private val properties: Properties) {
         java.text.MessageFormat.format(properties.getProperty(key, key), *args)
 
     companion object {
-        fun forLanguage(language: Language): Messages {
+        // The bundles never change at runtime: load each language once instead of
+        // re-reading and re-parsing the properties file on every page request.
+        private val bundles = java.util.concurrent.ConcurrentHashMap<Language, Messages>()
+
+        fun forLanguage(language: Language): Messages = bundles.computeIfAbsent(language) { load(it) }
+
+        private fun load(language: Language): Messages {
             val properties = Properties()
             val resource = "messages_${language.code}.properties"
             val stream = Messages::class.java.classLoader.getResourceAsStream(resource)

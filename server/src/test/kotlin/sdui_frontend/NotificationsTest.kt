@@ -19,6 +19,21 @@ class NotificationsTest {
     }
 
     @Test
+    fun `the inbox stays bounded when actions repeat`() = runBlocking {
+        val api = MockBackendApi()
+        repeat(120) {
+            api.addToCart("lamp-halo", 1.0)
+            api.checkout("prepaid", "C-3")
+        }
+
+        val inbox = api.notifications("admin")
+        // Capped, newest first, and the newest entries are from the last orders.
+        assertTrue(inbox.size <= 100, "inbox grew to ${inbox.size}")
+        assertTrue(inbox.first().title.startsWith("New order"), inbox.first().title)
+        assertTrue(inbox.first().title.startsWith("New order O-120"), inbox.first().title)
+    }
+
+    @Test
     fun `picking activity lands in the inbox and the event stream`() = runBlocking {
         val api = MockBackendApi()
         api.clearNotifications("warehouse")

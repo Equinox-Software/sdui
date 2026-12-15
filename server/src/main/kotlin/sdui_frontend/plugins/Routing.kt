@@ -97,6 +97,9 @@ import sdui_frontend.pages.receivePage
 import sdui_frontend.pages.respondCached
 import sdui_frontend.pages.respondPage
 import sdui_frontend.pages.revenueView
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import sdui_frontend.cache.AppCaches
 import sdui_frontend.cache.AppScope
 import sdui_frontend.pages.routesFor
@@ -519,21 +522,44 @@ fun Application.configureRouting(
         // never from a query parameter anyone could set.
         authenticate(AUTH_JWT) {
             sse("/events/notifications") {
+                // A periodic comment makes a dropped connection fail on send,
+                // which cancels this session - without it the collector and the
+                // socket would linger until the next notification.
+                val heartbeat = launch {
+                    while (isActive) {
+                        delay(SSE_HEARTBEAT_MS)
+                        send(ServerSentEvent(id = "keep-alive"))
+                    }
+                }
                 val user = call.username().orEmpty()
-                backendApi.notificationEvents(user).collect { notification ->
-                    send(
-                        ServerSentEvent(
-                            data = pageJson.encodeToString(sdui_frontend.domain.Notification.serializer(), notification),
-                            event = "notification",
-                        ),
-                    )
+                try {
+                    backendApi.notificationEvents(user).collect { notification ->
+                        send(
+                            ServerSentEvent(
+                                data = pageJson.encodeToString(sdui_frontend.domain.Notification.serializer(), notification),
+                                event = "notification",
+                            ),
+                        )
+                    }
+                } finally {
+                    heartbeat.cancel()
                 }
             }
 
             sse("/events/warehouse") {
+                val heartbeat = launch {
+                    while (isActive) {
+                        delay(SSE_HEARTBEAT_MS)
+                        send(ServerSentEvent(id = "keep-alive"))
+                    }
+                }
                 val warehouse = call.request.queryParameters["warehouse"] ?: "WH-1"
-                backendApi.warehouseEvents(warehouse).collect { event ->
-                    send(ServerSentEvent(data = pageJson.encodeToString(WarehouseEvent.serializer(), event), event = "warehouse"))
+                try {
+                    backendApi.warehouseEvents(warehouse).collect { event ->
+                        send(ServerSentEvent(data = pageJson.encodeToString(WarehouseEvent.serializer(), event), event = "warehouse"))
+                    }
+                } finally {
+                    heartbeat.cancel()
                 }
             }
         }
@@ -666,3 +692,6 @@ private fun ApplicationCall.username(): String? =
 
 /** Largest accepted content request body (the biggest legit payload is a signature). */
 private const val MAX_REQUEST_BYTES = 2L * 1024 * 1024
+
+/** How often a live stream writes a keep-alive event to notice dropped clients. */
+private const val SSE_HEARTBEAT_MS = 15_000L
