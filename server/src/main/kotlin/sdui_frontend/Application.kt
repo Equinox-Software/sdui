@@ -40,7 +40,17 @@ fun Application.module(dependencies: ServerDependencies) {
         allowHeader(HttpHeaders.ContentType)
         allowHeader(HttpHeaders.AcceptLanguage)
         allowHeader(sdui_frontend.plugins.SduiVersion.CLIENT_VERSION_HEADER)
-        exposeHeader("X-Request-Id")
+        // The web client sends the viewport bucket on content requests once it
+        // knows the window size; without this the preflight for every module
+        // page fails (403, no ACAO header) and the browser blocks the request.
+        allowHeader(sdui_frontend.plugins.SduiVersion.VIEWPORT_HEADER)
+        allowHeader(HttpHeaders.XRequestId)
+        // The wasm SSE client sends these cache/reconnect headers on its
+        // preflight; without them the browser blocks /events/* (403, no ACAO).
+        allowHeader(HttpHeaders.CacheControl)
+        allowHeader("Last-Event-ID")
+        allowHeader("X-Requested-With")
+        exposeHeader(HttpHeaders.XRequestId)
         anyHost()
     }
     install(Compression) {

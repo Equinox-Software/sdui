@@ -55,7 +55,7 @@ internal fun UiScope.navRow(
         action = { navigate(route, *payload) },
     ) {
         Box(Modifier.width(46).height(46).color(C_GHOST).corner(15).center()) {
-            Text(icon, Modifier.fontSize(22))
+            Text(icon, Modifier.color(C_INK).fontSize(22))
         }
         Column(Modifier.padding(start = 12).weight(1f).spacing(2)) {
             Text(title, Modifier.color(C_INK).fontSize(16).bold())
@@ -71,7 +71,7 @@ private fun UiScope.kpiCard(label: String, cents: Int, icon: String, color: Long
     Column(
         Modifier.fillMaxWidth().color(color).corner(18).padding(14).spacing(2),
     ) {
-        Text(icon, Modifier.fontSize(20))
+        Text(icon, Modifier.color(C_WHITE).fontSize(20))
         Text(label, Modifier.color(C_WHITE_SOFT).fontSize(12).bold())
         Text(cents.toEuro(), Modifier.color(C_WHITE).fontSize(18).bold())
     }
@@ -119,7 +119,7 @@ fun revenueView(messages: Messages, state: RevenueUiState): AppComponent {
                 Text(messages["revenue.noData"], Modifier.color(C_MUTED).fontSize(14))
             } else {
                 BarChart(
-                    summary.byDepartment.map { (dept, cents) -> dept.take(5) to (cents / 1000f) },
+                    summary.byDepartment.map { (dept, cents) -> dept to (cents / 100f) },
                     Modifier.fillMaxWidth(),
                 )
                 summary.byDepartment.forEach { (dept, cents) ->
@@ -181,8 +181,8 @@ fun invoiceDetailView(messages: Messages, state: InvoiceDetailUiState): AppCompo
             color = C_GREEN,
         )
         card {
-            Row(Modifier.fillMaxWidth()) {
-                Text(messages["revenue.total"], Modifier.color(C_MUTED).fontSize(14).bold())
+            Row(Modifier.fillMaxWidth().spacing(12)) {
+                Text(messages["revenue.total"], Modifier.color(C_MUTED).fontSize(14).bold().weight(1f))
                 Text(invoice.total, Modifier.color(C_PRIMARY).fontSize(20).bold())
             }
             Text(
@@ -249,7 +249,7 @@ fun invoiceDetailView(messages: Messages, state: InvoiceDetailUiState): AppCompo
 
 private fun departmentIcon(department: String): String = when (department) {
     "Living" -> "🛋️"
-    "Dining" -> "🍽️"
+    "Dining" -> "🍴"
     "Sleeping" -> "🛏️"
     "Office" -> "🗂️"
     "Kitchen" -> "🍳"
@@ -313,7 +313,7 @@ private fun UiScope.inventoryItemCard(messages: Messages, item: InventoryItem) {
         action = { navigate("inventory/item", "sku" to item.sku) },
     ) {
         Row(Modifier.fillMaxWidth()) {
-            Text(departmentIcon(item.department), Modifier.fontSize(24))
+            Text(departmentIcon(item.department), Modifier.color(C_INK).fontSize(24))
             Column(Modifier.padding(start = 10).weight(1f).spacing(2)) {
                 Text(item.name, Modifier.color(C_INK).fontSize(16).bold())
                 Text(

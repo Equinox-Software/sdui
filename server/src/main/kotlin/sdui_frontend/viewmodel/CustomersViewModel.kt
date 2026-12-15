@@ -77,12 +77,16 @@ class CustomerDetailViewModel(private val api: BackendApi) : PageViewModel<Custo
     override suspend fun uiState(input: PageInput, context: PageContext): CustomerDetailUiState {
         val id = input.stringOrNull("id")
         if (id != null && input.has("save")) {
+            // Fields the client never touched may be absent entirely (older
+            // clients only report changed values): keep the stored value for
+            // those instead of blanking it.
+            val current = api.customer(id)
             api.updateCustomer(
                 id = id,
-                email = input.string("cust-email"),
-                phone = input.string("cust-phone"),
-                address = input.string("cust-address"),
-                city = input.string("cust-city"),
+                email = if (input.has("cust-email")) input.string("cust-email") else current?.email.orEmpty(),
+                phone = if (input.has("cust-phone")) input.string("cust-phone") else current?.phone.orEmpty(),
+                address = if (input.has("cust-address")) input.string("cust-address") else current?.address.orEmpty(),
+                city = if (input.has("cust-city")) input.string("cust-city") else current?.city.orEmpty(),
             )
         }
         if (id != null && input.has("addNote")) {

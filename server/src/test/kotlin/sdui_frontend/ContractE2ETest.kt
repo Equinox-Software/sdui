@@ -54,15 +54,30 @@ class ContractE2ETest {
     }
 
     @Test
-    fun `invalid signature data still yields a pdf without the drawing`() = testApplication {
+    fun `missing name or signature is rejected instead of issuing an unsigned pdf`() = testApplication {
         application { module(deps) }
-        val response = client.post("/content/contract/pdf") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"name":"","signature":"not-a-signature"}""")
-        }
+        val signature = """{"width":300,"height":150,"strokes":[[{"x":0.1,"y":0.2},{"x":0.2,"y":0.3}]]}"""
 
-        assertEquals(HttpStatusCode.OK, response.status)
-        val bytes: ByteArray = response.body()
-        assertEquals("%PDF", bytes.copyOfRange(0, 4).decodeToString())
+        val noName = client.post("/content/contract/pdf") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"","signature":${Json.encodeToString(signature)}}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, noName.status)
+        val noNameBody = noName.bodyAsText()
+        assertTrue(noNameBody.contains("Please enter your name"), noNameBody)
+
+        val noSignature = client.post("/content/contract/pdf") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"Max Mustermann","signature":"not-a-signature"}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, noSignature.status)
+        val noSignatureBody = noSignature.bodyAsText()
+        assertTrue(noSignatureBody.contains("draw your signature"), noSignatureBody)
+
+        val emptySignature = client.post("/content/contract/pdf") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"Max Mustermann","signature":${Json.encodeToString("""{"width":300,"height":150,"strokes":[]}""")}}""")
+        }
+        assertEquals(HttpStatusCode.BadRequest, emptySignature.status)
     }
 }

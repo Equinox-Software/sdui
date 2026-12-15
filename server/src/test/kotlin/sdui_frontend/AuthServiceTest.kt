@@ -31,8 +31,8 @@ class AuthServiceTest {
 
         assertEquals("abc", decoded.getClaim("username").asString())
         assertEquals(TEST_KEY_ID, decoded.keyId)
-        assertEquals(Date.from(fixedInstant.plusSeconds(60)), decoded.expiresAt)
-        assertEquals(fixedInstant.plusSeconds(60).toEpochMilli(), result.validUntil)
+        assertEquals(Date.from(fixedInstant.plusSeconds(8 * 3600)), decoded.expiresAt)
+        assertEquals(fixedInstant.plusSeconds(8 * 3600).toEpochMilli(), result.validUntil)
     }
 
     @Test

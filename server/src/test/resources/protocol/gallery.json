@@ -137,7 +137,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "All patterns in one place - every control sends its value back.",
+                            "data": "Every widget the protocol offers, live from the server.",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -304,11 +304,69 @@
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": []
+                },
+                {
+                    "id": "text-9",
+                    "type": "TEXT",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": 4284636017,
+                        "width": null,
+                        "height": null,
+                        "fontSize": 12,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "Type above and this line updates instantly - no server round-trip:",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "text-10",
+                    "type": "TEXT",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": 4284895396,
+                        "width": null,
+                        "height": null,
+                        "fontSize": 15,
+                        "bold": true,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "",
+                    "dataKey": "gallery-name",
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
                 }
             ]
         },
         {
-            "id": "text-9",
+            "id": "text-11",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -342,7 +400,7 @@
             "children": []
         },
         {
-            "id": "vertical-10",
+            "id": "vertical-12",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -411,7 +469,36 @@
                     "children": []
                 },
                 {
-                    "id": "conditional-11",
+                    "id": "text-13",
+                    "type": "TEXT",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": 4284636017,
+                        "width": null,
+                        "height": null,
+                        "fontSize": 12,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "This line only appears while \"I agree\" is checked:",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "conditional-14",
                     "type": "BOX",
                     "action": null,
                     "style": null,
@@ -428,7 +515,7 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-12",
+                            "id": "text-15",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -461,7 +548,7 @@
             ]
         },
         {
-            "id": "text-13",
+            "id": "text-16",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -481,7 +568,7 @@
                 "weight": null,
                 "center": null
             },
-            "data": "Choice & slider",
+            "data": "Choice, chips & slider",
             "dataKey": null,
             "label": null,
             "live": null,
@@ -495,7 +582,7 @@
             "children": []
         },
         {
-            "id": "vertical-14",
+            "id": "vertical-17",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -562,6 +649,39 @@
                     "children": []
                 },
                 {
+                    "id": "gallery-version",
+                    "type": "CHIP_GROUP",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": null,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "A",
+                    "dataKey": "gallery-version",
+                    "label": "Version",
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": [
+                        "A",
+                        "B",
+                        "C"
+                    ],
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
                     "id": "gallery-quantity",
                     "type": "SLIDER",
                     "action": null,
@@ -611,7 +731,7 @@
             ]
         },
         {
-            "id": "text-15",
+            "id": "text-18",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -631,7 +751,7 @@
                 "weight": null,
                 "center": null
             },
-            "data": "Data display",
+            "data": "Media",
             "dataKey": null,
             "label": null,
             "live": null,
@@ -645,7 +765,7 @@
             "children": []
         },
         {
-            "id": "vertical-16",
+            "id": "vertical-19",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -678,80 +798,22 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "progress-17",
-                    "type": "PROGRESS",
-                    "action": null,
-                    "style": {
-                        "padding": null,
-                        "color": null,
-                        "width": -1,
-                        "height": null,
-                        "fontSize": null,
-                        "bold": null,
-                        "corner": null,
-                        "spacing": null,
-                        "weight": null,
-                        "center": null
-                    },
-                    "data": "0.65",
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
-                    "children": []
-                },
-                {
-                    "id": "spacer-18",
-                    "type": "SPACER",
-                    "action": null,
-                    "style": {
-                        "padding": null,
-                        "color": null,
-                        "width": null,
-                        "height": 12,
-                        "fontSize": null,
-                        "bold": null,
-                        "corner": null,
-                        "spacing": null,
-                        "weight": null,
-                        "center": null
-                    },
-                    "data": "",
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
-                    "children": []
-                },
-                {
-                    "id": "text-19",
+                    "id": "text-20",
                     "type": "TEXT",
                     "action": null,
                     "style": {
                         "padding": null,
-                        "color": 4280032031,
+                        "color": 4284636017,
                         "width": null,
                         "height": null,
-                        "fontSize": 15,
-                        "bold": true,
+                        "fontSize": 13,
+                        "bold": null,
                         "corner": null,
                         "spacing": null,
                         "weight": null,
                         "center": null
                     },
-                    "data": "Weekly sales",
+                    "data": "Swipe through the photos - the page data tracks the current index.",
                     "dataKey": null,
                     "label": null,
                     "live": null,
@@ -765,8 +827,8 @@
                     "children": []
                 },
                 {
-                    "id": "chart-20",
-                    "type": "CHART",
+                    "id": "gallery-photo",
+                    "type": "IMAGE_SWIPER",
                     "action": null,
                     "style": {
                         "padding": null,
@@ -780,9 +842,9 @@
                         "weight": null,
                         "center": null
                     },
-                    "data": "Mon=4.0;Tue=7.0;Wed=3.0;Thu=9.0;Fri=6.0",
-                    "dataKey": null,
-                    "label": null,
+                    "data": null,
+                    "dataKey": "gallery-photo",
+                    "label": "Media",
                     "live": null,
                     "validation": null,
                     "visibleWhen": null,
@@ -791,12 +853,101 @@
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
-                    "children": []
+                    "children": [
+                        {
+                            "id": "swiper-image-21",
+                            "type": "IMAGE",
+                            "action": null,
+                            "style": null,
+                            "data": "https://picsum.photos/seed/gallery-1/900/600",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        },
+                        {
+                            "id": "swiper-image-22",
+                            "type": "IMAGE",
+                            "action": null,
+                            "style": null,
+                            "data": "https://picsum.photos/seed/gallery-2/900/600",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        },
+                        {
+                            "id": "swiper-image-23",
+                            "type": "IMAGE",
+                            "action": null,
+                            "style": null,
+                            "data": "https://picsum.photos/seed/gallery-3/900/600",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        }
+                    ]
                 }
             ]
         },
         {
-            "id": "vertical-21",
+            "id": "text-24",
+            "type": "TEXT",
+            "action": null,
+            "style": {
+                "padding": [
+                    0,
+                    14,
+                    0,
+                    4
+                ],
+                "color": 4280032031,
+                "width": null,
+                "height": null,
+                "fontSize": 19,
+                "bold": true,
+                "corner": null,
+                "spacing": null,
+                "weight": null,
+                "center": null
+            },
+            "data": "Signature",
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": []
+        },
+        {
+            "id": "vertical-25",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -829,115 +980,22 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-22",
+                    "id": "text-26",
                     "type": "TEXT",
                     "action": null,
                     "style": {
                         "padding": null,
-                        "color": 4280032031,
+                        "color": 4284636017,
                         "width": null,
                         "height": null,
-                        "fontSize": 15,
-                        "bold": true,
-                        "corner": null,
-                        "spacing": null,
-                        "weight": null,
-                        "center": null
-                    },
-                    "data": "Scan me",
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
-                    "children": []
-                },
-                {
-                    "id": "qr-23",
-                    "type": "QR_CODE",
-                    "action": null,
-                    "style": {
-                        "padding": null,
-                        "color": null,
-                        "width": 200,
-                        "height": 200,
-                        "fontSize": null,
+                        "fontSize": 13,
                         "bold": null,
                         "corner": null,
                         "spacing": null,
                         "weight": null,
                         "center": null
                     },
-                    "data": "000000000000000000000000000000000/000000000000000000000000000000000/000000000000000000000000000000000/000000000000000000000000000000000/000011111110111101000011111110000/000010000010000111101010000010000/000010111010010101010010111010000/000010111010001111011010111010000/000010111010001111101010111010000/000010000010010100100010000010000/000011111110101010101011111110000/000000000000110011100000000000000/000011011010010100111010000010000/000000100000101100110001111100000/000010001011010110010011010010000/000010111000000010101110011110000/000000011110011100100010000010000/000010110101101100111100100100000/000011111011101000110110111110000/000010111101011000000111011010000/000010111111011111011111101100000/000000000000101000001000101100000/000011111110000110001010100010000/000010000010000001011000100010000/000010111010100110111111100100000/000010111010111100100110000110000/000010111010011110101100111110000/000010000010101100100101101110000/000011111110100010011010010010000/000000000000000000000000000000000/000000000000000000000000000000000/000000000000000000000000000000000/000000000000000000000000000000000",
-                    "dataKey": null,
-                    "label": null,
-                    "live": null,
-                    "validation": null,
-                    "visibleWhen": null,
-                    "visibleEquals": null,
-                    "options": null,
-                    "title": null,
-                    "refreshSeconds": null,
-                    "cacheSeconds": null,
-                    "children": []
-                }
-            ]
-        },
-        {
-            "id": "vertical-24",
-            "type": "VERTICAL",
-            "action": null,
-            "style": {
-                "padding": [
-                    16,
-                    16,
-                    16,
-                    16
-                ],
-                "color": 4294242298,
-                "width": -1,
-                "height": null,
-                "fontSize": null,
-                "bold": null,
-                "corner": 20,
-                "spacing": 8,
-                "weight": null,
-                "center": null
-            },
-            "data": null,
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
-            "children": [
-                {
-                    "id": "text-25",
-                    "type": "TEXT",
-                    "action": null,
-                    "style": {
-                        "padding": null,
-                        "color": 4280032031,
-                        "width": null,
-                        "height": null,
-                        "fontSize": 15,
-                        "bold": true,
-                        "corner": null,
-                        "spacing": null,
-                        "weight": null,
-                        "center": null
-                    },
-                    "data": "Delivery route",
+                    "data": "Draw with mouse, finger or stylus; the strokes reach the server as normalized vectors.",
                     "dataKey": null,
                     "label": null,
                     "live": null,
@@ -951,8 +1009,8 @@
                     "children": []
                 },
                 {
-                    "id": "map-26",
-                    "type": "MAP_TRAIL",
+                    "id": "gallery-signature",
+                    "type": "SIGNATURE",
                     "action": null,
                     "style": {
                         "padding": null,
@@ -966,7 +1024,7 @@
                         "weight": null,
                         "center": null
                     },
-                    "data": "52.52,13.405;52.51,13.42;52.495,13.43",
+                    "data": null,
                     "dataKey": null,
                     "label": null,
                     "live": null,
@@ -1002,6 +1060,1213 @@
                 "weight": null,
                 "center": null
             },
+            "data": "Horizontal strip",
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": []
+        },
+        {
+            "id": "vertical-28",
+            "type": "VERTICAL",
+            "action": null,
+            "style": {
+                "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                ],
+                "color": 4294242298,
+                "width": -1,
+                "height": null,
+                "fontSize": null,
+                "bold": null,
+                "corner": 20,
+                "spacing": 8,
+                "weight": null,
+                "center": null
+            },
+            "data": null,
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": [
+                {
+                    "id": "text-29",
+                    "type": "TEXT",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": 4284636017,
+                        "width": null,
+                        "height": null,
+                        "fontSize": 13,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "A long row scrolls sideways instead of wrapping.",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "scroll_horizontal-30",
+                    "type": "SCROLL_HORIZONTAL",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": null,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": 8,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": null,
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": [
+                        {
+                            "id": "box-31",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4278217069,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-32",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "1",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-33",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284895396,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-34",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "2",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-35",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4278217069,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-36",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "3",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-37",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284895396,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-38",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "4",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-39",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4278217069,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-40",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "5",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-41",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284895396,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-42",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "6",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-43",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4278217069,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-44",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "7",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-45",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284895396,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-46",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "8",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-47",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4278217069,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-48",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "9",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-49",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284895396,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-50",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "10",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-51",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4278217069,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-52",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "11",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "box-53",
+                            "type": "BOX",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284895396,
+                                "width": 52,
+                                "height": 52,
+                                "fontSize": null,
+                                "bold": null,
+                                "corner": 14,
+                                "spacing": null,
+                                "weight": null,
+                                "center": true
+                            },
+                            "data": null,
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": [
+                                {
+                                    "id": "text-54",
+                                    "type": "TEXT",
+                                    "action": null,
+                                    "style": {
+                                        "padding": null,
+                                        "color": 4294967295,
+                                        "width": null,
+                                        "height": null,
+                                        "fontSize": 15,
+                                        "bold": true,
+                                        "corner": null,
+                                        "spacing": null,
+                                        "weight": null,
+                                        "center": null
+                                    },
+                                    "data": "12",
+                                    "dataKey": null,
+                                    "label": null,
+                                    "live": null,
+                                    "validation": null,
+                                    "visibleWhen": null,
+                                    "visibleEquals": null,
+                                    "options": null,
+                                    "title": null,
+                                    "refreshSeconds": null,
+                                    "cacheSeconds": null,
+                                    "children": []
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "text-55",
+            "type": "TEXT",
+            "action": null,
+            "style": {
+                "padding": [
+                    0,
+                    14,
+                    0,
+                    4
+                ],
+                "color": 4280032031,
+                "width": null,
+                "height": null,
+                "fontSize": 19,
+                "bold": true,
+                "corner": null,
+                "spacing": null,
+                "weight": null,
+                "center": null
+            },
+            "data": "Data display",
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": []
+        },
+        {
+            "id": "vertical-56",
+            "type": "VERTICAL",
+            "action": null,
+            "style": {
+                "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                ],
+                "color": 4294242298,
+                "width": -1,
+                "height": null,
+                "fontSize": null,
+                "bold": null,
+                "corner": 20,
+                "spacing": 8,
+                "weight": null,
+                "center": null
+            },
+            "data": null,
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": [
+                {
+                    "id": "progress-57",
+                    "type": "PROGRESS",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": null,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "0.65",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "spacer-58",
+                    "type": "SPACER",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": null,
+                        "width": null,
+                        "height": 12,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "text-59",
+                    "type": "TEXT",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": 4280032031,
+                        "width": null,
+                        "height": null,
+                        "fontSize": 15,
+                        "bold": true,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "Weekly sales",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "chart-60",
+                    "type": "CHART",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": null,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "Mon=4.0;Tue=7.0;Wed=3.0;Thu=9.0;Fri=6.0",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                }
+            ]
+        },
+        {
+            "id": "vertical-61",
+            "type": "VERTICAL",
+            "action": null,
+            "style": {
+                "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                ],
+                "color": 4294242298,
+                "width": -1,
+                "height": null,
+                "fontSize": null,
+                "bold": null,
+                "corner": 20,
+                "spacing": 8,
+                "weight": null,
+                "center": null
+            },
+            "data": null,
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": [
+                {
+                    "id": "text-62",
+                    "type": "TEXT",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": 4280032031,
+                        "width": null,
+                        "height": null,
+                        "fontSize": 15,
+                        "bold": true,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "Scan me",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "qr-63",
+                    "type": "QR_CODE",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": null,
+                        "width": 200,
+                        "height": 200,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "000000000000000000000000000000000/000000000000000000000000000000000/000000000000000000000000000000000/000000000000000000000000000000000/000011111110111101000011111110000/000010000010000111101010000010000/000010111010010101010010111010000/000010111010001111011010111010000/000010111010001111101010111010000/000010000010010100100010000010000/000011111110101010101011111110000/000000000000110011100000000000000/000011011010010100111010000010000/000000100000101100110001111100000/000010001011010110010011010010000/000010111000000010101110011110000/000000011110011100100010000010000/000010110101101100111100100100000/000011111011101000110110111110000/000010111101011000000111011010000/000010111111011111011111101100000/000000000000101000001000101100000/000011111110000110001010100010000/000010000010000001011000100010000/000010111010100110111111100100000/000010111010111100100110000110000/000010111010011110101100111110000/000010000010101100100101101110000/000011111110100010011010010010000/000000000000000000000000000000000/000000000000000000000000000000000/000000000000000000000000000000000/000000000000000000000000000000000",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                }
+            ]
+        },
+        {
+            "id": "vertical-64",
+            "type": "VERTICAL",
+            "action": null,
+            "style": {
+                "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                ],
+                "color": 4294242298,
+                "width": -1,
+                "height": null,
+                "fontSize": null,
+                "bold": null,
+                "corner": 20,
+                "spacing": 8,
+                "weight": null,
+                "center": null
+            },
+            "data": null,
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": [
+                {
+                    "id": "text-65",
+                    "type": "TEXT",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": 4280032031,
+                        "width": null,
+                        "height": null,
+                        "fontSize": 15,
+                        "bold": true,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "Delivery route",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "map-66",
+                    "type": "MAP_TRAIL",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": null,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "52.52,13.405;52.51,13.42;52.495,13.43",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                }
+            ]
+        },
+        {
+            "id": "text-67",
+            "type": "TEXT",
+            "action": null,
+            "style": {
+                "padding": [
+                    0,
+                    14,
+                    0,
+                    4
+                ],
+                "color": 4280032031,
+                "width": null,
+                "height": null,
+                "fontSize": 19,
+                "bold": true,
+                "corner": null,
+                "spacing": null,
+                "weight": null,
+                "center": null
+            },
             "data": "Responsive grid",
             "dataKey": null,
             "label": null,
@@ -1016,7 +2281,7 @@
             "children": []
         },
         {
-            "id": "text-28",
+            "id": "text-68",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -1045,7 +2310,7 @@
             "children": []
         },
         {
-            "id": "grid-29",
+            "id": "grid-69",
             "type": "GRID",
             "action": null,
             "style": {
@@ -1073,7 +2338,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "vertical-30",
+                    "id": "vertical-70",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -1106,12 +2371,12 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-31",
+                            "id": "text-71",
                             "type": "TEXT",
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4280032031,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -1135,7 +2400,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-32",
+                            "id": "text-72",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1166,7 +2431,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-33",
+                    "id": "vertical-73",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -1199,12 +2464,12 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-34",
+                            "id": "text-74",
                             "type": "TEXT",
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4280032031,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -1214,7 +2479,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "🗺️",
+                            "data": "🖼",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -1228,7 +2493,193 @@
                             "children": []
                         },
                         {
-                            "id": "text-35",
+                            "id": "text-75",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4280032031,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 14,
+                                "bold": true,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "Media",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        }
+                    ]
+                },
+                {
+                    "id": "vertical-76",
+                    "type": "VERTICAL",
+                    "action": null,
+                    "style": {
+                        "padding": [
+                            14,
+                            14,
+                            14,
+                            14
+                        ],
+                        "color": 4294242298,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": 16,
+                        "spacing": 6,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": null,
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": [
+                        {
+                            "id": "text-77",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4280032031,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 24,
+                                "bold": null,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "✍",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        },
+                        {
+                            "id": "text-78",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4280032031,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 14,
+                                "bold": true,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "Signature",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        }
+                    ]
+                },
+                {
+                    "id": "vertical-79",
+                    "type": "VERTICAL",
+                    "action": null,
+                    "style": {
+                        "padding": [
+                            14,
+                            14,
+                            14,
+                            14
+                        ],
+                        "color": 4294242298,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": 16,
+                        "spacing": 6,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": null,
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": [
+                        {
+                            "id": "text-80",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4280032031,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 24,
+                                "bold": null,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "🗺",
+                            "dataKey": null,
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        },
+                        {
+                            "id": "text-81",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1259,7 +2710,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-36",
+                    "id": "vertical-82",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -1292,12 +2743,12 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-37",
+                            "id": "text-83",
                             "type": "TEXT",
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4280032031,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -1321,7 +2772,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-38",
+                            "id": "text-84",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1352,7 +2803,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-39",
+                    "id": "vertical-85",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -1385,12 +2836,12 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-40",
+                            "id": "text-86",
                             "type": "TEXT",
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4280032031,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -1414,7 +2865,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-41",
+                            "id": "text-87",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1445,7 +2896,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-42",
+                    "id": "vertical-88",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -1478,12 +2929,12 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-43",
+                            "id": "text-89",
                             "type": "TEXT",
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4280032031,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -1493,7 +2944,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "⌨️",
+                            "data": "⌨",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -1507,7 +2958,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-44",
+                            "id": "text-90",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1538,7 +2989,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-45",
+                    "id": "vertical-91",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -1571,12 +3022,12 @@
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-46",
+                            "id": "text-92",
                             "type": "TEXT",
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4280032031,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -1586,7 +3037,7 @@
                                 "weight": null,
                                 "center": null
                             },
-                            "data": "🎚️",
+                            "data": "🎚",
                             "dataKey": null,
                             "label": null,
                             "live": null,
@@ -1600,7 +3051,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-47",
+                            "id": "text-93",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -1633,7 +3084,7 @@
             ]
         },
         {
-            "id": "text-48",
+            "id": "text-94",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -1667,7 +3118,7 @@
             "children": []
         },
         {
-            "id": "vertical-49",
+            "id": "vertical-95",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -1747,7 +3198,7 @@
             ]
         },
         {
-            "id": "text-50",
+            "id": "text-96",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -1781,7 +3232,7 @@
             "children": []
         },
         {
-            "id": "vertical-51",
+            "id": "vertical-97",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -1814,7 +3265,7 @@
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "button-52",
+                    "id": "button-98",
                     "type": "BUTTON",
                     "action": {
                         "click": null,
@@ -1871,7 +3322,7 @@
                     "children": []
                 },
                 {
-                    "id": "button-53",
+                    "id": "button-99",
                     "type": "BUTTON",
                     "action": {
                         "click": null,
@@ -1911,7 +3362,7 @@
                     "children": []
                 },
                 {
-                    "id": "button-54",
+                    "id": "button-100",
                     "type": "BUTTON",
                     "action": {
                         "click": null,

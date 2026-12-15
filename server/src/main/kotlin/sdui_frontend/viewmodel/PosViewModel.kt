@@ -100,7 +100,11 @@ data class CartUiState(
 class CartViewModel(private val api: BackendApi) : PageViewModel<CartUiState> {
 
     override suspend fun uiState(input: PageInput, context: PageContext): CartUiState {
-        input.stringOrNull("add")?.let { api.addToCart(it, input.int("qty", 1), input.stringOrNull("finish")) }
+        // The article page carries a finish key; older clients leave it empty
+        // when untouched, so fall back to the displayed default ("Oak oiled").
+        // Plain list adds carry no finish key at all and stay variant-free.
+        val finish = input.stringOrBlank("finish") ?: if (input.has("finish")) "Oak oiled" else null
+        input.stringOrNull("add")?.let { api.addToCart(it, input.int("qty", 1), finish) }
         input.stringOrNull("remove")?.let { api.removeFromCart(it) }
         val appliedPercent = input.stringOrNull("discount-code")
             ?.let { api.applyDiscount(it) }

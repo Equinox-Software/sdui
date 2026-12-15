@@ -58,7 +58,9 @@ class InventoryItemViewModel(private val api: BackendApi) : PageViewModel<Invent
                 val from = api.inventoryItem(sku)?.warehouse ?: "WH-1"
                 api.transferStock(
                     sku = sku,
-                    toWarehouse = input.stringOrNull("transfer-to") ?: from,
+                    // Untouched dropdowns arrive empty from older clients; the
+                    // page displayed the other warehouse as selected.
+                    toWarehouse = input.stringOrBlank("transfer-to") ?: if (from == "WH-1") "WH-2" else "WH-1",
                     quantity = input.int("transfer-qty", 1),
                     fromWarehouse = from,
                 )

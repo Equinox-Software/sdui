@@ -74,7 +74,7 @@ fun productionView(messages: Messages, state: ProductionUiState): AppComponent {
         card {
             BarChart(
                 orders.groupBy { it.stage }.map { (stage, group) ->
-                    messages["production.stage." + stage.name.lowercase()].take(6) to group.size.toFloat()
+                    messages["production.stage." + stage.name.lowercase()] to group.size.toFloat()
                 },
                 Modifier.fillMaxWidth(),
             )
@@ -84,18 +84,22 @@ fun productionView(messages: Messages, state: ProductionUiState): AppComponent {
                 Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(6),
                 action = { navigate("production/detail", "id" to order.id) },
             ) {
-                Text(order.title, Modifier.color(C_INK).fontSize(16).bold())
-                Text(
-                    "${order.id} · ${order.customer} · ${messages["production.due"]}: ${order.dueLabel}",
-                    Modifier.color(C_MUTED).fontSize(12),
-                )
-                Text(
-                    messages["production.stage." + order.stage.name.lowercase()] +
-                        (order.assignee.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
-                    Modifier.color(C_PRIMARY).fontSize(13).bold(),
-                )
+                Row(Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f).spacing(6)) {
+                        Text(order.title, Modifier.color(C_INK).fontSize(16).bold())
+                        Text(
+                            "${order.id} · ${order.customer} · ${messages["production.due"]}: ${order.dueLabel}",
+                            Modifier.color(C_MUTED).fontSize(12),
+                        )
+                        Text(
+                            messages["production.stage." + order.stage.name.lowercase()] +
+                                (order.assignee.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                            Modifier.color(C_PRIMARY).fontSize(13).bold(),
+                        )
+                    }
+                    Text("›", Modifier.padding(start = 8, top = 4).color(C_MUTED).fontSize(24).bold())
+                }
                 Progress((order.progress.coerceIn(0, 100)) / 100f, Modifier.fillMaxWidth())
-                Text("›", Modifier.color(C_MUTED).fontSize(20).bold())
             }
         }
     }
@@ -135,7 +139,7 @@ fun workOrderDetailView(messages: Messages, state: WorkOrderDetailUiState): AppC
         }
         sectionTitle(messages["production.materials"])
         card {
-            order.materials.forEach { material -> Text("🪵 $material", Modifier.color(C_INK).fontSize(14)) }
+            order.materials.forEach { material -> Text("• $material", Modifier.color(C_INK).fontSize(14)) }
             if (order.materials.isEmpty()) {
                 Text(messages["production.noMaterials"], Modifier.color(C_MUTED).fontSize(14))
             }

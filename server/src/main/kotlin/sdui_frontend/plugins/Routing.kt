@@ -277,7 +277,7 @@ fun Application.configureRouting(
                 call.respond(indexView(call.messages(), state))
             }
             getOrPost("a") { call.respondCached(pageA) }
-            getOrPost("b") { call.respondCached(pageB) }
+            getOrPost("b") { call.respondCached(pageB.forLanguage(call.language())) }
             getOrPost("c") { call.respondCached(pageC) }
             getOrPost("d") { call.respondCached(pageD) }
             getOrPost("images") { call.respondCached(pageImages.forLanguage(call.language())) }
@@ -305,9 +305,17 @@ fun Application.configureRouting(
 
             post("contract/pdf") {
                 val input = call.pageInput()
-                val name = input.string("name").trim().take(100).ifBlank { "Customer" }
-                val signature = SignatureData.parseOrNull(input.stringOrNull("signature"))
                 val messages = call.messages()
+                val name = input.string("name").trim().take(100)
+                val signature = SignatureData.parseOrNull(input.stringOrNull("signature"))
+                if (name.length < 2) {
+                    call.respond(HttpStatusCode.BadRequest, BackendError(HttpStatusCode.BadRequest, messages["contract.nameRequired"]))
+                    return@post
+                }
+                if (signature == null || signature.isEmpty) {
+                    call.respond(HttpStatusCode.BadRequest, BackendError(HttpStatusCode.BadRequest, messages["contract.signatureRequired"]))
+                    return@post
+                }
                 val pdf = ContractPdf.create(
                     title = messages["contract.title"],
                     paragraphs = listOf(messages["contract.text"]),

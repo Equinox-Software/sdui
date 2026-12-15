@@ -82,7 +82,10 @@ class AllPagesE2ETest {
             ComponentType.VERTICAL,
             client.content("a").type,
         )
-        assertTrue(client.content("b").texts().any { it.contains("BBB") })
+        // The "Layout basics" page is a real demo now: it explains the primitives and links the gallery.
+        val basics = client.content("b")
+        assertTrue(basics.texts().any { it.contains("Layout basics") }, basics.texts().toString())
+        assertTrue(basics.types().containsAll(setOf(ComponentType.GRID, ComponentType.SCROLL_HORIZONTAL)))
         assertTrue(client.content("c").texts().any { it.contains("CCC") })
         assertTrue(client.content("d").types().contains(ComponentType.IMAGE))
         // page e echoes the received page data back under the abTpuT key
@@ -125,10 +128,16 @@ class AllPagesE2ETest {
             ComponentType.DROPDOWN, ComponentType.SLIDER, ComponentType.DATE,
             ComponentType.PROGRESS, ComponentType.CHART, ComponentType.QR_CODE,
             ComponentType.MAP_TRAIL, ComponentType.IMAGE_CAPTURE, ComponentType.BADGE,
-            ComponentType.SPACER, ComponentType.GRID,
+            ComponentType.SPACER, ComponentType.GRID, ComponentType.CHIP_GROUP,
+            ComponentType.IMAGE_SWIPER, ComponentType.SIGNATURE, ComponentType.SCROLL_HORIZONTAL,
         )
         assertTrue(types.containsAll(expected), "missing widget families: ${expected - types}")
-        assertTrue(page.inputKeys().containsAll(listOf("gallery-name", "gallery-agree", "gallery-city")))
+        assertTrue(
+            page.inputKeys().containsAll(
+                listOf("gallery-name", "gallery-agree", "gallery-city", "gallery-signature"),
+            ),
+            page.inputKeys().toString(),
+        )
     }
 
     @Test

@@ -63,6 +63,6 @@ class AuthService(
 
     private companion object {
         const val BCRYPT_COST = 10
-        val TOKEN_TTL: Duration = Duration.ofMinutes(1)
+        val TOKEN_TTL: Duration = Duration.ofHours(8)
     }
 }

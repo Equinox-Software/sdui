@@ -61,14 +61,17 @@ class InhouseViewModel(private val api: BackendApi) : PageViewModel<InhouseUiSta
 
     override suspend fun uiState(input: PageInput, context: PageContext): InhouseUiState {
         input.stringOrNull("done")?.let { api.completeTask(it) }
+        val employees = api.employees()
         if (input.has("add")) {
             api.addTask(
                 title = input.string("task-title"),
-                assignee = input.stringOrNull("task-assignee"),
+                // Untouched dropdowns arrive empty from older clients; the
+                // page displayed the first employee as selected.
+                assignee = input.stringOrBlank("task-assignee") ?: employees.firstOrNull()?.id,
                 dueLabel = input.string("task-due"),
             )
         }
-        return InhouseUiState(employees = api.employees(), tasks = api.tasks())
+        return InhouseUiState(employees = employees, tasks = api.tasks())
     }
 }
 
@@ -90,7 +93,13 @@ class WorkOrderDetailViewModel(private val api: BackendApi) : PageViewModel<Work
         val id = input.stringOrNull("id")
         if (id != null && input.has("advance")) api.advanceWorkOrder(id)
         if (id != null && input.has("assign")) {
-            api.assignWorkOrder(id, input.string("wo-assignee"))
+            // Untouched dropdowns arrive empty from older clients; keep the
+            // current assignee (or the displayed default) instead of clearing it.
+            val current = api.workOrder(id)
+            val assignee = input.stringOrBlank("wo-assignee")
+                ?: current?.assignee?.takeIf { it.isNotBlank() }
+                ?: "Marta Klein"
+            api.assignWorkOrder(id, assignee)
         }
         if (id != null && input.has("issue")) {
             api.reportWorkOrderIssue(id, input.string("wo-issue"))
@@ -149,10 +158,15 @@ class ServiceDetailViewModel(private val api: BackendApi) : PageViewModel<Servic
     override suspend fun uiState(input: PageInput, context: PageContext): ServiceDetailUiState {
         val id = input.stringOrNull("id")
         if (id != null && input.has("schedule")) {
+            val ticket = api.serviceTicket(id)
             api.scheduleService(
                 id = id,
-                dateLabel = input.string("svc-date"),
-                technician = input.string("svc-tech"),
+                dateLabel = input.stringOrBlank("svc-date") ?: ticket?.dueLabel.orEmpty(),
+                // Untouched dropdowns arrive empty from older clients; the
+                // page displayed the current (or first) technician.
+                technician = input.stringOrBlank("svc-tech")
+                    ?: ticket?.technician?.takeIf { it.isNotBlank() }
+                    ?: "Jonas Weber",
             )
         }
         if (id != null && input.has("start")) api.startService(id)

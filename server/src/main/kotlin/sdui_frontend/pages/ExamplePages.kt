@@ -162,7 +162,7 @@ private fun UiScope.appTile(app: SduiApp, messages: Messages, modifier: SduiModi
     val style = appStyles[app.route] ?: AppStyle("✨", C_PRIMARY, app.titleKey)
     Column(modifier.color(C_CARD).corner(20).padding(16).spacing(8), action = { navigate(app.route) }) {
         Box(Modifier.width(52).height(52).color(style.color).corner(17).center()) {
-            Text(style.icon, Modifier.fontSize(25))
+            Text(style.icon, Modifier.color(C_WHITE).fontSize(25))
         }
         Text(messages[app.titleKey], Modifier.color(C_INK).fontSize(16).bold())
         Text(messages[style.descKey], Modifier.color(C_MUTED).fontSize(12))
@@ -200,7 +200,6 @@ fun indexPage(
             Modifier.color(C_MUTED).fontSize(13))
         Text(messages.format("index.deployed", info.builtAt),
             Modifier.color(C_MUTED).fontSize(13))
-        Text(messages["index.tagline"], Modifier.color(C_MUTED).fontSize(13))
         if (info.demoData) {
             Row(Modifier.spacing(8)) {
                 Text("🧪", Modifier.fontSize(13))
@@ -211,7 +210,6 @@ fun indexPage(
             }
         }
     }
-    sectionTitle(messages["index.apps"])
     appGroups.forEach { (groupKey, routes) ->
         val groupApps = apps.filter { it.route in routes }
         if (groupApps.isNotEmpty()) {
@@ -279,7 +277,7 @@ fun capabilitiesPage(messages: Messages) = LazyColumn(
             action = { requestCapability(capability) },
         ) {
             Box(Modifier.width(52).height(52).color(color).corner(16).center()) {
-                Text(icon, Modifier.fontSize(24))
+                Text(icon, Modifier.color(C_WHITE).fontSize(24))
             }
             Column(Modifier.padding(start = 16).weight(1f).spacing(2)) {
                 Text(capability.name, Modifier.color(C_INK).fontSize(17).bold())
@@ -299,18 +297,18 @@ fun capabilitiesPage(messages: Messages) = LazyColumn(
 private fun UiScope.productTile(productId: String, size: Int) {
     val (emoji, tint) = when {
         "sofa" in productId -> "🛋️" to 0xFFEADDFF
-        "table" in productId -> "🪵" to 0xFFFFF1DC
-        "wardrobe" in productId -> "🗄️" to 0xFFFCE7F3
+        "table" in productId -> "🍴" to 0xFFFFF1DC
+        "wardrobe" in productId -> "🚪" to 0xFFFCE7F3
         "chair" in productId -> "🪑" to 0xFFFFEFC2
         "shelf" in productId -> "📚" to 0xFFE3F2FD
         "bed" in productId -> "🛏️" to 0xFFE4F3E3
-        "desk" in productId -> "🗂️" to 0xFFEFDECD
+        "desk" in productId -> "💻" to 0xFFEFDECD
         "lamp" in productId -> "💡" to 0xFFFFE3D3
         "svc-" in productId -> "🧰" to C_GHOST
         else -> "🪑" to C_CARD
     }
     Box(Modifier.width(size).height(size).color(tint).corner(16).center()) {
-        Text(emoji, Modifier.fontSize(size / 2))
+        Text(emoji, Modifier.color(C_INK).fontSize(size / 2))
     }
 }
 
@@ -333,7 +331,7 @@ fun posView(messages: Messages, state: PosUiState): AppComponent {
             Modifier.fillMaxWidth().color(C_PRIMARY_DARK).corner(20).padding(16),
             action = { navigate("pos/cart") },
         ) {
-            Text("🛒", Modifier.fontSize(24))
+            Text("🛒", Modifier.color(C_WHITE).fontSize(24))
             Column(Modifier.padding(start = 14).weight(1f).spacing(2)) {
                 Text(messages["shop.cart"], Modifier.color(C_WHITE).fontSize(17).bold())
                 Text(
@@ -658,7 +656,7 @@ fun checkoutView(messages: Messages, state: CheckoutUiState): AppComponent {
                     )
                 },
             ) {
-                Text(icon, Modifier.fontSize(26))
+                Text(icon, Modifier.color(C_INK).fontSize(26))
                 Column(Modifier.padding(start = 14).weight(1f).spacing(2)) {
                     Text(labels.first, Modifier.color(C_INK).fontSize(17).bold())
                     Text(labels.second, Modifier.color(C_MUTED).fontSize(13))
@@ -726,7 +724,7 @@ fun orderView(messages: Messages, state: OrderUiState): AppComponent {
         Column(
             Modifier.fillMaxWidth().color(C_SUCCESS).corner(24).padding(24).spacing(4),
         ) {
-            Text("🎉", Modifier.fontSize(34))
+            Text("🎉", Modifier.color(C_WHITE).fontSize(34))
             Text(messages["order.title"], Modifier.color(C_WHITE).fontSize(26).bold())
             Text(messages["order.thanks"], Modifier.color(C_WHITE).fontSize(14))
         }
@@ -791,6 +789,7 @@ fun contractPage(messages: Messages) = LazyColumn(
         value = "",
         modifier = Modifier.fillMaxWidth(),
         label = messages["contract.name"],
+        validation = Validation(required = true, minLength = 2, message = messages["contract.nameHint"]),
     )
     sectionTitle(messages["contract.signature"])
     Signature("signature", modifier = Modifier.fillMaxWidth())
@@ -1208,12 +1207,15 @@ fun galleryPage(messages: Messages) = LazyColumn(
             modifier = Modifier.fillMaxWidth(),
         )
         Badge("✨ SDUI", Modifier)
+        Text(messages["gallery.liveHint"], Modifier.color(C_MUTED).fontSize(12))
+        Text(bind = "gallery-name", modifier = Modifier.color(C_PRIMARY).fontSize(15).bold())
     }
 
     sectionTitle(messages["gallery.toggles"])
     card {
         Checkbox("gallery-agree", messages["gallery.agree"])
         Switch("gallery-newsletter", messages["gallery.newsletter"], on = true)
+        Text(messages["gallery.conditionalHint"], Modifier.color(C_MUTED).fontSize(12))
         Conditional(key = "gallery-agree", equals = "true") {
             Text("✅ " + messages["gallery.conditional"], Modifier.color(C_SUCCESS).fontSize(14).bold())
         }
@@ -1227,8 +1229,53 @@ fun galleryPage(messages: Messages) = LazyColumn(
             label = messages["gallery.city"],
             modifier = Modifier.fillMaxWidth(),
         )
+        ChipGroup(
+            key = "gallery-version",
+            options = listOf("A", "B", "C"),
+            selected = "A",
+            label = messages["gallery.version"],
+            modifier = Modifier.fillMaxWidth(),
+        )
         Slider(key = "gallery-quantity", min = 0f, max = 10f, value = 3f, label = messages["warehouse.quantity"])
         DatePicker(key = "gallery-deadline", label = messages["gallery.deadline"], modifier = Modifier.fillMaxWidth())
+    }
+
+    sectionTitle(messages["gallery.media"])
+    card {
+        Text(messages["gallery.swiperHint"], Modifier.color(C_MUTED).fontSize(13))
+        ImageSwiper(
+            images = listOf(
+                "https://picsum.photos/seed/gallery-1/900/600",
+                "https://picsum.photos/seed/gallery-2/900/600",
+                "https://picsum.photos/seed/gallery-3/900/600",
+            ),
+            key = "gallery-photo",
+            label = messages["gallery.media"],
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    sectionTitle(messages["gallery.signature"])
+    card {
+        Text(messages["gallery.signatureHint"], Modifier.color(C_MUTED).fontSize(13))
+        Signature("gallery-signature", modifier = Modifier.fillMaxWidth())
+    }
+
+    sectionTitle(messages["gallery.scrollRow"])
+    card {
+        Text(messages["gallery.scrollRowHint"], Modifier.color(C_MUTED).fontSize(13))
+        LazyRow(Modifier.fillMaxWidth().spacing(8)) {
+            items(1..12) { index ->
+                Box(
+                    Modifier.width(52).height(52)
+                        .color(if (index % 2 == 0) C_PRIMARY else C_TEAL)
+                        .corner(14)
+                        .center(),
+                ) {
+                    Text("$index", Modifier.color(C_WHITE).fontSize(15).bold())
+                }
+            }
+        }
     }
 
     sectionTitle(messages["gallery.data"])
@@ -1260,17 +1307,19 @@ fun galleryPage(messages: Messages) = LazyColumn(
     ) {
         val tiles = listOf(
             "📷" to messages["gallery.photo"],
-            "🗺️" to messages["gallery.map"],
+            "🖼" to messages["gallery.media"],
+            "✍" to messages["gallery.signature"],
+            "🗺" to messages["gallery.map"],
             "📊" to messages["gallery.chart"],
             "🔳" to messages["gallery.qr"],
-            "⌨️" to messages["gallery.inputs"],
-            "🎚️" to messages["gallery.toggles"],
+            "⌨" to messages["gallery.inputs"],
+            "🎚" to messages["gallery.toggles"],
         )
         tiles.forEach { (icon, label) ->
             Column(
                 Modifier.fillMaxWidth().color(C_CARD).corner(16).padding(14).spacing(6),
             ) {
-                Text(icon, Modifier.fontSize(24))
+                Text(icon, Modifier.color(C_INK).fontSize(24))
                 Text(label, Modifier.color(C_INK).fontSize(14).bold())
             }
         }

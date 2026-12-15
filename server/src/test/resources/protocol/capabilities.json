@@ -237,7 +237,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4294967295,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -474,7 +474,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4294967295,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -711,7 +711,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4294967295,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -948,7 +948,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4294967295,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -1185,7 +1185,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4294967295,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,
@@ -1422,7 +1422,7 @@
                             "action": null,
                             "style": {
                                 "padding": null,
-                                "color": null,
+                                "color": 4294967295,
                                 "width": null,
                                 "height": null,
                                 "fontSize": 24,

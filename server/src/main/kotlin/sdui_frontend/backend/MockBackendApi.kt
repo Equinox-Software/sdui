@@ -111,6 +111,7 @@ class MockBackendApi : BackendApi {
     )
     private var palletCounter = 0
     private var orderCounter = 0
+    private var lastOrder: Order? = null
     private var pickingCounter = 0
 
     private val warehouses = listOf("WH-1", "WH-2")
@@ -141,7 +142,7 @@ class MockBackendApi : BackendApi {
 
     private val invoiceList = mutableListOf(
         Invoice("INV-2401", "C-4", "Café Morgenrot", 154_800, InvoiceStatus.PAID, "2026-12-13", "paid", "Dining", issuedDaysAgo = 0,
-            lines = listOf(InvoiceLine("Form dining chair ×12", 12, 12_900))),
+            lines = listOf(InvoiceLine("Form dining chair", 12, 12_900))),
         Invoice("INV-2402", "C-1", "Familie Berger", 214_800, InvoiceStatus.OPEN, "2026-12-12", "2026-12-26", "Living", payment = "invoice", issuedDaysAgo = 1,
             lines = listOf(InvoiceLine("Lennart 3-seater sofa", 1, 129_900), InvoiceLine("Delivery + assembly", 1, 12_900))),
         Invoice("INV-2403", "C-2", "Büro Klarheit GmbH", 431_400, InvoiceStatus.OVERDUE, "2026-11-20", "2026-12-04", "Office", payment = "invoice", issuedDaysAgo = 23,
@@ -286,6 +287,12 @@ class MockBackendApi : BackendApi {
 
     override suspend fun checkout(payment: String, customerId: String?): Order = mutex.withLock {
         val lines = cart.values.toList()
+        if (lines.isEmpty()) {
+            // Replayed checkout (e.g. Back on the success page re-POSTs the
+            // order route): return the order just placed instead of minting
+            // a phantom 0 € invoice. With no order yet, an empty shell.
+            return@withLock lastOrder ?: Order("O-0", emptyList(), 0, payment)
+        }
         val subtotal = lines.sumOf { it.subtotalCents }
         val total = subtotal - (subtotal * discountPercent / 100)
         cart.clear()
@@ -334,6 +341,7 @@ class MockBackendApi : BackendApi {
             },
         )
         notify("New order ${order.id}", "Order ${order.id} placed · ${total.toEuro()} · $payment.")
+        lastOrder = order
         order
     }
 
@@ -566,6 +574,7 @@ class MockBackendApi : BackendApi {
     override suspend fun assignWorkOrder(id: String, assignee: String): WorkOrder? = mutex.withLock {
         val index = workOrderList.indexOfFirst { it.id == id }
         if (index < 0) return@withLock null
+        if (assignee.isBlank()) return@withLock workOrderList[index]
         workOrderList[index] = workOrderList[index].copy(assignee = assignee.trim())
         workOrderList[index]
     }

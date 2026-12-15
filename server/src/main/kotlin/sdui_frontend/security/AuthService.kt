@@ -79,6 +79,6 @@ class AuthService(
     }
 
     private companion object {
-        val TOKEN_TTL: Duration = Duration.ofMinutes(1)
+        val TOKEN_TTL: Duration = Duration.ofHours(8)
     }
 }

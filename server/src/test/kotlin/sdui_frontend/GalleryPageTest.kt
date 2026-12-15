@@ -17,7 +17,8 @@ class GalleryPageTest {
         val json = pageJson.encodeToString(AppComponent.serializer(), page)
         listOf(
             "CHECKBOX", "SWITCH", "SLIDER", "DROPDOWN", "DATE", "PROGRESS", "BADGE",
-            "CHART", "QR_CODE", "MAP_TRAIL", "IMAGE_CAPTURE", "SPACER",
+            "CHART", "QR_CODE", "MAP_TRAIL", "IMAGE_CAPTURE", "SPACER", "CHIP_GROUP",
+            "IMAGE_SWIPER", "SIGNATURE", "SCROLL_HORIZONTAL",
             "\"refreshSeconds\":60", "\"cacheSeconds\":300", "gallery-agree",
         ).forEach { needle -> assertTrue(needle in json, "missing $needle in gallery JSON") }
         assertNull(page.live)
