@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -150,7 +151,13 @@ fun SduiApp(
                 }
             }
 
-            val actions = remember(viewModel, notify) {
+            // The actions object is a parameter of every rendered component, so
+            // it must keep its identity across recompositions or the whole page
+            // recomposes on every state change (loading, notice, ...). It is
+            // remembered once; the current [runAction] is read through a state
+            // holder instead of being captured.
+            val currentRunAction by rememberUpdatedState<(CAction) -> Unit> { action -> runAction(action) }
+            val actions = remember(viewModel) {
                 object : ComponentActions {
                     override fun onPageDataChanged(id: String, value: String) =
                         viewModel.onPageDataChanged(id, value)
@@ -166,7 +173,7 @@ fun SduiApp(
                         } else if (action.bottomSheet != null) {
                             pendingSheetAction = action
                         } else {
-                            runAction(action)
+                            currentRunAction(action)
                         }
                     }
                 }

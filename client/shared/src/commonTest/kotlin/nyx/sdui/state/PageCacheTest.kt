@@ -4,6 +4,7 @@ import nyx.sdui.components.base.Component
 import nyx.sdui.components.base.ComponentType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -54,5 +55,26 @@ class PageCacheTest {
 
         cache.clear()
         assertNull(cache["a"])
+    }
+
+    @Test
+    fun `the cache is bounded and drops the least recently used page`() {
+        val cache = PageCache(maxEntries = 3)
+        cache.put("a", page(60), nowMillis = 1)
+        cache.put("b", page(60), nowMillis = 2)
+        cache.put("c", page(60), nowMillis = 3)
+        // Using "a" again makes "b" the oldest entry.
+        cache["a"]
+        cache.put("d", page(60), nowMillis = 4)
+
+        assertNull(cache["b"])
+        assertEquals(1, cache["a"]?.loadedAtMillis)
+        assertEquals(3, cache["c"]?.loadedAtMillis)
+        assertEquals(4, cache["d"]?.loadedAtMillis)
+    }
+
+    @Test
+    fun `a non-positive capacity is rejected`() {
+        assertFailsWith<IllegalArgumentException> { PageCache(maxEntries = 0) }
     }
 }
