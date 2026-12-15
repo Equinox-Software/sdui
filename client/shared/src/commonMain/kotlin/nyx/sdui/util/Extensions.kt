@@ -1,6 +1,7 @@
 package nyx.sdui.util
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,9 +31,15 @@ fun List<Int>.paddingValues(): PaddingValues = when (size) {
  * Applies a server style: background [CStyle.color] (with optional corner radius)
  * first so it covers the padding, then padding and explicit size.
  * Pass [useBackground] = false where the color means something else (text color, button).
+ *
+ * [onClick], when given, is attached after the background but before the
+ * padding - so the press indication covers the whole card instead of only the
+ * inner content rectangle.
  */
-fun Modifier.applyStyle(style: CStyle?, useBackground: Boolean = true): Modifier {
-    if (style == null) return this
+fun Modifier.applyStyle(style: CStyle?, useBackground: Boolean = true, onClick: (() -> Unit)? = null): Modifier {
+    if (style == null) {
+        return if (onClick != null) clickable(onClick = onClick) else this
+    }
     var result = this
     val shape = style.corner?.let { RoundedCornerShape(it.dp) }
     if (shape != null) result = result.clip(shape)
@@ -41,6 +48,7 @@ fun Modifier.applyStyle(style: CStyle?, useBackground: Boolean = true): Modifier
             result = if (shape != null) result.background(Color(argb), shape) else result.background(Color(argb))
         }
     }
+    onClick?.let { result = result.clickable(onClick = it) }
     style.padding?.paddingValues()?.let { result = result.padding(it) }
     style.width?.let {
         result = if (it == FILL) result.fillMaxWidth() else result.width(it.dp)

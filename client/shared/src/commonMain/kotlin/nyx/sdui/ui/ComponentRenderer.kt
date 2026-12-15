@@ -171,14 +171,14 @@ private fun BuiltInComponent(
     val style = component.style
     when (component.type) {
         ComponentType.BOX -> Box(
-            modifier.applyStyle(style).clickableAction(component, actions),
+            modifier.applyStyle(style, onClick = component.clickAction(actions)),
             contentAlignment = if (style?.center == true) Alignment.Center else Alignment.TopStart,
         ) {
             component.renderChildren(actions)
         }
 
         ComponentType.VERTICAL -> Column(
-            modifier.applyStyle(style).clickableAction(component, actions),
+            modifier.applyStyle(style, onClick = component.clickAction(actions)),
             verticalArrangement = Arrangement.spacedBy(style?.spacing?.dp ?: 0.dp),
         ) {
             component.children.orEmpty().forEach { child ->
@@ -192,7 +192,7 @@ private fun BuiltInComponent(
         }
 
         ComponentType.HORIZONTAL -> Row(
-            modifier.applyStyle(style).clickableAction(component, actions),
+            modifier.applyStyle(style, onClick = component.clickAction(actions)),
             horizontalArrangement = Arrangement.spacedBy(style?.spacing?.dp ?: 0.dp),
         ) {
             component.children.orEmpty().forEach { child ->
@@ -336,7 +336,7 @@ private fun BuiltInComponent(
         )
 
         ComponentType.SELECTABLE_LIST -> Box(
-            modifier.applyStyle(style).clickableAction(component, actions),
+            modifier.applyStyle(style, onClick = component.clickAction(actions)),
         ) { component.renderChildren(actions) }
 
         ComponentType.SELECTABLE_ROW -> SelectableRowComponent(component, actions, modifier)
@@ -354,7 +354,7 @@ private fun BuiltInComponent(
 @Composable
 private fun GridComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
     BoxWithConstraints(
-        modifier.applyStyle(component.style).clickableAction(component, actions),
+        modifier.applyStyle(component.style, onClick = component.clickAction(actions)),
     ) {
         val columns = resolveGridColumns(component.stringData(), maxWidth.value)
         val gap = component.style?.spacing?.dp ?: 12.dp
@@ -904,7 +904,7 @@ private fun RadioGroupComponent(component: Component, actions: ComponentActions,
 private fun SelectableRowComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
     val group = component.selectGroup
     if (group == null) {
-        Box(modifier.applyStyle(component.style).clickableAction(component, actions)) {
+        Box(modifier.applyStyle(component.style, onClick = component.clickAction(actions))) {
             component.renderChildren(actions)
         }
         return
@@ -942,9 +942,9 @@ private fun Component.isVisible(actions: ComponentActions): Boolean {
     }
 }
 
-/** Makes a whole container tappable when the server attached an action to it. */
-private fun Modifier.clickableAction(component: Component, actions: ComponentActions): Modifier =
-    component.action?.let { action -> clickable { actions.onAction(action) } } ?: this
+/** The click callback of a component's action, if it has one. */
+private fun Component.clickAction(actions: ComponentActions): (() -> Unit)? =
+    action?.let { action -> { actions.onAction(action) } }
 
 @Composable
 private fun Component.renderChildren(actions: ComponentActions) {
