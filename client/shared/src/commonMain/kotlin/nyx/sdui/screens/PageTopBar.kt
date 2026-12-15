@@ -58,17 +58,23 @@ internal fun PageTopBar(
             } else {
                 Spacer(Modifier.width(12.dp))
             }
-            Text(
-                title.orEmpty(),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 4.dp)
-                    .semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (!title.isNullOrBlank()) {
+                Text(
+                    title,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 4.dp)
+                        .semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                // No title: keep the row's spacing without an empty heading
+                // that screen readers would announce.
+                Spacer(Modifier.weight(1f))
+            }
             IconButton(onClick = onSettings, modifier = Modifier.semantics { contentDescription = "Settings" }) {
                 Icon(
                     Icons.Filled.Settings,
