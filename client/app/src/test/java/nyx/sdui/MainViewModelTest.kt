@@ -329,6 +329,24 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `island content is fetched with the current page data`() = runTest(dispatcher) {
+        val repository = loggedInRepository()
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+        viewModel.onPageDataChanged("kept", "one")
+
+        val island = viewModel.loadIsland("island/demo")
+
+        assertEquals("island/demo", island?.id)
+        val (route, data) = repository.contentRequests.last()
+        assertEquals("island/demo", route)
+        assertEquals(kotlinx.serialization.json.JsonPrimitive("one"), data["kept"])
+
+        repository.contentResults["island/broken"] = Result.failure(IOException("down"))
+        assertEquals(null, viewModel.loadIsland("island/broken"))
+    }
+
+    @Test
     fun `page data is filtered by the keys of the navigation action`() = runTest(dispatcher) {
         val repository = loggedInRepository()
         val viewModel = connected(repository)

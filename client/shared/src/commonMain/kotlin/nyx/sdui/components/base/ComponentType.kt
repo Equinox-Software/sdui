@@ -43,6 +43,9 @@ enum class ComponentType {
     /** Data table (see TableData): searchable, sortable, pinnable, hideable columns, switch/checkbox cells. */
     TABLE,
 
+    /** Independently loading section: fetches [Component.islandRoute] and shows a localised placeholder meanwhile. */
+    ISLAND,
+
     /**
      * Fully custom widget: data carries its name and the client renders it if
      * it registered a spec (see ComponentRegistry.registerCustom). Unknown

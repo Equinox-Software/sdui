@@ -34,6 +34,8 @@ data class Component(
      * in this page-data key (bulk edit of the selection).
      */
     val applyToSelection: String? = null,
+    /** ISLAND only: content route fetched on its own while the rest of the page is already interactive. */
+    val islandRoute: String? = null,
     // --- page metadata (meaningful on the root component) ---
     val title: String? = null,
     /** Auto-reload the page every N seconds; null/0 = off. */

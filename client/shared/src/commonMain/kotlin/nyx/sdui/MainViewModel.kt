@@ -327,6 +327,21 @@ class MainViewModel(
         pageData.put(id, value)
     }
 
+    /**
+     * Loads one island's content for [route], carrying the current page data
+     * like a normal content request. Returns null when it can't be loaded, so
+     * the island can offer a retry instead of breaking the page.
+     */
+    suspend fun loadIsland(route: String): nyx.sdui.components.base.Component? {
+        if (route.isBlank()) return null
+        return runCatching { repository.getContent(route.trimStart('/'), selectedPageData()) }
+            .onFailure { error ->
+                AppLog.log("Loading island $route failed: ${error.message}")
+                if ((error as? SduiRequestException)?.statusCode == 401) expireSession()
+            }
+            .getOrNull()
+    }
+
     /** Fetches a file from the server and saves it on the device. */
     fun download(route: String, keys: List<String>? = null) {
         val data = pageData.snapshot(keys?.toSet())

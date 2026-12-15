@@ -365,6 +365,38 @@ class ComponentRendererTest {
     }
 
     @Test
+    fun `island shows its localised label then the loaded content`() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val actions = object : ComponentActions {
+            override fun onPageDataChanged(id: String, value: String) {}
+            override fun onAction(action: CAction) {}
+            override suspend fun loadIsland(route: String): Component? {
+                gate.await()
+                return nyx.sdui.textComponent("loaded", "Loaded content")
+            }
+        }
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "island",
+                    type = ComponentType.ISLAND,
+                    data = JsonPrimitive("Loading section"),
+                    islandRoute = "island/demo",
+                ),
+                actions,
+            )
+        }
+
+        // While the island loads, the server-localised label is shown in place.
+        compose.onNodeWithText("Loading section").assertIsDisplayed()
+
+        compose.runOnIdle { gate.complete(Unit) }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Loaded content").assertIsDisplayed()
+    }
+
+    @Test
     fun `bound text shows the page data value`() {
         val data = androidx.compose.runtime.mutableStateMapOf<String, Any>("username" to "live value")
         val actions = object : ComponentActions {

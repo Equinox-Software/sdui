@@ -152,6 +152,8 @@ fun SduiApp(
                     override fun pageValue(key: String): String? =
                         viewModel.pageData.string(key)
 
+                    override suspend fun loadIsland(route: String) = viewModel.loadIsland(route)
+
                     override fun onAction(action: CAction) {
                         if (action.dialog != null) {
                             pendingDialogAction = action

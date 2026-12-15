@@ -75,6 +75,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
@@ -109,6 +110,9 @@ interface ComponentActions {
 
     /** Current page-data value for a key; read during composition so bound components update live. */
     fun pageValue(key: String): String? = null
+
+    /** Loads an island's content from the server; null when it can't be loaded. */
+    suspend fun loadIsland(route: String): Component? = null
 }
 
 @Composable
@@ -219,6 +223,8 @@ private fun BuiltInComponent(
         ComponentType.GRID -> GridComponent(component, actions, modifier)
 
         ComponentType.TABLE -> TableComponent(component, actions, modifier)
+
+        ComponentType.ISLAND -> IslandComponent(component, actions, modifier)
 
         ComponentType.IMAGE_SWIPER -> ImageSwiperComponent(component, actions, modifier)
 
@@ -367,6 +373,46 @@ private fun GridComponent(component: Component, actions: ComponentActions, modif
                     }
                     repeat(columns - rowChildren.size) { Box(Modifier.weight(1f)) {} }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * An island loads its section from the server on its own, after the page is
+ * already on screen and interactive. While waiting it shows the server's
+ * localised label, so the placeholder speaks the user's language.
+ */
+@Composable
+private fun IslandComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    var content by remember(component.id) { mutableStateOf<Component?>(null) }
+    var failed by remember(component.id) { mutableStateOf(false) }
+    var attempt by remember(component.id) { mutableIntStateOf(0) }
+
+    LaunchedEffect(component.id, attempt) {
+        failed = false
+        val loaded = actions.loadIsland(component.islandRoute.orEmpty())
+        content = loaded
+        failed = loaded == null
+    }
+
+    Box(modifier.applyStyle(component.style, useBackground = false)) {
+        val loaded = content
+        when {
+            loaded != null -> ComponentRenderer(loaded, actions)
+            failed -> Text(
+                "Couldn't load this section - tap to retry",
+                Modifier.clickable { attempt++ }.padding(8.dp),
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 13.sp,
+            )
+            else -> Row(
+                Modifier.fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                ExpressiveLoadingIndicator(Modifier.size(20.dp))
+                Text(component.stringData(), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
         }
     }
