@@ -18,7 +18,6 @@ The example pages get their data from a `BackendApi`. The Vercel deployment uses
 | `client/` | Kotlin Multiplatform client: `app/` is the Android app, `shared/` holds the Compose UI and logic for Android, desktop, iOS and web |
 | `server/` | Ktor server serving SDUI pages, proxying auth to the backend |
 | `backend/` | Ktor backend with JWT auth and profile storage (MongoDB) |
-| `examples/irene/` | The original Irene demo app (`client` + `backend`), kept for reference |
 
 All Kotlin/Gradle projects are independent builds with their own Gradle wrapper and version catalog
 (`gradle/libs.versions.toml`).
