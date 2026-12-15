@@ -1,11 +1,17 @@
 package sdui_frontend.domain
 
 import kotlinx.serialization.Serializable
+import kotlin.math.roundToInt
+
+/** How an article is sold: single pieces or cut-to-length by the meter. */
+@Serializable
+enum class ProductUnit { PIECE, METER }
 
 @Serializable
 data class Product(
     val id: String,
     val name: String,
+    /** Price per [unit] (per piece or per meter). */
     val priceCents: Int,
     val imageUrl: String,
     /** Article number incl. variant, e.g. "5766/00". */
@@ -18,14 +24,21 @@ data class Product(
     val kind: String = "product",
     /** Short factual detail line (dimensions/material). */
     val detail: String = "",
+    /** Sold by the piece (default) or by the meter (fabric, veneer, cables). */
+    val unit: ProductUnit = ProductUnit.PIECE,
 ) {
     val price: String get() = priceCents.toEuro()
     val articleLabel: String get() = if (articleNo.isBlank()) "" else "$articleNo · Rev. $version"
+
+    /** Whole pieces are discrete; meters can be fractional. */
+    fun normalizeQuantity(quantity: Double): Double =
+        if (unit == ProductUnit.PIECE) quantity.roundToInt().coerceAtLeast(1).toDouble()
+        else quantity.coerceAtLeast(0.1)
 }
 
 @Serializable
-data class CartLine(val product: Product, val quantity: Int, val variant: String? = null) {
-    val subtotalCents: Int get() = product.priceCents * quantity
+data class CartLine(val product: Product, val quantity: Double, val variant: String? = null) {
+    val subtotalCents: Int get() = (product.priceCents * quantity).roundToInt()
 }
 
 @Serializable
@@ -97,7 +110,15 @@ data class Customer(
 )
 
 @Serializable
-data class InvoiceLine(val name: String, val quantity: Int, val priceCents: Int)
+data class InvoiceLine(
+    val name: String,
+    val quantity: Double,
+    /** Price per [unit]. */
+    val priceCents: Int,
+    val unit: ProductUnit = ProductUnit.PIECE,
+) {
+    val totalCents: Int get() = (priceCents * quantity).roundToInt()
+}
 
 @Serializable
 enum class InvoiceStatus { PAID, OPEN, OVERDUE }
@@ -327,3 +348,18 @@ data class OvertimeAccount(
 )
 
 fun Int.toEuro(): String = "%.2f €".format(this / 100.0)
+
+/**
+ * Quantity as shown to users: whole numbers plain ("2"), fractions with up to
+ * two decimals and a comma ("2,5" / "1,25") - locale-independent on purpose.
+ */
+fun Double.toQuantityLabel(): String {
+    val hundredths = kotlin.math.round(this * 100).toInt()
+    val whole = hundredths / 100
+    val fraction = hundredths % 100
+    return when {
+        fraction == 0 -> whole.toString()
+        fraction % 10 == 0 -> "$whole,${fraction / 10}"
+        else -> "$whole,${fraction.toString().padStart(2, '0')}"
+    }
+}

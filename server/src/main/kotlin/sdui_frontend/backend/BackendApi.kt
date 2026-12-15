@@ -40,7 +40,8 @@ interface BackendApi {
     suspend fun products(): List<Product>
     suspend fun product(id: String): Product?
     suspend fun cart(): List<CartLine>
-    suspend fun addToCart(productId: String, quantity: Int = 1, variant: String? = null)
+    /** [quantity] in the article's unit: whole pieces or fractional meters. */
+    suspend fun addToCart(productId: String, quantity: Double = 1.0, variant: String? = null)
     suspend fun removeFromCart(productId: String)
     /** Currently applied cart discount in percent (0 = none). */
     suspend fun cartDiscountPercent(): Int = 0

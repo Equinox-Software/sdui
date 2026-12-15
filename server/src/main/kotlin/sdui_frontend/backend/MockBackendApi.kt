@@ -1,5 +1,6 @@
 package sdui_frontend.backend
 
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -15,6 +16,7 @@ import sdui_frontend.domain.Notification
 import sdui_frontend.domain.PickingStatus
 import sdui_frontend.domain.WarehouseEvent
 import sdui_frontend.domain.Product
+import sdui_frontend.domain.ProductUnit
 import sdui_frontend.domain.StorageLocation
 import sdui_frontend.domain.Agreement
 import sdui_frontend.domain.Customer
@@ -61,6 +63,11 @@ class MockBackendApi : BackendApi {
         Product("bed-ruh", "Ruh upholstered bed 180×200", 119_900, IMAGES[1], "8012/18", "C", "Sleeping", detail = "180 × 200 cm · bouclé cream"),
         Product("desk-flex", "Flex height-adjustable desk", 59_900, IMAGES[2], "9020/03", "E", "Office", detail = "160 × 80 cm · memory controller"),
         Product("lamp-halo", "Halo arc floor lamp", 19_900, IMAGES[3], "6640/01", "A", "Living", detail = "Dimmer, 2700 K"),
+        // Cut-to-length goods: sold by the meter, quantity can be fractional.
+        Product("fabric-nord", "Nord linen fabric", 3_490, IMAGES[1], "2210/01", "A", "Living",
+            detail = "100% linen, 140 cm wide · cut to length", unit = ProductUnit.METER),
+        Product("oak-veneer", "Oak veneer, oiled", 1_290, IMAGES[2], "5520/04", "B", "Material",
+            detail = "0,6 mm veneer · sold by the meter", unit = ProductUnit.METER),
         // Bookable service articles (kind = "service").
         Product("svc-delivery-assembly", "Delivery + assembly (per room)", 12_900, IMAGES[0], "SVC-01", "A", "Service", kind = "service", detail = "Two-person team, placement in the room of choice"),
         Product("svc-removal", "Old furniture removal", 7_900, IMAGES[1], "SVC-02", "A", "Service", kind = "service", detail = "Dismantling + disposal of one large piece"),
@@ -142,19 +149,19 @@ class MockBackendApi : BackendApi {
 
     private val invoiceList = mutableListOf(
         Invoice("INV-2401", "C-4", "Café Morgenrot", 154_800, InvoiceStatus.PAID, "2026-12-13", "paid", "Dining", issuedDaysAgo = 0,
-            lines = listOf(InvoiceLine("Form dining chair", 12, 12_900))),
+            lines = listOf(InvoiceLine("Form dining chair", 12.0, 12_900))),
         Invoice("INV-2402", "C-1", "Familie Berger", 214_800, InvoiceStatus.OPEN, "2026-12-12", "2026-12-26", "Living", payment = "invoice", issuedDaysAgo = 1,
-            lines = listOf(InvoiceLine("Lennart 3-seater sofa", 1, 129_900), InvoiceLine("Delivery + assembly", 1, 12_900))),
+            lines = listOf(InvoiceLine("Lennart 3-seater sofa", 1.0, 129_900), InvoiceLine("Delivery + assembly", 1.0, 12_900))),
         Invoice("INV-2403", "C-2", "Büro Klarheit GmbH", 431_400, InvoiceStatus.OVERDUE, "2026-11-20", "2026-12-04", "Office", payment = "invoice", issuedDaysAgo = 23,
-            lines = listOf(InvoiceLine("Flex height-adjustable desk", 6, 59_900), InvoiceLine("Form dining chair", 6, 12_900))),
+            lines = listOf(InvoiceLine("Flex height-adjustable desk", 6.0, 59_900), InvoiceLine("Form dining chair", 6.0, 12_900))),
         Invoice("INV-2404", "C-3", "Hotel Seewinkel", 959_200, InvoiceStatus.PAID, "2026-12-10", "paid", "Sleeping", issuedDaysAgo = 3,
-            lines = listOf(InvoiceLine("Ruh upholstered bed 180×200", 8, 119_900))),
+            lines = listOf(InvoiceLine("Ruh upholstered bed 180×200", 8.0, 119_900))),
         Invoice("INV-2405", "C-1", "Familie Berger", 84_900, InvoiceStatus.OPEN, "2026-12-11", "on delivery", "Dining", issuedDaysAgo = 2,
-            lines = listOf(InvoiceLine("Aura solid-oak dining table", 1, 84_900))),
+            lines = listOf(InvoiceLine("Aura solid-oak dining table", 1.0, 84_900), InvoiceLine("Nord linen fabric", 2.5, 3_490, ProductUnit.METER))),
         Invoice("INV-2406", "C-5", "Kindergarten Regenbogen", 38_700, InvoiceStatus.PAID, "2026-12-05", "paid", "Living", issuedDaysAgo = 8,
-            lines = listOf(InvoiceLine("Form dining chair", 3, 12_900))),
+            lines = listOf(InvoiceLine("Form dining chair", 3.0, 12_900))),
         Invoice("INV-2398", "C-3", "Hotel Seewinkel", 149_900, InvoiceStatus.PAID, "2026-11-28", "paid", "Sleeping", issuedDaysAgo = 15,
-            lines = listOf(InvoiceLine("Nord sliding-door wardrobe", 1, 149_900))),
+            lines = listOf(InvoiceLine("Nord sliding-door wardrobe", 1.0, 149_900))),
     )
     private var invoiceCounter = 2406
 
@@ -168,6 +175,7 @@ class MockBackendApi : BackendApi {
         InventoryItem("desk-flex", "Flex height-adjustable desk", "Office", "WH-2", "A-02-1", onHand = 9, reorderLevel = 3, supplierId = "SUP-3"),
         InventoryItem("lamp-halo", "Halo arc floor lamp", "Living", "WH-2", "A-02-2", onHand = 2, reorderLevel = 4, supplierId = "SUP-3"),
         InventoryItem("oak-veneer", "Oak veneer sheet (material)", "Material", "WH-1", "H-01", onHand = 36, reorderLevel = 10, supplierId = "SUP-1"),
+        InventoryItem("fabric-nord", "Nord linen fabric", "Living", "WH-1", "C-01-1", onHand = 42, reorderLevel = 10, supplierId = "SUP-2"),
         InventoryItem("hinge-softclose", "Soft-close hinge (material)", "Material", "WH-1", "H-02", onHand = 14, reorderLevel = 20, supplierId = "SUP-3"),
         InventoryItem("kitchen-alpen", "Kitchen Alpen Oak (made-to-order)", "Kitchen", "WH-1", "W-01", onHand = 1, reorderLevel = 1, supplierId = "SUP-1"),
     )
@@ -263,12 +271,13 @@ class MockBackendApi : BackendApi {
 
     override suspend fun cart(): List<CartLine> = mutex.withLock { cart.values.toList() }
 
-    override suspend fun addToCart(productId: String, quantity: Int, variant: String?) = mutex.withLock {
+    override suspend fun addToCart(productId: String, quantity: Double, variant: String?) = mutex.withLock {
         val product = catalog.firstOrNull { it.id == productId } ?: return@withLock
         val key = if (variant.isNullOrBlank()) productId else "$productId|$variant"
+        val amount = product.normalizeQuantity(quantity)
         val existing = cart[key]
-        cart[key] = existing?.copy(quantity = (existing.quantity + quantity).coerceIn(1, 99))
-            ?: CartLine(product, quantity.coerceIn(1, 99), variant?.takeIf { it.isNotBlank() })
+        cart[key] = existing?.copy(quantity = product.normalizeQuantity(existing.quantity + amount).coerceAtMost(99.0))
+            ?: CartLine(product, amount.coerceAtMost(99.0), variant?.takeIf { it.isNotBlank() })
     }
 
     override suspend fun removeFromCart(productId: String) = mutex.withLock {
@@ -304,10 +313,13 @@ class MockBackendApi : BackendApi {
         lines.filter { it.product.kind == "product" }.forEach { line ->
             val index = inventoryList.indexOfFirst { it.sku == line.product.id }
             if (index >= 0) {
+                // Stock counts whole units (pieces or meters); fractional meter
+                // sales consume at least one whole unit.
+                val taken = line.quantity.roundToInt().coerceAtLeast(1)
                 val item = inventoryList[index]
-                inventoryList[index] = item.copy(onHand = (item.onHand - line.quantity).coerceAtLeast(0))
+                inventoryList[index] = item.copy(onHand = (item.onHand - taken).coerceAtLeast(0))
                 movementList += StockMovement(
-                    "M-${++movementCounter}", line.product.id, "SALE", -line.quantity,
+                    "M-${++movementCounter}", line.product.id, "SALE", -taken,
                     "Order ${order.id}", todayLabel(),
                 )
             }
@@ -336,7 +348,8 @@ class MockBackendApi : BackendApi {
                 InvoiceLine(
                     name = line.product.name + (line.variant?.let { " ($it)" } ?: ""),
                     quantity = line.quantity,
-                    priceCents = if (line.quantity > 0) line.subtotalCents / line.quantity else line.subtotalCents,
+                    priceCents = line.product.priceCents,
+                    unit = line.product.unit,
                 )
             },
         )

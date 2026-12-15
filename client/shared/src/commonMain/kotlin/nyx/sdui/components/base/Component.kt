@@ -22,8 +22,18 @@ data class Component(
     /** Show only when this page-data key is set (and, with [visibleEquals], equals it). */
     val visibleWhen: String? = null,
     val visibleEquals: String? = null,
-    /** Choices for DROPDOWN components. */
+    /** Choices for DROPDOWN / RADIO_GROUP components. */
     val options: List<String>? = null,
+    /**
+     * SELECTABLE_ROW only: page-data key holding the comma-separated keys of
+     * the selected rows in this group (the row's own key is [dataKey] ?: [id]).
+     */
+    val selectGroup: String? = null,
+    /**
+     * DROPDOWN only: on change, also write the chosen value to every key listed
+     * in this page-data key (bulk edit of the selection).
+     */
+    val applyToSelection: String? = null,
     // --- page metadata (meaningful on the root component) ---
     val title: String? = null,
     /** Auto-reload the page every N seconds; null/0 = off. */

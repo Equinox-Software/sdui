@@ -18,7 +18,8 @@ data class PosUiState(
     val products: List<Product>,
     val services: List<Product>,
     val room: String?,
-    val cartSize: Int,
+    /** Sum of the cart quantities (pieces whole, meters fractional). */
+    val cartSize: Double,
     val cartTotalCents: Int,
     val stockById: Map<String, InventoryItem?>,
 )
@@ -104,7 +105,9 @@ class CartViewModel(private val api: BackendApi) : PageViewModel<CartUiState> {
         // when untouched, so fall back to the displayed default ("Oak oiled").
         // Plain list adds carry no finish key at all and stay variant-free.
         val finish = input.stringOrBlank("finish") ?: if (input.has("finish")) "Oak oiled" else null
-        input.stringOrNull("add")?.let { api.addToCart(it, input.int("qty", 1), finish) }
+        // Quantity is decimal: meters can be cut to length, pieces are rounded
+        // to whole units by the backend.
+        input.stringOrNull("add")?.let { api.addToCart(it, input.double("qty", 1.0), finish) }
         input.stringOrNull("remove")?.let { api.removeFromCart(it) }
         val appliedPercent = input.stringOrNull("discount-code")
             ?.let { api.applyDiscount(it) }

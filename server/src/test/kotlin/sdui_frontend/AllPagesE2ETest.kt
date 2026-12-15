@@ -25,7 +25,7 @@ class AllPagesE2ETest {
     private val deps = testDependencies()
 
     private fun AppComponent.texts(): List<String> =
-        (listOfNotNull(data?.jsonPrimitive?.content) +
+        (listOfNotNull((data as? kotlinx.serialization.json.JsonPrimitive)?.content) +
             children.orEmpty().flatMap { it.texts() }).filter { it.isNotBlank() }
 
     private fun AppComponent.all(): List<AppComponent> =

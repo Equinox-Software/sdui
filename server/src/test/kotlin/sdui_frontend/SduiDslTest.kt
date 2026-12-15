@@ -10,6 +10,7 @@ import sdui_frontend.ui.dsl.Modifier
 import sdui_frontend.ui.dsl.Text
 import sdui_frontend.ui.dsl.carry
 import sdui_frontend.ui.dsl.carryAll
+import sdui_frontend.ui.dsl.dialog
 import sdui_frontend.ui.dsl.navigate
 import sdui_frontend.ui.type.ComponentType
 import kotlin.test.Test
@@ -112,6 +113,64 @@ class SduiDslTest {
 
         val payment = page.children?.get(1)?.action?.request
         assertEquals("5", payment?.parameters?.get("amount"))
+    }
+
+    @Test
+    fun `radio group binds its options to the key`() {
+        val page = Column { RadioGroup("size", listOf("S", "M"), selected = "S", label = "Size") }
+
+        val radio = page.children?.single()
+        assertEquals(ComponentType.RADIO_GROUP, radio?.type)
+        assertEquals(listOf("S", "M"), radio?.options)
+        assertEquals("size", radio?.dataKey)
+        assertEquals("S", radio?.data?.jsonPrimitive?.content)
+        assertEquals("Size", radio?.label)
+    }
+
+    @Test
+    fun `dialog content is a normal component tree sharing the page data`() {
+        val action = CAction()
+        action.dialog(
+            title = "Edit",
+            content = {
+                SelectableRow("row-1", "selected") { Text("Row 1") }
+                Dropdown("bulk", listOf("A", "B"), applyToSelection = "selected")
+            },
+        ) { carry("bulk") }
+
+        val dialog = action.dialog!!
+        val content = dialog.content?.children.orEmpty()
+        assertEquals(ComponentType.SELECTABLE_ROW, content[0].type)
+        assertEquals("row-1", content[0].dataKey)
+        assertEquals("selected", content[0].selectGroup)
+        assertEquals(ComponentType.DROPDOWN, content[1].type)
+        assertEquals("selected", content[1].applyToSelection)
+        assertEquals(listOf("bulk"), dialog.confirm?.keys)
+    }
+
+    @Test
+    fun `table packs columns rows and selection into its data`() {
+        val page = Column {
+            Table(
+                columns = listOf(
+                    sdui_frontend.ui.component.TableColumn("name", "Name"),
+                    sdui_frontend.ui.component.TableColumn("on", "On", kind = "switch"),
+                ),
+                rows = listOf(sdui_frontend.ui.component.TableRow("r1", mapOf("name" to "Chair", "on" to "true"))),
+                selectionKey = "picked",
+            )
+        }
+
+        val table = page.children?.single()
+        assertEquals(ComponentType.TABLE, table?.type)
+        val data = kotlinx.serialization.json.Json.decodeFromJsonElement(
+            sdui_frontend.ui.component.TableData.serializer(),
+            table!!.data!!,
+        )
+        assertEquals(listOf("name", "on"), data.columns.map { it.key })
+        assertEquals("switch", data.columns[1].kind)
+        assertEquals("Chair", data.rows.single().cells["name"])
+        assertEquals("picked", data.selectionKey)
     }
 
     @Test

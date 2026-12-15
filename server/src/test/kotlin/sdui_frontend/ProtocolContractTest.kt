@@ -70,6 +70,7 @@ class ProtocolContractTest {
         ComponentType.EDIT_TEXT, ComponentType.SIGNATURE, ComponentType.CHECKBOX,
         ComponentType.SWITCH, ComponentType.SLIDER, ComponentType.DROPDOWN,
         ComponentType.DATE, ComponentType.IMAGE_CAPTURE, ComponentType.CHIP_GROUP,
+        ComponentType.RADIO_GROUP,
     )
 
     private val missingKey = Regex("""^[a-z][a-zA-Z0-9_]*\.[a-zA-Z0-9_.]+$""")
@@ -175,7 +176,10 @@ class ProtocolContractTest {
     }
 
     private fun AppComponent.all(): List<AppComponent> =
-        listOf(this) + children.orEmpty().flatMap { it.all() }
+        listOf(this) +
+            children.orEmpty().flatMap { it.all() } +
+            // Dialog bodies are part of the page too: their widgets share the page data.
+            action?.dialog?.content?.all().orEmpty()
 
     private fun AppComponent.text(): String? = data?.jsonPrimitive?.content
 
@@ -318,13 +322,17 @@ class ProtocolContractTest {
                 if (!url.startsWith("http://") && !url.startsWith("https://")) problems += "$where IMAGE url is not http(s): '$url'"
             }
             ComponentType.SLIDER -> {
+                // "min:max:value[:step]" - the optional step snaps the client slider.
                 val parts = node.text().orEmpty().split(":").map { it.toFloatOrNull() }
-                if (parts.size != 3 || parts.any { it == null }) {
-                    problems += "$where SLIDER data '${node.text()}' is not min:max:value"
+                if (parts.size !in 3..4 || parts.any { it == null }) {
+                    problems += "$where SLIDER data '${node.text()}' is not min:max:value[:step]"
                 } else {
                     val (min, max, value) = parts.map { it!! }
                     if (min >= max) problems += "$where SLIDER min >= max ($min >= $max)"
                     if (value < min || value > max) problems += "$where SLIDER value $value outside [$min,$max]"
+                    parts.getOrNull(3)?.let { step ->
+                        if (step <= 0f) problems += "$where SLIDER step must be > 0 ($step)"
+                    }
                 }
             }
             ComponentType.DROPDOWN -> {
@@ -411,6 +419,42 @@ class ProtocolContractTest {
                     problems += "$where CHIP_GROUP selected '$selected' not in options"
                 }
                 if (node.dataKey.isNullOrBlank()) problems += "$where CHIP_GROUP has no dataKey"
+            }
+            ComponentType.RADIO_GROUP -> {
+                val options = node.options.orEmpty()
+                if (options.isEmpty()) problems += "$where RADIO_GROUP without options"
+                if (options.distinct().size != options.size) problems += "$where RADIO_GROUP duplicate options: $options"
+                val selected = node.text().orEmpty()
+                if (selected.isNotEmpty() && selected !in options) {
+                    problems += "$where RADIO_GROUP selected '$selected' not in options"
+                }
+                if (node.dataKey.isNullOrBlank()) problems += "$where RADIO_GROUP has no dataKey"
+            }
+            ComponentType.TABLE -> {
+                val table = node.data?.let {
+                    runCatching {
+                        kotlinx.serialization.json.Json.decodeFromJsonElement(
+                            sdui_frontend.ui.component.TableData.serializer(),
+                            it,
+                        )
+                    }.getOrNull()
+                }
+                if (table == null) {
+                    problems += "$where TABLE data is not a TableData payload"
+                } else {
+                    val keys = table.columns.map { it.key }
+                    if (table.columns.isEmpty()) problems += "$where TABLE without columns"
+                    if (keys.distinct().size != keys.size) problems += "$where TABLE duplicate column keys: $keys"
+                    if (table.columns.any { it.title.isBlank() }) problems += "$where TABLE column without title"
+                    table.columns.filter { it.kind !in setOf("text", "check", "switch") }
+                        .forEach { problems += "$where TABLE column '${it.key}' has unknown kind '${it.kind}'" }
+                    val rowIds = table.rows.map { it.id }
+                    if (rowIds.distinct().size != rowIds.size) problems += "$where TABLE duplicate row ids"
+                    table.rows.forEach { row ->
+                        val unknown = row.cells.keys - keys.toSet()
+                        if (unknown.isNotEmpty()) problems += "$where TABLE row '${row.id}' has unknown columns $unknown"
+                    }
+                }
             }
             else -> Unit
         }

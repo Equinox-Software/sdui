@@ -37,6 +37,12 @@ enum class ComponentType {
     /** Row of selectable chips; options + current value bound to dataKey. */
     CHIP_GROUP,
 
+    /** Single-choice radio list; options + current value bound to dataKey. */
+    RADIO_GROUP,
+
+    /** Data table (see TableData): searchable, sortable, pinnable, hideable columns, switch/checkbox cells. */
+    TABLE,
+
     /**
      * Fully custom widget: data carries its name and the client renders it if
      * it registered a spec (see ComponentRegistry.registerCustom). Unknown

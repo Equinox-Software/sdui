@@ -30,33 +30,49 @@ class MockBackendFlowsTest {
     @Test
     fun `cart merges same variant and separates different variants`() = runBlocking {
         val api = MockBackendApi()
-        api.addToCart("sofa-lennart", 1, "Oak oiled")
-        api.addToCart("sofa-lennart", 2, "Oak oiled")
-        api.addToCart("sofa-lennart", 1, "Walnut")
+        api.addToCart("sofa-lennart", 1.0, "Oak oiled")
+        api.addToCart("sofa-lennart", 2.0, "Oak oiled")
+        api.addToCart("sofa-lennart", 1.0, "Walnut")
         val cart = api.cart()
         assertEquals(2, cart.size)
-        assertEquals(3, cart.first { it.variant == "Oak oiled" }.quantity)
-        assertEquals(1, cart.first { it.variant == "Walnut" }.quantity)
+        assertEquals(3.0, cart.first { it.variant == "Oak oiled" }.quantity)
+        assertEquals(1.0, cart.first { it.variant == "Walnut" }.quantity)
         assertEquals(129_900 * 3, cart.first { it.variant == "Oak oiled" }.subtotalCents)
     }
 
     @Test
     fun `cart quantities are clamped between 1 and 99 and unknown products ignored`() = runBlocking {
         val api = MockBackendApi()
-        api.addToCart("chair-form", 0)
-        assertEquals(1, api.cart().single().quantity)
-        api.addToCart("chair-form", 500)
-        assertEquals(99, api.cart().single().quantity)
-        api.addToCart("does-not-exist", 1)
+        api.addToCart("chair-form", 0.0)
+        assertEquals(1.0, api.cart().single().quantity)
+        api.addToCart("chair-form", 500.0)
+        assertEquals(99.0, api.cart().single().quantity)
+        api.addToCart("does-not-exist", 1.0)
         assertEquals(1, api.cart().size)
+    }
+
+    @Test
+    fun `meter articles keep fractional quantities and round the subtotal`() = runBlocking {
+        val api = MockBackendApi()
+        api.addToCart("fabric-nord", 2.5)
+        api.addToCart("fabric-nord", 0.25)
+
+        val line = api.cart().single()
+        assertEquals(sdui_frontend.domain.ProductUnit.METER, line.product.unit)
+        assertEquals(2.75, line.quantity, 0.0001)
+        assertEquals(kotlin.math.round(3_490 * 2.75).toInt(), line.subtotalCents)
+
+        // Pieces stay whole: 1.6 pieces means 2.
+        api.addToCart("chair-form", 1.6)
+        assertEquals(2.0, api.cart().first { it.product.id == "chair-form" }.quantity)
     }
 
     @Test
     fun `removing a product removes all its variants`() = runBlocking {
         val api = MockBackendApi()
-        api.addToCart("bed-ruh", 1, "Bouclé cream")
-        api.addToCart("bed-ruh", 1, "Stone grey fabric")
-        api.addToCart("lamp-halo", 1)
+        api.addToCart("bed-ruh", 1.0, "Bouclé cream")
+        api.addToCart("bed-ruh", 1.0, "Stone grey fabric")
+        api.addToCart("lamp-halo", 1.0)
         api.removeFromCart("bed-ruh")
         assertEquals(listOf("lamp-halo"), api.cart().map { it.product.id })
     }
@@ -75,7 +91,7 @@ class MockBackendFlowsTest {
     fun `checkout with invoice creates open invoice decrements stock and clears discount`() = runBlocking {
         val api = MockBackendApi()
         val before = api.inventoryItem("sofa-lennart")!!.onHand
-        api.addToCart("sofa-lennart", 2, "Walnut")
+        api.addToCart("sofa-lennart", 2.0, "Walnut")
         api.applyDiscount("BERGER10")
         val order = api.checkout("invoice", "C-1")
 
@@ -96,23 +112,23 @@ class MockBackendFlowsTest {
 
     @Test
     fun `prepaid and card checkouts create paid invoices on-delivery stays open`() = runBlocking {
-        val prepaid = MockBackendApi().apply { addToCart("lamp-halo", 1); checkout("prepaid", "C-3") }
+        val prepaid = MockBackendApi().apply { addToCart("lamp-halo", 1.0); checkout("prepaid", "C-3") }
         assertEquals(InvoiceStatus.PAID, prepaid.invoices().last().status)
         assertEquals("C-3", prepaid.invoices().last().customerId)
 
-        val card = MockBackendApi().apply { addToCart("lamp-halo", 1); checkout("card", null) }
+        val card = MockBackendApi().apply { addToCart("lamp-halo", 1.0); checkout("card", null) }
         val cardInvoice = card.invoices().last()
         assertEquals(InvoiceStatus.PAID, cardInvoice.status)
         assertEquals("Walk-in customer", cardInvoice.customerName)
 
-        val cash = MockBackendApi().apply { addToCart("lamp-halo", 1); checkout("on-delivery", "C-4") }
+        val cash = MockBackendApi().apply { addToCart("lamp-halo", 1.0); checkout("on-delivery", "C-4") }
         assertEquals(InvoiceStatus.OPEN, cash.invoices().last().status)
     }
 
     @Test
     fun `service articles sell without touching stock movements`() = runBlocking {
         val api = MockBackendApi()
-        api.addToCart("svc-express", 1)
+        api.addToCart("svc-express", 1.0)
         api.checkout("on-delivery", "C-1")
         val invoice = api.invoices().last()
         assertEquals("Service", invoice.department)
@@ -123,7 +139,7 @@ class MockBackendFlowsTest {
     @Test
     fun `checkout stock never drops below zero`() = runBlocking {
         val api = MockBackendApi()
-        api.addToCart("lamp-halo", 99) // only 2 on hand
+        api.addToCart("lamp-halo", 99.0) // only 2 on hand
         api.checkout("on-delivery", "C-1")
         assertEquals(0, api.inventoryItem("lamp-halo")!!.onHand)
     }
@@ -209,7 +225,7 @@ class MockBackendFlowsTest {
     fun `csv export has a header one row per invoice and quotes commas`() = runBlocking {
         val api = MockBackendApi()
         val customer = api.createCustomer("Max, Lisa", "m@example.de", "1", "x", "y")
-        api.addToCart("lamp-halo", 1)
+        api.addToCart("lamp-halo", 1.0)
         api.checkout("invoice", customer.id)
 
         val csv = api.exportInvoicesCsv().trim()

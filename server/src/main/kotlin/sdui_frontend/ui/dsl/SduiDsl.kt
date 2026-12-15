@@ -246,19 +246,42 @@ class UiScope internal constructor(
         )
     }
 
-    /** Slider bound to [key]; data carries "min:max:value" for the initial range/value. */
-    fun Slider(key: String, min: Float = 0f, max: Float = 100f, value: Float = min, label: String = "", modifier: SduiModifier = Modifier) {
-        parent.children?.add(
-            widget(ComponentType.SLIDER, key, modifier, label, "$min:$max:$value")
-        )
+    /**
+     * Slider bound to [key]; data carries "min:max:value[:step]". With [step]
+     * the client snaps to multiples of it (whole pieces, 10 cm of fabric...).
+     */
+    fun Slider(
+        key: String,
+        min: Float = 0f,
+        max: Float = 100f,
+        value: Float = min,
+        label: String = "",
+        step: Float? = null,
+        modifier: SduiModifier = Modifier,
+    ) {
+        val data = "$min:$max:$value" + (step?.let { ":$it" } ?: "")
+        parent.children?.add(widget(ComponentType.SLIDER, key, modifier, label, data))
     }
 
-    /** Dropdown bound to [key] with [options]; the selected string flows back under [key]. */
-    fun Dropdown(key: String, options: List<String>, selected: String? = null, label: String? = null, modifier: SduiModifier = Modifier) {
+    /**
+     * Dropdown bound to [key] with [options]; the selected string flows back under [key].
+     *
+     * With [applyToSelection] the chosen value is also written to every row key
+     * selected in that selection group - the classic "edit all checked rows" control.
+     */
+    fun Dropdown(
+        key: String,
+        options: List<String>,
+        selected: String? = null,
+        label: String? = null,
+        modifier: SduiModifier = Modifier,
+        applyToSelection: String? = null,
+    ) {
         parent.children?.add(
             widget(ComponentType.DROPDOWN, key, modifier, selected.orEmpty()).apply {
                 this.label = label
                 this.options = options
+                this.applyToSelection = applyToSelection
             }
         )
     }
@@ -347,6 +370,83 @@ class UiScope internal constructor(
                 options = options,
             ),
         )
+    }
+
+    /** Single-choice radio list bound to [key]; the choice flows back under that key. */
+    fun RadioGroup(
+        key: String,
+        options: List<String>,
+        selected: String? = null,
+        label: String? = null,
+        modifier: SduiModifier = Modifier,
+        onClick: (CAction.() -> Unit)? = null,
+    ) {
+        parent.children?.add(
+            AppComponent(
+                id = key,
+                type = ComponentType.RADIO_GROUP,
+                action = onClick?.let { CAction().apply(it) },
+                style = modifier.toCStyle(),
+                data = kotlinx.serialization.json.JsonPrimitive(selected.orEmpty()),
+                dataKey = key,
+                label = label,
+                options = options,
+            ),
+        )
+    }
+
+    /**
+     * Data table: the client renders it with column tools (search, sort, pin,
+     * hide, rearrange) and switch/checkbox cells; values flow back under
+     * "<table id>.<row id>.<column key>" (and the selection under [selectionKey]).
+     */
+    fun Table(
+        columns: List<sdui_frontend.ui.component.TableColumn>,
+        rows: List<sdui_frontend.ui.component.TableRow>,
+        selectionKey: String? = null,
+        modifier: SduiModifier = Modifier,
+    ) {
+        val id = ids.next("table")
+        parent.children?.add(
+            AppComponent(
+                id = id,
+                type = ComponentType.TABLE,
+                style = modifier.toCStyle(),
+                data = sdui_frontend.plugins.pageJson.encodeToJsonElement(
+                    sdui_frontend.ui.component.TableData.serializer(),
+                    sdui_frontend.ui.component.TableData(columns = columns, rows = rows, selectionKey = selectionKey),
+                ),
+            ),
+        )
+    }
+
+    /** Container for [SelectableRow]s (rendered as a plain list). */
+    fun SelectableList(modifier: SduiModifier = Modifier, content: UiScope.() -> Unit = {}) {
+        add(ComponentType.SELECTABLE_LIST, modifier, null, content)
+    }
+
+    /**
+     * One selectable row of a multi-select group: tapping toggles [key] in the
+     * comma-separated [group] selection, so a dropdown with
+     * [applyToSelection][Dropdown] can bulk-edit the selected rows.
+     */
+    fun SelectableRow(
+        key: String,
+        group: String,
+        modifier: SduiModifier = Modifier,
+        action: (CAction.() -> Unit)? = null,
+        content: UiScope.() -> Unit = {},
+    ) {
+        val component = AppComponent(
+            id = key,
+            type = ComponentType.SELECTABLE_ROW,
+            action = action?.let { CAction().apply(it) },
+            style = modifier.toCStyle(),
+            dataKey = key,
+            selectGroup = group,
+        )
+        parent.children?.add(component)
+        UiScope(component, ids).content()
     }
 
     /**

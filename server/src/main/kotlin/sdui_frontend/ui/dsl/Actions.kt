@@ -52,20 +52,36 @@ fun CAction.toast(message: String) {
 /**
  * Ask for confirmation first. [onConfirm] describes what runs after the user
  * taps confirm - usually the navigation/download of the same action chain.
+ *
+ * [content] builds the dialog body as a normal SDUI tree (rows, dropdowns,
+ * inputs...): its widgets share the page data, so values chosen inside the
+ * dialog are available to [onConfirm] (carry them there).
  */
 fun CAction.dialog(
     title: String,
     message: String? = null,
     confirmText: String = "OK",
     cancelText: String = "Cancel",
+    content: (UiScope.() -> Unit)? = null,
     onConfirm: CAction.() -> Unit = {},
 ) {
+    val body = content?.let { build ->
+        val ids = IdGenerator()
+        val root = sdui_frontend.ui.component.AppComponent(
+            id = ids.next("dialog"),
+            type = sdui_frontend.ui.type.ComponentType.VERTICAL,
+            style = sdui_frontend.ui.style.CStyle().apply { spacing = 8 },
+        )
+        UiScope(root, ids).build()
+        root
+    }
     dialog = sdui_frontend.ui.action.DialogSpec(
         title = title,
         message = message,
         confirmText = confirmText,
         cancelText = cancelText,
         confirm = CAction().apply(onConfirm),
+        content = body,
     )
 }
 

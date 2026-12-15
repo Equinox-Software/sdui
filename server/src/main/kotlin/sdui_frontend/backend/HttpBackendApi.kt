@@ -55,7 +55,7 @@ class HttpBackendApi(
     override suspend fun product(id: String): Product? =
         runCatching { client.get("$base/api/pos/products/$id").body<Product>() }.getOrNull()
 
-    override suspend fun addToCart(productId: String, quantity: Int, variant: String?) {
+    override suspend fun addToCart(productId: String, quantity: Double, variant: String?) {
         client.post("$base/api/pos/cart/$productId") {
             contentType(ContentType.Application.Json)
             setBody(mapOf("quantity" to quantity, "variant" to variant))

@@ -189,6 +189,182 @@ class ComponentRendererTest {
     }
 
     @Test
+    fun `radio group reports the chosen option`() {
+        val actions = RecordingActions()
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "size",
+                    type = ComponentType.RADIO_GROUP,
+                    data = JsonPrimitive("S"),
+                    options = listOf("S", "M"),
+                ),
+                actions,
+            )
+        }
+
+        compose.onNodeWithText("M").performClick()
+
+        assertEquals("size" to "M", actions.lastPageData)
+    }
+
+    @Test
+    fun `selectable row toggles its key in the selection group`() {
+        val data = androidx.compose.runtime.mutableStateMapOf<String, Any>()
+        val actions = object : ComponentActions {
+            override fun onPageDataChanged(id: String, value: String) {
+                data[id] = value
+            }
+
+            override fun onAction(action: CAction) {}
+            override fun pageValue(key: String): String? = data[key]?.toString()
+        }
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "row-1",
+                    type = ComponentType.SELECTABLE_ROW,
+                    data = JsonPrimitive("Row one"),
+                    selectGroup = "selection",
+                ),
+                actions,
+            )
+        }
+
+        compose.onNodeWithText("Row one").performClick()
+        compose.waitForIdle()
+        assertEquals("row-1", data["selection"])
+
+        compose.onNodeWithText("Row one").performClick()
+        compose.waitForIdle()
+        assertEquals("", data["selection"])
+    }
+
+    @Test
+    fun `dropdown applies its choice to every selected row`() {
+        val data = androidx.compose.runtime.mutableStateMapOf<String, Any>("selection" to "row-1,row-3")
+        val actions = object : ComponentActions {
+            override fun onPageDataChanged(id: String, value: String) {
+                data[id] = value
+            }
+
+            override fun onAction(action: CAction) {}
+            override fun pageValue(key: String): String? = data[key]?.toString()
+        }
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "bulk",
+                    type = ComponentType.DROPDOWN,
+                    options = listOf("Oak", "Walnut"),
+                    applyToSelection = "selection",
+                ),
+                actions,
+            )
+        }
+
+        compose.onNodeWithText("Select ▾").performClick()
+        compose.onNodeWithText("Walnut").performClick()
+        compose.waitForIdle()
+
+        assertEquals("Walnut", data["bulk"])
+        assertEquals("Walnut", data["row-1"])
+        assertEquals("Walnut", data["row-3"])
+        assertEquals(null, data["row-2"])
+    }
+
+    private fun stateActions(data: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Any>) =
+        object : ComponentActions {
+            override fun onPageDataChanged(id: String, value: String) {
+                data[id] = value
+            }
+
+            override fun onAction(action: CAction) {}
+            override fun pageValue(key: String): String? = data[key]?.toString()
+        }
+
+    @Test
+    fun `table renders rows filters by search and reports switch changes`() {
+        val data = androidx.compose.runtime.mutableStateMapOf<String, Any>()
+        val table = nyx.sdui.components.base.TableData(
+            columns = listOf(
+                nyx.sdui.components.base.TableColumn("name", "Name"),
+                nyx.sdui.components.base.TableColumn("on", "On", kind = "switch"),
+            ),
+            rows = listOf(
+                nyx.sdui.components.base.TableRow("r1", mapOf("name" to "Chair", "on" to "true")),
+                nyx.sdui.components.base.TableRow("r2", mapOf("name" to "Sofa", "on" to "false")),
+            ),
+        )
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "t",
+                    type = ComponentType.TABLE,
+                    data = kotlinx.serialization.json.Json.encodeToJsonElement(
+                        nyx.sdui.components.base.TableData.serializer(),
+                        table,
+                    ),
+                ),
+                stateActions(data),
+            )
+        }
+
+        compose.onNodeWithText("Chair").assertIsDisplayed()
+        compose.onNodeWithText("Sofa").assertIsDisplayed()
+        // Boolean cells report their initial value like any input.
+        compose.waitForIdle()
+        assertEquals("true", data["t.r1.on"])
+
+        // The only toggleable here is the first row's switch.
+        compose.onAllNodes(androidx.compose.ui.test.isToggleable())[0].performClick()
+        compose.waitForIdle()
+        assertEquals("false", data["t.r1.on"])
+
+        // Search filters the rows on the client (case-insensitive; lowercase so
+        // the search field itself doesn't match the cell text assertion).
+        compose.onNode(hasSetTextAction()).performTextInput("sofa")
+        compose.waitForIdle()
+        compose.onNodeWithText("Sofa").assertIsDisplayed()
+        assertTrue(runCatching { compose.onNodeWithText("Chair").assertExists() }.isFailure)
+    }
+
+    @Test
+    fun `table row selection writes the selected ids`() {
+        val data = androidx.compose.runtime.mutableStateMapOf<String, Any>()
+        val table = nyx.sdui.components.base.TableData(
+            columns = listOf(nyx.sdui.components.base.TableColumn("name", "Name")),
+            rows = listOf(
+                nyx.sdui.components.base.TableRow("r1", mapOf("name" to "Chair")),
+                nyx.sdui.components.base.TableRow("r2", mapOf("name" to "Sofa")),
+            ),
+            selectionKey = "picked",
+        )
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "t",
+                    type = ComponentType.TABLE,
+                    data = kotlinx.serialization.json.Json.encodeToJsonElement(
+                        nyx.sdui.components.base.TableData.serializer(),
+                        table,
+                    ),
+                ),
+                stateActions(data),
+            )
+        }
+
+        // [0] is select-all, then one checkbox per row.
+        compose.onAllNodes(androidx.compose.ui.test.isToggleable())[1].performClick()
+        compose.waitForIdle()
+        assertEquals("r1", data["picked"])
+
+        compose.onAllNodes(androidx.compose.ui.test.isToggleable())[2].performClick()
+        compose.waitForIdle()
+        assertEquals("r1,r2", data["picked"])
+    }
+
+    @Test
     fun `bound text shows the page data value`() {
         val data = androidx.compose.runtime.mutableStateMapOf<String, Any>("username" to "live value")
         val actions = object : ComponentActions {

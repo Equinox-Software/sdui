@@ -60,8 +60,39 @@ fun SmallLoadingIndicator(message: String? = null, modifier: Modifier = Modifier
 }
 
 /**
- * The big spinner: the backend itself is waiting for its service and the request
- * is taking unusually long. Full-screen and impossible to miss on purpose.
+ * The big spinner's content (no background of its own), so it can float over a
+ * dimmed page as well as fill the screen.
+ */
+@Composable
+fun BigLoadingIndicator(
+    modifier: Modifier = Modifier,
+    title: String = "Waiting for the service",
+    message: String = "The backend is taking longer than usual - please hang on.",
+) {
+    Column(
+        modifier,
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ExpressiveLoadingIndicator(Modifier.size(80.dp))
+        Text(
+            title,
+            Modifier.padding(top = 24.dp),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            message,
+            Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * The big spinner as a full screen: the backend itself is waiting for its
+ * service and the request is taking unusually long.
  */
 @Composable
 fun BigLoadingScreen(
@@ -69,27 +100,13 @@ fun BigLoadingScreen(
     message: String = "The backend is taking longer than usual - please hang on.",
 ) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
+        BigLoadingIndicator(
             Modifier
                 .fillMaxSize()
                 .padding(32.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            ExpressiveLoadingIndicator(Modifier.size(80.dp))
-            Text(
-                title,
-                Modifier.padding(top = 24.dp),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                message,
-                Modifier.padding(top = 8.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+            title = title,
+            message = message,
+        )
     }
 }
 

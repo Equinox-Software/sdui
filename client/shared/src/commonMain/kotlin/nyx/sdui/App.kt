@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,7 +27,7 @@ import nyx.sdui.components.base.CAction
 import nyx.sdui.hardware.CapabilityResult
 import nyx.sdui.hardware.QrScanner
 import nyx.sdui.screens.ErrorScreen
-import nyx.sdui.screens.BigLoadingScreen
+import nyx.sdui.screens.BigLoadingIndicator
 import nyx.sdui.screens.LoadingScreen
 import nyx.sdui.screens.SmallLoadingIndicator
 import nyx.sdui.screens.ServerSelectionScreen
@@ -192,32 +192,37 @@ fun SduiApp(
                         exportStatus = errorReportStatus,
                     )
 
-                    current.page != null -> Column(
-                        Modifier
-                            .align(Alignment.TopCenter)
-                            .widthIn(max = 840.dp)
-                            .fillMaxHeight(),
-                    ) {
-                        if (current.offlineShowingCache) {
-                            Text(
-                                "Showing a saved copy - you're offline. We'll refresh as soon as the server is reachable again.",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(androidx.compose.material3.MaterialTheme.colorScheme.errorContainer)
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                            )
+                    else -> Box(Modifier.fillMaxSize()) {
+                        current.page?.let { page ->
+                            Column(
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .widthIn(max = 840.dp)
+                                    .fillMaxHeight(),
+                            ) {
+                                if (current.offlineShowingCache) {
+                                    Text(
+                                        "Showing a saved copy - you're offline. We'll refresh as soon as the server is reachable again.",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(androidx.compose.material3.MaterialTheme.colorScheme.errorContainer)
+                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                ComponentRenderer(component = page, actions = actions)
+                            }
                         }
-                        ComponentRenderer(
-                            component = current.page,
-                            actions = actions,
-                        )
-                    }
-
-                    current.loadingSlow -> BigLoadingScreen()
-
-                    else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        SmallLoadingIndicator(message = "Waiting for the backend\u2026")
+                        // A request in flight dims the page and blocks it, with the
+                        // small spinner (or the big one once the backend is slow)
+                        // floating on top - no separate loading page.
+                        if (current.loading) {
+                            LoadingOverlay(slow = current.loadingSlow)
+                        } else if (current.page == null) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                SmallLoadingIndicator(message = "Waiting for the backend\u2026")
+                            }
+                        }
                     }
                 }
 
@@ -226,7 +231,18 @@ fun SduiApp(
                     androidx.compose.material3.AlertDialog(
                         onDismissRequest = { pendingDialogAction = null },
                         title = { Text(dialog.title) },
-                        text = dialog.message?.let { { Text(it) } },
+                        text = if (dialog.message != null || dialog.content != null) {
+                            {
+                                androidx.compose.foundation.layout.Column {
+                                    dialog.message?.let { Text(it) }
+                                    dialog.content?.let { content ->
+                                        ComponentRenderer(content, actions)
+                                    }
+                                }
+                            }
+                        } else {
+                            null
+                        },
                         confirmButton = {
                             TextButtonCompat(dialog.confirmText) {
                                 pendingDialogAction = null
@@ -270,14 +286,6 @@ fun SduiApp(
                     }
                 }
 
-                if (current.loading && current.page != null && current.error == null) {
-                    LinearProgressIndicator(
-                        Modifier
-                            .align(Alignment.TopCenter)
-                            .fillMaxWidth(),
-                    )
-                }
-
                 if (showSettings) {
                     SettingsScreen(
                         username = viewModel.username,
@@ -311,6 +319,49 @@ fun SduiApp(
             )
         }
     }
+    }
+}
+
+/**
+ * Swallows every pointer event before it reaches the page below, so the dimmed
+ * content is visible but non-interactive while a request runs.
+ */
+private fun Modifier.blockPointerInput(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            awaitPointerEvent().changes.forEach { it.consume() }
+        }
+    }
+}
+
+/**
+ * Loading state drawn on top of the page instead of replacing it: a scrim that
+ * blocks interaction, plus the small spinner (or the big, unmissable one once
+ * the backend has been waiting for its service for a while).
+ */
+@Composable
+private fun LoadingOverlay(slow: Boolean) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .blockPointerInput()
+            .background(androidx.compose.material3.MaterialTheme.colorScheme.scrim.copy(alpha = 0.30f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,
+            tonalElevation = 6.dp,
+            shadowElevation = 6.dp,
+        ) {
+            if (slow) {
+                BigLoadingIndicator(Modifier.padding(28.dp))
+            } else {
+                SmallLoadingIndicator(
+                    message = "Waiting for the backend\u2026",
+                    modifier = Modifier.padding(20.dp),
+                )
+            }
+        }
     }
 }
 

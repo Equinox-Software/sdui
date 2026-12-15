@@ -18,7 +18,9 @@ import sdui_frontend.viewmodel.CheckoutViewModel
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.domain.InventoryItem
 import sdui_frontend.domain.InvoiceStatus
+import sdui_frontend.domain.ProductUnit
 import sdui_frontend.domain.toEuro
+import sdui_frontend.domain.toQuantityLabel
 import sdui_frontend.i18n.Messages
 import sdui_frontend.ui.action.CAction
 import sdui_frontend.ui.component.AppComponent
@@ -210,10 +212,11 @@ fun invoiceDetailView(messages: Messages, state: InvoiceDetailUiState): AppCompo
             invoice.lines.forEach { line ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        "${line.name} ×${line.quantity}",
+                        "${line.name} ×${line.quantity.toQuantityLabel()}" +
+                            if (line.unit == ProductUnit.METER) " " + messages["shop.unit.meter"] else "",
                         Modifier.color(C_INK).fontSize(14).weight(1f),
                     )
-                    Text((line.priceCents * line.quantity).toEuro(), Modifier.color(C_INK).fontSize(14).bold())
+                    Text(line.totalCents.toEuro(), Modifier.color(C_INK).fontSize(14).bold())
                 }
             }
         }

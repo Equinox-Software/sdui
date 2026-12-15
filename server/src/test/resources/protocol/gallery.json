@@ -27,6 +27,8 @@
     "visibleWhen": null,
     "visibleEquals": null,
     "options": null,
+    "selectGroup": null,
+    "applyToSelection": null,
     "title": "Component gallery",
     "refreshSeconds": 60,
     "cacheSeconds": 300,
@@ -60,6 +62,8 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
@@ -88,6 +92,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -116,6 +122,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -145,6 +153,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -178,6 +188,8 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
@@ -212,6 +224,8 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
@@ -246,6 +260,8 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
@@ -282,6 +298,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -300,6 +318,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -329,6 +349,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -358,6 +380,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -403,6 +427,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -432,6 +458,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -468,6 +496,8 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
@@ -502,6 +532,8 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
@@ -519,6 +551,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -537,6 +571,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -566,6 +602,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -584,6 +622,8 @@
                     "visibleWhen": "gallery-agree",
                     "visibleEquals": "true",
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -612,6 +652,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -650,6 +692,8 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
@@ -684,6 +728,8 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
@@ -717,6 +763,8 @@
                         "Hamburg",
                         "Köln"
                     ],
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -750,6 +798,8 @@
                         "B",
                         "C"
                     ],
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -768,6 +818,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -797,6 +849,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -805,41 +859,7 @@
             ]
         },
         {
-            "id": "text-19",
-            "type": "TEXT",
-            "action": null,
-            "style": {
-                "padding": [
-                    0,
-                    14,
-                    0,
-                    4
-                ],
-                "color": 4280032031,
-                "width": null,
-                "height": null,
-                "fontSize": 19,
-                "bold": true,
-                "corner": null,
-                "spacing": null,
-                "weight": null,
-                "center": null
-            },
-            "data": "Media",
-            "dataKey": null,
-            "label": null,
-            "live": null,
-            "validation": null,
-            "visibleWhen": null,
-            "visibleEquals": null,
-            "options": null,
-            "title": null,
-            "refreshSeconds": null,
-            "cacheSeconds": null,
-            "children": []
-        },
-        {
-            "id": "vertical-20",
+            "id": "vertical-19",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -867,12 +887,1011 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-21",
+                    "id": "gallery-radio",
+                    "type": "RADIO_GROUP",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": null,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "Small",
+                    "dataKey": "gallery-radio",
+                    "label": "Choose a size",
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": [
+                        "Small",
+                        "Medium",
+                        "Large"
+                    ],
+                    "selectGroup": null,
+                    "applyToSelection": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "text-20",
+                    "type": "TEXT",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": 4284895396,
+                        "width": null,
+                        "height": null,
+                        "fontSize": 15,
+                        "bold": true,
+                        "corner": null,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "",
+                    "dataKey": "gallery-radio",
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                }
+            ]
+        },
+        {
+            "id": "text-21",
+            "type": "TEXT",
+            "action": null,
+            "style": {
+                "padding": [
+                    0,
+                    14,
+                    0,
+                    4
+                ],
+                "color": 4280032031,
+                "width": null,
+                "height": null,
+                "fontSize": 19,
+                "bold": true,
+                "corner": null,
+                "spacing": null,
+                "weight": null,
+                "center": null
+            },
+            "data": "Composite: bulk editor",
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": []
+        },
+        {
+            "id": "text-22",
+            "type": "TEXT",
+            "action": null,
+            "style": {
+                "padding": null,
+                "color": 4284636017,
+                "width": null,
+                "height": null,
+                "fontSize": 13,
+                "bold": null,
+                "corner": null,
+                "spacing": null,
+                "weight": null,
+                "center": null
+            },
+            "data": "A dialog with selectable rows - the dropdown at the bottom edits every selected row at once.",
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": []
+        },
+        {
+            "id": "vertical-23",
+            "type": "VERTICAL",
+            "action": null,
+            "style": {
+                "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                ],
+                "color": 4294242298,
+                "width": -1,
+                "height": null,
+                "fontSize": null,
+                "bold": null,
+                "corner": 20,
+                "spacing": 8,
+                "weight": null,
+                "center": null
+            },
+            "data": null,
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": [
+                {
+                    "id": "button-24",
+                    "type": "BUTTON",
+                    "action": {
+                        "click": null,
+                        "navigate": null,
+                        "select": null,
+                        "keys": null,
+                        "payload": {},
+                        "request": null,
+                        "download": null,
+                        "dialog": {
+                            "title": "Edit the selected articles",
+                            "message": null,
+                            "confirmText": "OK",
+                            "cancelText": "Cancel",
+                            "confirm": {
+                                "click": null,
+                                "navigate": null,
+                                "select": null,
+                                "keys": null,
+                                "payload": {},
+                                "request": null,
+                                "download": null,
+                                "dialog": null,
+                                "toast": "Colours applied",
+                                "bottomSheet": null
+                            },
+                            "content": {
+                                "id": "dialog-0",
+                                "type": "VERTICAL",
+                                "action": null,
+                                "style": {
+                                    "padding": null,
+                                    "color": null,
+                                    "width": null,
+                                    "height": null,
+                                    "fontSize": null,
+                                    "bold": null,
+                                    "corner": null,
+                                    "spacing": 8,
+                                    "weight": null,
+                                    "center": null
+                                },
+                                "data": null,
+                                "dataKey": null,
+                                "label": null,
+                                "live": null,
+                                "validation": null,
+                                "visibleWhen": null,
+                                "visibleEquals": null,
+                                "options": null,
+                                "selectGroup": null,
+                                "applyToSelection": null,
+                                "title": null,
+                                "refreshSeconds": null,
+                                "cacheSeconds": null,
+                                "children": [
+                                    {
+                                        "id": "text-1",
+                                        "type": "TEXT",
+                                        "action": null,
+                                        "style": {
+                                            "padding": null,
+                                            "color": 4284636017,
+                                            "width": null,
+                                            "height": null,
+                                            "fontSize": 12,
+                                            "bold": null,
+                                            "corner": null,
+                                            "spacing": null,
+                                            "weight": null,
+                                            "center": null
+                                        },
+                                        "data": "Tap rows to select them, then choose a colour below.",
+                                        "dataKey": null,
+                                        "label": null,
+                                        "live": null,
+                                        "validation": null,
+                                        "visibleWhen": null,
+                                        "visibleEquals": null,
+                                        "options": null,
+                                        "selectGroup": null,
+                                        "applyToSelection": null,
+                                        "title": null,
+                                        "refreshSeconds": null,
+                                        "cacheSeconds": null,
+                                        "children": []
+                                    },
+                                    {
+                                        "id": "selectable_list-2",
+                                        "type": "SELECTABLE_LIST",
+                                        "action": null,
+                                        "style": {
+                                            "padding": null,
+                                            "color": null,
+                                            "width": -1,
+                                            "height": null,
+                                            "fontSize": null,
+                                            "bold": null,
+                                            "corner": null,
+                                            "spacing": null,
+                                            "weight": null,
+                                            "center": null
+                                        },
+                                        "data": null,
+                                        "dataKey": null,
+                                        "label": null,
+                                        "live": null,
+                                        "validation": null,
+                                        "visibleWhen": null,
+                                        "visibleEquals": null,
+                                        "options": null,
+                                        "selectGroup": null,
+                                        "applyToSelection": null,
+                                        "title": null,
+                                        "refreshSeconds": null,
+                                        "cacheSeconds": null,
+                                        "children": [
+                                            {
+                                                "id": "bulk-color-1",
+                                                "type": "SELECTABLE_ROW",
+                                                "action": null,
+                                                "style": {
+                                                    "padding": null,
+                                                    "color": null,
+                                                    "width": -1,
+                                                    "height": null,
+                                                    "fontSize": null,
+                                                    "bold": null,
+                                                    "corner": null,
+                                                    "spacing": null,
+                                                    "weight": null,
+                                                    "center": null
+                                                },
+                                                "data": null,
+                                                "dataKey": "bulk-color-1",
+                                                "label": null,
+                                                "live": null,
+                                                "validation": null,
+                                                "visibleWhen": null,
+                                                "visibleEquals": null,
+                                                "options": null,
+                                                "selectGroup": "bulk-selected",
+                                                "applyToSelection": null,
+                                                "title": null,
+                                                "refreshSeconds": null,
+                                                "cacheSeconds": null,
+                                                "children": [
+                                                    {
+                                                        "id": "horizontal-3",
+                                                        "type": "HORIZONTAL",
+                                                        "action": null,
+                                                        "style": {
+                                                            "padding": null,
+                                                            "color": null,
+                                                            "width": -1,
+                                                            "height": null,
+                                                            "fontSize": null,
+                                                            "bold": null,
+                                                            "corner": null,
+                                                            "spacing": 8,
+                                                            "weight": null,
+                                                            "center": null
+                                                        },
+                                                        "data": null,
+                                                        "dataKey": null,
+                                                        "label": null,
+                                                        "live": null,
+                                                        "validation": null,
+                                                        "visibleWhen": null,
+                                                        "visibleEquals": null,
+                                                        "options": null,
+                                                        "selectGroup": null,
+                                                        "applyToSelection": null,
+                                                        "title": null,
+                                                        "refreshSeconds": null,
+                                                        "cacheSeconds": null,
+                                                        "children": [
+                                                            {
+                                                                "id": "text-4",
+                                                                "type": "TEXT",
+                                                                "action": null,
+                                                                "style": {
+                                                                    "padding": null,
+                                                                    "color": 4280032031,
+                                                                    "width": null,
+                                                                    "height": null,
+                                                                    "fontSize": 14,
+                                                                    "bold": null,
+                                                                    "corner": null,
+                                                                    "spacing": null,
+                                                                    "weight": 1.0,
+                                                                    "center": null
+                                                                },
+                                                                "data": "Aura dining table",
+                                                                "dataKey": null,
+                                                                "label": null,
+                                                                "live": null,
+                                                                "validation": null,
+                                                                "visibleWhen": null,
+                                                                "visibleEquals": null,
+                                                                "options": null,
+                                                                "selectGroup": null,
+                                                                "applyToSelection": null,
+                                                                "title": null,
+                                                                "refreshSeconds": null,
+                                                                "cacheSeconds": null,
+                                                                "children": []
+                                                            },
+                                                            {
+                                                                "id": "text-5",
+                                                                "type": "TEXT",
+                                                                "action": null,
+                                                                "style": {
+                                                                    "padding": null,
+                                                                    "color": 4284895396,
+                                                                    "width": null,
+                                                                    "height": null,
+                                                                    "fontSize": 14,
+                                                                    "bold": true,
+                                                                    "corner": null,
+                                                                    "spacing": null,
+                                                                    "weight": null,
+                                                                    "center": null
+                                                                },
+                                                                "data": "Oak",
+                                                                "dataKey": "bulk-color-1",
+                                                                "label": null,
+                                                                "live": null,
+                                                                "validation": null,
+                                                                "visibleWhen": null,
+                                                                "visibleEquals": null,
+                                                                "options": null,
+                                                                "selectGroup": null,
+                                                                "applyToSelection": null,
+                                                                "title": null,
+                                                                "refreshSeconds": null,
+                                                                "cacheSeconds": null,
+                                                                "children": []
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "bulk-color-2",
+                                                "type": "SELECTABLE_ROW",
+                                                "action": null,
+                                                "style": {
+                                                    "padding": null,
+                                                    "color": null,
+                                                    "width": -1,
+                                                    "height": null,
+                                                    "fontSize": null,
+                                                    "bold": null,
+                                                    "corner": null,
+                                                    "spacing": null,
+                                                    "weight": null,
+                                                    "center": null
+                                                },
+                                                "data": null,
+                                                "dataKey": "bulk-color-2",
+                                                "label": null,
+                                                "live": null,
+                                                "validation": null,
+                                                "visibleWhen": null,
+                                                "visibleEquals": null,
+                                                "options": null,
+                                                "selectGroup": "bulk-selected",
+                                                "applyToSelection": null,
+                                                "title": null,
+                                                "refreshSeconds": null,
+                                                "cacheSeconds": null,
+                                                "children": [
+                                                    {
+                                                        "id": "horizontal-6",
+                                                        "type": "HORIZONTAL",
+                                                        "action": null,
+                                                        "style": {
+                                                            "padding": null,
+                                                            "color": null,
+                                                            "width": -1,
+                                                            "height": null,
+                                                            "fontSize": null,
+                                                            "bold": null,
+                                                            "corner": null,
+                                                            "spacing": 8,
+                                                            "weight": null,
+                                                            "center": null
+                                                        },
+                                                        "data": null,
+                                                        "dataKey": null,
+                                                        "label": null,
+                                                        "live": null,
+                                                        "validation": null,
+                                                        "visibleWhen": null,
+                                                        "visibleEquals": null,
+                                                        "options": null,
+                                                        "selectGroup": null,
+                                                        "applyToSelection": null,
+                                                        "title": null,
+                                                        "refreshSeconds": null,
+                                                        "cacheSeconds": null,
+                                                        "children": [
+                                                            {
+                                                                "id": "text-7",
+                                                                "type": "TEXT",
+                                                                "action": null,
+                                                                "style": {
+                                                                    "padding": null,
+                                                                    "color": 4280032031,
+                                                                    "width": null,
+                                                                    "height": null,
+                                                                    "fontSize": 14,
+                                                                    "bold": null,
+                                                                    "corner": null,
+                                                                    "spacing": null,
+                                                                    "weight": 1.0,
+                                                                    "center": null
+                                                                },
+                                                                "data": "Form dining chair",
+                                                                "dataKey": null,
+                                                                "label": null,
+                                                                "live": null,
+                                                                "validation": null,
+                                                                "visibleWhen": null,
+                                                                "visibleEquals": null,
+                                                                "options": null,
+                                                                "selectGroup": null,
+                                                                "applyToSelection": null,
+                                                                "title": null,
+                                                                "refreshSeconds": null,
+                                                                "cacheSeconds": null,
+                                                                "children": []
+                                                            },
+                                                            {
+                                                                "id": "text-8",
+                                                                "type": "TEXT",
+                                                                "action": null,
+                                                                "style": {
+                                                                    "padding": null,
+                                                                    "color": 4284895396,
+                                                                    "width": null,
+                                                                    "height": null,
+                                                                    "fontSize": 14,
+                                                                    "bold": true,
+                                                                    "corner": null,
+                                                                    "spacing": null,
+                                                                    "weight": null,
+                                                                    "center": null
+                                                                },
+                                                                "data": "Oak",
+                                                                "dataKey": "bulk-color-2",
+                                                                "label": null,
+                                                                "live": null,
+                                                                "validation": null,
+                                                                "visibleWhen": null,
+                                                                "visibleEquals": null,
+                                                                "options": null,
+                                                                "selectGroup": null,
+                                                                "applyToSelection": null,
+                                                                "title": null,
+                                                                "refreshSeconds": null,
+                                                                "cacheSeconds": null,
+                                                                "children": []
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "bulk-color-3",
+                                                "type": "SELECTABLE_ROW",
+                                                "action": null,
+                                                "style": {
+                                                    "padding": null,
+                                                    "color": null,
+                                                    "width": -1,
+                                                    "height": null,
+                                                    "fontSize": null,
+                                                    "bold": null,
+                                                    "corner": null,
+                                                    "spacing": null,
+                                                    "weight": null,
+                                                    "center": null
+                                                },
+                                                "data": null,
+                                                "dataKey": "bulk-color-3",
+                                                "label": null,
+                                                "live": null,
+                                                "validation": null,
+                                                "visibleWhen": null,
+                                                "visibleEquals": null,
+                                                "options": null,
+                                                "selectGroup": "bulk-selected",
+                                                "applyToSelection": null,
+                                                "title": null,
+                                                "refreshSeconds": null,
+                                                "cacheSeconds": null,
+                                                "children": [
+                                                    {
+                                                        "id": "horizontal-9",
+                                                        "type": "HORIZONTAL",
+                                                        "action": null,
+                                                        "style": {
+                                                            "padding": null,
+                                                            "color": null,
+                                                            "width": -1,
+                                                            "height": null,
+                                                            "fontSize": null,
+                                                            "bold": null,
+                                                            "corner": null,
+                                                            "spacing": 8,
+                                                            "weight": null,
+                                                            "center": null
+                                                        },
+                                                        "data": null,
+                                                        "dataKey": null,
+                                                        "label": null,
+                                                        "live": null,
+                                                        "validation": null,
+                                                        "visibleWhen": null,
+                                                        "visibleEquals": null,
+                                                        "options": null,
+                                                        "selectGroup": null,
+                                                        "applyToSelection": null,
+                                                        "title": null,
+                                                        "refreshSeconds": null,
+                                                        "cacheSeconds": null,
+                                                        "children": [
+                                                            {
+                                                                "id": "text-10",
+                                                                "type": "TEXT",
+                                                                "action": null,
+                                                                "style": {
+                                                                    "padding": null,
+                                                                    "color": 4280032031,
+                                                                    "width": null,
+                                                                    "height": null,
+                                                                    "fontSize": 14,
+                                                                    "bold": null,
+                                                                    "corner": null,
+                                                                    "spacing": null,
+                                                                    "weight": 1.0,
+                                                                    "center": null
+                                                                },
+                                                                "data": "Line lowboard shelf",
+                                                                "dataKey": null,
+                                                                "label": null,
+                                                                "live": null,
+                                                                "validation": null,
+                                                                "visibleWhen": null,
+                                                                "visibleEquals": null,
+                                                                "options": null,
+                                                                "selectGroup": null,
+                                                                "applyToSelection": null,
+                                                                "title": null,
+                                                                "refreshSeconds": null,
+                                                                "cacheSeconds": null,
+                                                                "children": []
+                                                            },
+                                                            {
+                                                                "id": "text-11",
+                                                                "type": "TEXT",
+                                                                "action": null,
+                                                                "style": {
+                                                                    "padding": null,
+                                                                    "color": 4284895396,
+                                                                    "width": null,
+                                                                    "height": null,
+                                                                    "fontSize": 14,
+                                                                    "bold": true,
+                                                                    "corner": null,
+                                                                    "spacing": null,
+                                                                    "weight": null,
+                                                                    "center": null
+                                                                },
+                                                                "data": "Oak",
+                                                                "dataKey": "bulk-color-3",
+                                                                "label": null,
+                                                                "live": null,
+                                                                "validation": null,
+                                                                "visibleWhen": null,
+                                                                "visibleEquals": null,
+                                                                "options": null,
+                                                                "selectGroup": null,
+                                                                "applyToSelection": null,
+                                                                "title": null,
+                                                                "refreshSeconds": null,
+                                                                "cacheSeconds": null,
+                                                                "children": []
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "bulk-value",
+                                        "type": "DROPDOWN",
+                                        "action": null,
+                                        "style": {
+                                            "padding": null,
+                                            "color": null,
+                                            "width": -1,
+                                            "height": null,
+                                            "fontSize": null,
+                                            "bold": null,
+                                            "corner": null,
+                                            "spacing": null,
+                                            "weight": null,
+                                            "center": null
+                                        },
+                                        "data": "",
+                                        "dataKey": null,
+                                        "label": "Colour for the selection",
+                                        "live": null,
+                                        "validation": null,
+                                        "visibleWhen": null,
+                                        "visibleEquals": null,
+                                        "options": [
+                                            "Oak",
+                                            "Walnut",
+                                            "White"
+                                        ],
+                                        "selectGroup": null,
+                                        "applyToSelection": "bulk-selected",
+                                        "title": null,
+                                        "refreshSeconds": null,
+                                        "cacheSeconds": null,
+                                        "children": []
+                                    },
+                                    {
+                                        "id": "text-12",
+                                        "type": "TEXT",
+                                        "action": null,
+                                        "style": {
+                                            "padding": null,
+                                            "color": 4284636017,
+                                            "width": null,
+                                            "height": null,
+                                            "fontSize": 11,
+                                            "bold": null,
+                                            "corner": null,
+                                            "spacing": null,
+                                            "weight": null,
+                                            "center": null
+                                        },
+                                        "data": "Selected rows",
+                                        "dataKey": null,
+                                        "label": null,
+                                        "live": null,
+                                        "validation": null,
+                                        "visibleWhen": null,
+                                        "visibleEquals": null,
+                                        "options": null,
+                                        "selectGroup": null,
+                                        "applyToSelection": null,
+                                        "title": null,
+                                        "refreshSeconds": null,
+                                        "cacheSeconds": null,
+                                        "children": []
+                                    },
+                                    {
+                                        "id": "text-13",
+                                        "type": "TEXT",
+                                        "action": null,
+                                        "style": {
+                                            "padding": null,
+                                            "color": 4280032031,
+                                            "width": null,
+                                            "height": null,
+                                            "fontSize": 12,
+                                            "bold": null,
+                                            "corner": null,
+                                            "spacing": null,
+                                            "weight": null,
+                                            "center": null
+                                        },
+                                        "data": "",
+                                        "dataKey": "bulk-selected",
+                                        "label": null,
+                                        "live": null,
+                                        "validation": null,
+                                        "visibleWhen": null,
+                                        "visibleEquals": null,
+                                        "options": null,
+                                        "selectGroup": null,
+                                        "applyToSelection": null,
+                                        "title": null,
+                                        "refreshSeconds": null,
+                                        "cacheSeconds": null,
+                                        "children": []
+                                    }
+                                ]
+                            }
+                        },
+                        "toast": null,
+                        "bottomSheet": null
+                    },
+                    "style": {
+                        "padding": null,
+                        "color": 4284895396,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": 16,
+                        "bold": true,
+                        "corner": 16,
+                        "spacing": null,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": "Open the bulk editor",
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": []
+                },
+                {
+                    "id": "horizontal-25",
+                    "type": "HORIZONTAL",
+                    "action": null,
+                    "style": {
+                        "padding": null,
+                        "color": null,
+                        "width": -1,
+                        "height": null,
+                        "fontSize": null,
+                        "bold": null,
+                        "corner": null,
+                        "spacing": 10,
+                        "weight": null,
+                        "center": null
+                    },
+                    "data": null,
+                    "dataKey": null,
+                    "label": null,
+                    "live": null,
+                    "validation": null,
+                    "visibleWhen": null,
+                    "visibleEquals": null,
+                    "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
+                    "title": null,
+                    "refreshSeconds": null,
+                    "cacheSeconds": null,
+                    "children": [
+                        {
+                            "id": "text-26",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284895396,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 13,
+                                "bold": null,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "Oak",
+                            "dataKey": "bulk-color-1",
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        },
+                        {
+                            "id": "text-27",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284895396,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 13,
+                                "bold": null,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "Oak",
+                            "dataKey": "bulk-color-2",
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        },
+                        {
+                            "id": "text-28",
+                            "type": "TEXT",
+                            "action": null,
+                            "style": {
+                                "padding": null,
+                                "color": 4284895396,
+                                "width": null,
+                                "height": null,
+                                "fontSize": 13,
+                                "bold": null,
+                                "corner": null,
+                                "spacing": null,
+                                "weight": null,
+                                "center": null
+                            },
+                            "data": "Oak",
+                            "dataKey": "bulk-color-3",
+                            "label": null,
+                            "live": null,
+                            "validation": null,
+                            "visibleWhen": null,
+                            "visibleEquals": null,
+                            "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
+                            "title": null,
+                            "refreshSeconds": null,
+                            "cacheSeconds": null,
+                            "children": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "text-29",
+            "type": "TEXT",
+            "action": null,
+            "style": {
+                "padding": [
+                    0,
+                    14,
+                    0,
+                    4
+                ],
+                "color": 4280032031,
+                "width": null,
+                "height": null,
+                "fontSize": 19,
+                "bold": true,
+                "corner": null,
+                "spacing": null,
+                "weight": null,
+                "center": null
+            },
+            "data": "Media",
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": []
+        },
+        {
+            "id": "vertical-30",
+            "type": "VERTICAL",
+            "action": null,
+            "style": {
+                "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                ],
+                "color": 4294242298,
+                "width": -1,
+                "height": null,
+                "fontSize": null,
+                "bold": null,
+                "corner": 20,
+                "spacing": 8,
+                "weight": null,
+                "center": null
+            },
+            "data": null,
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": [
+                {
+                    "id": "text-31",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -895,6 +1914,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -924,12 +1945,14 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "swiper-image-22",
+                            "id": "swiper-image-32",
                             "type": "IMAGE",
                             "action": null,
                             "style": null,
@@ -941,13 +1964,15 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": []
                         },
                         {
-                            "id": "swiper-image-23",
+                            "id": "swiper-image-33",
                             "type": "IMAGE",
                             "action": null,
                             "style": null,
@@ -959,13 +1984,15 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": []
                         },
                         {
-                            "id": "swiper-image-24",
+                            "id": "swiper-image-34",
                             "type": "IMAGE",
                             "action": null,
                             "style": null,
@@ -977,6 +2004,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -987,7 +2016,7 @@
             ]
         },
         {
-            "id": "text-25",
+            "id": "text-35",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -1015,13 +2044,15 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": []
         },
         {
-            "id": "vertical-26",
+            "id": "vertical-36",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -1049,12 +2080,14 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-27",
+                    "id": "text-37",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -1077,6 +2110,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -1106,6 +2141,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -1114,7 +2151,7 @@
             ]
         },
         {
-            "id": "text-28",
+            "id": "text-38",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -1142,13 +2179,15 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": []
         },
         {
-            "id": "vertical-29",
+            "id": "vertical-39",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -1176,12 +2215,14 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-30",
+                    "id": "text-40",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -1204,13 +2245,15 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": []
                 },
                 {
-                    "id": "scroll_horizontal-31",
+                    "id": "scroll_horizontal-41",
                     "type": "SCROLL_HORIZONTAL",
                     "action": null,
                     "style": {
@@ -1233,12 +2276,14 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "box-32",
+                            "id": "box-42",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1261,12 +2306,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-33",
+                                    "id": "text-43",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1289,6 +2336,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1297,7 +2346,7 @@
                             ]
                         },
                         {
-                            "id": "box-34",
+                            "id": "box-44",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1320,12 +2369,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-35",
+                                    "id": "text-45",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1348,6 +2399,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1356,7 +2409,7 @@
                             ]
                         },
                         {
-                            "id": "box-36",
+                            "id": "box-46",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1379,12 +2432,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-37",
+                                    "id": "text-47",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1407,6 +2462,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1415,7 +2472,7 @@
                             ]
                         },
                         {
-                            "id": "box-38",
+                            "id": "box-48",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1438,12 +2495,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-39",
+                                    "id": "text-49",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1466,6 +2525,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1474,7 +2535,7 @@
                             ]
                         },
                         {
-                            "id": "box-40",
+                            "id": "box-50",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1497,12 +2558,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-41",
+                                    "id": "text-51",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1525,6 +2588,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1533,7 +2598,7 @@
                             ]
                         },
                         {
-                            "id": "box-42",
+                            "id": "box-52",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1556,12 +2621,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-43",
+                                    "id": "text-53",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1584,6 +2651,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1592,7 +2661,7 @@
                             ]
                         },
                         {
-                            "id": "box-44",
+                            "id": "box-54",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1615,12 +2684,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-45",
+                                    "id": "text-55",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1643,6 +2714,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1651,7 +2724,7 @@
                             ]
                         },
                         {
-                            "id": "box-46",
+                            "id": "box-56",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1674,12 +2747,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-47",
+                                    "id": "text-57",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1702,6 +2777,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1710,7 +2787,7 @@
                             ]
                         },
                         {
-                            "id": "box-48",
+                            "id": "box-58",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1733,12 +2810,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-49",
+                                    "id": "text-59",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1761,6 +2840,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1769,7 +2850,7 @@
                             ]
                         },
                         {
-                            "id": "box-50",
+                            "id": "box-60",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1792,12 +2873,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-51",
+                                    "id": "text-61",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1820,6 +2903,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1828,7 +2913,7 @@
                             ]
                         },
                         {
-                            "id": "box-52",
+                            "id": "box-62",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1851,12 +2936,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-53",
+                                    "id": "text-63",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1879,6 +2966,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1887,7 +2976,7 @@
                             ]
                         },
                         {
-                            "id": "box-54",
+                            "id": "box-64",
                             "type": "BOX",
                             "action": null,
                             "style": {
@@ -1910,12 +2999,14 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": [
                                 {
-                                    "id": "text-55",
+                                    "id": "text-65",
                                     "type": "TEXT",
                                     "action": null,
                                     "style": {
@@ -1938,6 +3029,8 @@
                                     "visibleWhen": null,
                                     "visibleEquals": null,
                                     "options": null,
+                                    "selectGroup": null,
+                                    "applyToSelection": null,
                                     "title": null,
                                     "refreshSeconds": null,
                                     "cacheSeconds": null,
@@ -1950,7 +3043,7 @@
             ]
         },
         {
-            "id": "text-56",
+            "id": "text-66",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -1978,13 +3071,15 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": []
         },
         {
-            "id": "vertical-57",
+            "id": "vertical-67",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -2012,12 +3107,14 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "progress-58",
+                    "id": "progress-68",
                     "type": "PROGRESS",
                     "action": null,
                     "style": {
@@ -2040,13 +3137,15 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": []
                 },
                 {
-                    "id": "spacer-59",
+                    "id": "spacer-69",
                     "type": "SPACER",
                     "action": null,
                     "style": {
@@ -2069,13 +3168,15 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": []
                 },
                 {
-                    "id": "text-60",
+                    "id": "text-70",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -2098,13 +3199,15 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": []
                 },
                 {
-                    "id": "chart-61",
+                    "id": "chart-71",
                     "type": "CHART",
                     "action": null,
                     "style": {
@@ -2127,6 +3230,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -2135,7 +3240,7 @@
             ]
         },
         {
-            "id": "vertical-62",
+            "id": "vertical-72",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -2163,12 +3268,14 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-63",
+                    "id": "text-73",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -2191,13 +3298,15 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": []
                 },
                 {
-                    "id": "qr-64",
+                    "id": "qr-74",
                     "type": "QR_CODE",
                     "action": null,
                     "style": {
@@ -2220,6 +3329,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -2228,7 +3339,7 @@
             ]
         },
         {
-            "id": "vertical-65",
+            "id": "vertical-75",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -2256,12 +3367,14 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "text-66",
+                    "id": "text-76",
                     "type": "TEXT",
                     "action": null,
                     "style": {
@@ -2284,13 +3397,15 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": []
                 },
                 {
-                    "id": "map-67",
+                    "id": "map-77",
                     "type": "MAP_TRAIL",
                     "action": null,
                     "style": {
@@ -2313,6 +3428,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -2321,7 +3438,227 @@
             ]
         },
         {
-            "id": "text-68",
+            "id": "text-78",
+            "type": "TEXT",
+            "action": null,
+            "style": {
+                "padding": [
+                    0,
+                    14,
+                    0,
+                    4
+                ],
+                "color": 4280032031,
+                "width": null,
+                "height": null,
+                "fontSize": 19,
+                "bold": true,
+                "corner": null,
+                "spacing": null,
+                "weight": null,
+                "center": null
+            },
+            "data": "Data table",
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": []
+        },
+        {
+            "id": "text-79",
+            "type": "TEXT",
+            "action": null,
+            "style": {
+                "padding": null,
+                "color": 4284636017,
+                "width": null,
+                "height": null,
+                "fontSize": 13,
+                "bold": null,
+                "corner": null,
+                "spacing": null,
+                "weight": null,
+                "center": null
+            },
+            "data": "Search, sort, pin, hide and rearrange the columns - the client handles it, the server only sends the data.",
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": []
+        },
+        {
+            "id": "table-80",
+            "type": "TABLE",
+            "action": null,
+            "style": {
+                "padding": null,
+                "color": null,
+                "width": -1,
+                "height": null,
+                "fontSize": null,
+                "bold": null,
+                "corner": null,
+                "spacing": null,
+                "weight": null,
+                "center": null
+            },
+            "data": {
+                "columns": [
+                    {
+                        "key": "article",
+                        "title": "Article",
+                        "kind": "text"
+                    },
+                    {
+                        "key": "room",
+                        "title": "Room",
+                        "kind": "text"
+                    },
+                    {
+                        "key": "price",
+                        "title": "Price",
+                        "kind": "text"
+                    },
+                    {
+                        "key": "stock",
+                        "title": "Stock",
+                        "kind": "text"
+                    },
+                    {
+                        "key": "active",
+                        "title": "Active",
+                        "kind": "switch"
+                    },
+                    {
+                        "key": "online",
+                        "title": "Online",
+                        "kind": "check"
+                    }
+                ],
+                "rows": [
+                    {
+                        "id": "A-1",
+                        "cells": {
+                            "article": "Aura dining table",
+                            "room": "Dining",
+                            "price": "849,00 €",
+                            "stock": "4",
+                            "active": "true",
+                            "online": "true"
+                        }
+                    },
+                    {
+                        "id": "A-2",
+                        "cells": {
+                            "article": "Lennart 3-seater sofa",
+                            "room": "Living",
+                            "price": "1.299,00 €",
+                            "stock": "6",
+                            "active": "true",
+                            "online": "false"
+                        }
+                    },
+                    {
+                        "id": "A-3",
+                        "cells": {
+                            "article": "Nord wardrobe",
+                            "room": "Sleeping",
+                            "price": "1.499,00 €",
+                            "stock": "3",
+                            "active": "false",
+                            "online": "true"
+                        }
+                    },
+                    {
+                        "id": "A-4",
+                        "cells": {
+                            "article": "Form dining chair",
+                            "room": "Dining",
+                            "price": "129,00 €",
+                            "stock": "48",
+                            "active": "true",
+                            "online": "true"
+                        }
+                    },
+                    {
+                        "id": "A-5",
+                        "cells": {
+                            "article": "Halo floor lamp",
+                            "room": "Living",
+                            "price": "199,00 €",
+                            "stock": "2",
+                            "active": "false",
+                            "online": "false"
+                        }
+                    }
+                ],
+                "selectionKey": "gallery-table-selected"
+            },
+            "dataKey": null,
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": []
+        },
+        {
+            "id": "text-81",
+            "type": "TEXT",
+            "action": null,
+            "style": {
+                "padding": null,
+                "color": 4284636017,
+                "width": null,
+                "height": null,
+                "fontSize": 12,
+                "bold": null,
+                "corner": null,
+                "spacing": null,
+                "weight": null,
+                "center": null
+            },
+            "data": "",
+            "dataKey": "gallery-table-selected",
+            "label": null,
+            "live": null,
+            "validation": null,
+            "visibleWhen": null,
+            "visibleEquals": null,
+            "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
+            "title": null,
+            "refreshSeconds": null,
+            "cacheSeconds": null,
+            "children": []
+        },
+        {
+            "id": "text-82",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -2349,13 +3686,15 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": []
         },
         {
-            "id": "text-69",
+            "id": "text-83",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -2378,13 +3717,15 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": []
         },
         {
-            "id": "grid-70",
+            "id": "grid-84",
             "type": "GRID",
             "action": null,
             "style": {
@@ -2407,12 +3748,14 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "vertical-71",
+                    "id": "vertical-85",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2440,12 +3783,14 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-72",
+                            "id": "text-86",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2468,13 +3813,15 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": []
                         },
                         {
-                            "id": "text-73",
+                            "id": "text-87",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2497,6 +3844,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -2505,7 +3854,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-74",
+                    "id": "vertical-88",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2533,12 +3882,14 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-75",
+                            "id": "text-89",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2561,13 +3912,15 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": []
                         },
                         {
-                            "id": "text-76",
+                            "id": "text-90",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2590,6 +3943,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -2598,7 +3953,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-77",
+                    "id": "vertical-91",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2626,12 +3981,14 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-78",
+                            "id": "text-92",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2654,13 +4011,15 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": []
                         },
                         {
-                            "id": "text-79",
+                            "id": "text-93",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2683,6 +4042,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -2691,7 +4052,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-80",
+                    "id": "vertical-94",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2719,12 +4080,14 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-81",
+                            "id": "text-95",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2747,13 +4110,15 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": []
                         },
                         {
-                            "id": "text-82",
+                            "id": "text-96",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2776,6 +4141,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -2784,7 +4151,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-83",
+                    "id": "vertical-97",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2812,12 +4179,14 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-84",
+                            "id": "text-98",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2840,13 +4209,15 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": []
                         },
                         {
-                            "id": "text-85",
+                            "id": "text-99",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2869,6 +4240,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -2877,7 +4250,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-86",
+                    "id": "vertical-100",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2905,12 +4278,14 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-87",
+                            "id": "text-101",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2933,13 +4308,15 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": []
                         },
                         {
-                            "id": "text-88",
+                            "id": "text-102",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -2962,6 +4339,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -2970,7 +4349,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-89",
+                    "id": "vertical-103",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -2998,12 +4377,14 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-90",
+                            "id": "text-104",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -3026,13 +4407,15 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": []
                         },
                         {
-                            "id": "text-91",
+                            "id": "text-105",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -3055,6 +4438,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -3063,7 +4448,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-92",
+                    "id": "vertical-106",
                     "type": "VERTICAL",
                     "action": null,
                     "style": {
@@ -3091,12 +4476,14 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": [
                         {
-                            "id": "text-93",
+                            "id": "text-107",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -3119,13 +4506,15 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
                             "children": []
                         },
                         {
-                            "id": "text-94",
+                            "id": "text-108",
                             "type": "TEXT",
                             "action": null,
                             "style": {
@@ -3148,6 +4537,8 @@
                             "visibleWhen": null,
                             "visibleEquals": null,
                             "options": null,
+                            "selectGroup": null,
+                            "applyToSelection": null,
                             "title": null,
                             "refreshSeconds": null,
                             "cacheSeconds": null,
@@ -3158,7 +4549,7 @@
             ]
         },
         {
-            "id": "text-95",
+            "id": "text-109",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -3186,13 +4577,15 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": []
         },
         {
-            "id": "vertical-96",
+            "id": "vertical-110",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -3220,6 +4613,8 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
@@ -3264,6 +4659,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
@@ -3272,7 +4669,7 @@
             ]
         },
         {
-            "id": "text-97",
+            "id": "text-111",
             "type": "TEXT",
             "action": null,
             "style": {
@@ -3300,13 +4697,15 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": []
         },
         {
-            "id": "vertical-98",
+            "id": "vertical-112",
             "type": "VERTICAL",
             "action": null,
             "style": {
@@ -3334,12 +4733,14 @@
             "visibleWhen": null,
             "visibleEquals": null,
             "options": null,
+            "selectGroup": null,
+            "applyToSelection": null,
             "title": null,
             "refreshSeconds": null,
             "cacheSeconds": null,
             "children": [
                 {
-                    "id": "button-99",
+                    "id": "button-113",
                     "type": "BUTTON",
                     "action": {
                         "click": null,
@@ -3365,7 +4766,8 @@
                                 "dialog": null,
                                 "toast": "This runs the demo action after confirming.",
                                 "bottomSheet": null
-                            }
+                            },
+                            "content": null
                         },
                         "toast": null,
                         "bottomSheet": null
@@ -3390,13 +4792,15 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": []
                 },
                 {
-                    "id": "button-100",
+                    "id": "button-114",
                     "type": "BUTTON",
                     "action": {
                         "click": null,
@@ -3430,13 +4834,15 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,
                     "children": []
                 },
                 {
-                    "id": "button-101",
+                    "id": "button-115",
                     "type": "BUTTON",
                     "action": {
                         "click": null,
@@ -3486,6 +4892,8 @@
                     "visibleWhen": null,
                     "visibleEquals": null,
                     "options": null,
+                    "selectGroup": null,
+                    "applyToSelection": null,
                     "title": null,
                     "refreshSeconds": null,
                     "cacheSeconds": null,

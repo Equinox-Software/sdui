@@ -31,6 +31,8 @@ data class DialogSpec(
     val confirmText: String = "OK",
     val cancelText: String = "Cancel",
     val confirm: CAction? = null,
+    /** Rich body (inputs, rows, dropdowns...) rendered inside the dialog. */
+    val content: Component? = null,
 )
 
 /** A bottom sheet shown by the client. */

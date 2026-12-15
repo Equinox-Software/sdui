@@ -42,6 +42,12 @@ class PageInput(
     /** [intOrNull], or [default] when the key is missing or not a number. */
     fun int(key: String, default: Int = 0): Int = intOrNull(key) ?: default
 
+    /** The value of [key] as a decimal number (meter quantities like "2.5" or "2,5"). */
+    fun doubleOrNull(key: String): Double? = stringOrNull(key)?.replace(",", ".")?.toDoubleOrNull()
+
+    /** [doubleOrNull], or [default] when the key is missing or not a number. */
+    fun double(key: String, default: Double = 0.0): Double = doubleOrNull(key) ?: default
+
     /** True when [key] was sent as `"1"` - the encoding the DSL uses for toggle-style payloads. */
     fun isOne(key: String): Boolean = stringOrNull(key) == "1"
 

@@ -25,15 +25,20 @@ import sdui_frontend.viewmodel.StorageViewModel
 import sdui_frontend.viewmodel.WarehouseUiState
 import sdui_frontend.viewmodel.WarehouseViewModel
 import sdui_frontend.backend.BackendApi
+import sdui_frontend.domain.CartLine
 import sdui_frontend.domain.DeliveryStatus
 import sdui_frontend.domain.PickingStatus
 import sdui_frontend.domain.Product
+import sdui_frontend.domain.ProductUnit
 import sdui_frontend.domain.toEuro
+import sdui_frontend.domain.toQuantityLabel
 import sdui_frontend.i18n.Messages
 import sdui_frontend.plugins.ServerInfo
 import sdui_frontend.ui.action.CAction
 import sdui_frontend.ui.capability.Capability
 import sdui_frontend.ui.component.AppComponent
+import sdui_frontend.ui.component.TableColumn
+import sdui_frontend.ui.component.TableRow
 import sdui_frontend.ui.dsl.Box
 import sdui_frontend.ui.dsl.Column
 import sdui_frontend.ui.dsl.LazyColumn
@@ -99,6 +104,22 @@ internal val appStyles = mapOf(
 )
 
 // --- shared building blocks ---
+
+/** Short unit name of an article ("piece" / "m"). */
+internal fun Product.unitLabel(messages: Messages): String =
+    if (unit == ProductUnit.METER) messages["shop.unit.meter"] else messages["shop.unit.piece"]
+
+/** Price line: pieces stay plain, cut-to-length goods name their unit ("12,90 € / m"). */
+internal fun Product.priceLabel(messages: Messages): String =
+    if (unit == ProductUnit.METER) "$price / ${unitLabel(messages)}" else price
+
+/** Unit suffix for stock counts (" m" for meter articles, nothing for pieces). */
+internal fun unitSuffix(messages: Messages, unit: ProductUnit): String =
+    if (unit == ProductUnit.METER) " " + messages["shop.unit.meter"] else ""
+
+/** Cart quantity as shown to users: "2" for pieces, "2,5 m" for meters. */
+internal fun CartLine.quantityLabel(messages: Messages): String =
+    quantity.toQuantityLabel() + unitSuffix(messages, product.unit)
 
 internal fun UiScope.hero(
     title: String,
@@ -327,7 +348,11 @@ fun posView(messages: Messages, state: PosUiState): AppComponent {
         hero(
             title = messages["shop.title"],
             subtitle = messages["shop.subtitle"],
-            badge = if (cartSize > 0) messages.format("shop.cartBadge", cartSize, cartTotal.toEuro()) else null,
+            badge = if (cartSize > 0) {
+                messages.format("shop.cartBadge", cartSize.toQuantityLabel(), cartTotal.toEuro())
+            } else {
+                null
+            },
         )
         Row(
             Modifier.fillMaxWidth().color(C_PRIMARY_DARK).corner(20).padding(16),
@@ -337,7 +362,7 @@ fun posView(messages: Messages, state: PosUiState): AppComponent {
             Column(Modifier.padding(start = 14).weight(1f).spacing(2)) {
                 Text(messages["shop.cart"], Modifier.color(C_WHITE).fontSize(17).bold())
                 Text(
-                    if (cartSize == 0) messages["shop.cartEmptyHint"] else messages["shop.tapToCart"],
+                    if (cartSize == 0.0) messages["shop.cartEmptyHint"] else messages["shop.tapToCart"],
                     Modifier.color(C_LAVENDER).fontSize(13),
                 )
             }
@@ -383,11 +408,12 @@ fun posView(messages: Messages, state: PosUiState): AppComponent {
                         if (product.detail.isNotBlank()) {
                             Text(product.detail, Modifier.color(C_MUTED).fontSize(12))
                         }
-                        Text(product.price, Modifier.color(C_PRIMARY).fontSize(18).bold())
+                        Text(product.priceLabel(messages), Modifier.color(C_PRIMARY).fontSize(18).bold())
                         stock?.let { item ->
+                            val available = "${item.available}${unitSuffix(messages, product.unit)}"
                             Text(
-                                if (item.low) messages.format("shop.lowStock", item.available)
-                                else messages.format("shop.inStock", item.available),
+                                if (item.low) messages.format("shop.lowStock", available)
+                                else messages.format("shop.inStock", available),
                                 Modifier.color(if (item.low) C_AMBER else C_SUCCESS).fontSize(12).bold(),
                             )
                         }
@@ -460,11 +486,11 @@ fun productDetailView(messages: Messages, state: ProductDetailUiState): AppCompo
                 )
             }
             Text("${messages["shop.department"]}: ${product.department}", Modifier.color(C_MUTED).fontSize(13))
-            Text(product.price, Modifier.color(C_PRIMARY).fontSize(22).bold())
+            Text(product.priceLabel(messages), Modifier.color(C_PRIMARY).fontSize(22).bold())
             stockItem?.let { item ->
                 Text(
-                    if (item.low) messages.format("shop.lowStock", item.available)
-                    else messages.format("shop.inStock", item.available),
+                    if (item.low) messages.format("shop.lowStock", "${item.available}${unitSuffix(messages, product.unit)}")
+                    else messages.format("shop.inStock", "${item.available}${unitSuffix(messages, product.unit)}"),
                     Modifier.color(if (item.low) C_AMBER else C_SUCCESS).fontSize(13).bold(),
                 )
                 Text(
@@ -482,7 +508,12 @@ fun productDetailView(messages: Messages, state: ProductDetailUiState): AppCompo
             modifier = Modifier.fillMaxWidth(),
         )
         sectionTitle(messages["shop.quantity"])
-        Slider(key = "qty", min = 1f, max = 10f, value = 1f, label = messages["shop.quantity"])
+        // Pieces snap to whole units; meters are cut to length (10 cm steps).
+        if (product.unit == ProductUnit.METER) {
+            Slider(key = "qty", min = 0.5f, max = 10f, value = 1f, step = 0.1f, label = messages["shop.quantity"])
+        } else {
+            Slider(key = "qty", min = 1f, max = 10f, value = 1f, step = 1f, label = messages["shop.quantity"])
+        }
         Text(
             messages["shop.reservedHint"],
             Modifier.color(C_MUTED).fontSize(12),
@@ -521,7 +552,7 @@ fun cartView(messages: Messages, state: CartUiState): AppComponent {
                         productTile(line.product.id, 60)
                         Column(Modifier.spacing(2)) {
                             Text(
-                                "${line.product.name} x${line.quantity}",
+                                "${line.product.name} x${line.quantityLabel(messages)}",
                                 Modifier.color(C_INK).fontSize(17).bold(),
                             )
                             if (line.product.articleLabel.isNotBlank()) {
@@ -534,13 +565,13 @@ fun cartView(messages: Messages, state: CartUiState): AppComponent {
                                 Text(variantLabel, Modifier.color(C_MUTED).fontSize(12))
                             }
                             Text(
-                                "${line.product.price} " + messages["shop.each"],
+                                "${line.product.priceLabel(messages)} " + messages["shop.each"],
                                 Modifier.color(C_MUTED).fontSize(13),
                             )
                         }
                     }
                     Row(Modifier.spacing(8)) {
-                        Text(messages["shop.quantity"] + ": " + line.quantity,
+                        Text(messages["shop.quantity"] + ": " + line.quantityLabel(messages),
                             Modifier.color(C_MUTED).fontSize(14))
                         Text(line.subtotalCents.toEuro(), Modifier.color(C_PRIMARY).fontSize(17).bold())
                     }
@@ -736,7 +767,7 @@ fun orderView(messages: Messages, state: OrderUiState): AppComponent {
                 Modifier.color(C_INK).fontSize(17).bold(),
             )
             order.lines.forEach { line ->
-                Text("${line.product.name} x${line.quantity}", Modifier.color(C_INK).fontSize(14))
+                Text("${line.product.name} x${line.quantityLabel(messages)}", Modifier.color(C_INK).fontSize(14))
             }
             Divider()
             Row(Modifier.spacing(8)) {
@@ -1193,6 +1224,16 @@ fun storageView(messages: Messages, state: StorageUiState): AppComponent {
     }
 }
 
+/** One selectable row of the bulk-editor demo: article name plus its editable value. */
+private fun UiScope.bulkRow(key: String, title: String, fallback: String) {
+    SelectableRow(key, "bulk-selected", Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().spacing(8)) {
+            Text(title, Modifier.color(C_INK).fontSize(14).weight(1f))
+            Text(bind = key, text = fallback, modifier = Modifier.color(C_PRIMARY).fontSize(14).bold())
+        }
+    }
+}
+
 /** The component gallery: every widget the protocol offers, in one page. */
 fun galleryPage(messages: Messages) = LazyColumn(
     Modifier.fillMaxWidth().padding(16).spacing(14),
@@ -1247,6 +1288,53 @@ fun galleryPage(messages: Messages) = LazyColumn(
         )
         Slider(key = "gallery-quantity", min = 0f, max = 10f, value = 3f, label = messages["warehouse.quantity"])
         DatePicker(key = "gallery-deadline", label = messages["gallery.deadline"], modifier = Modifier.fillMaxWidth())
+    }
+    card {
+        RadioGroup(
+            key = "gallery-radio",
+            options = listOf(messages["gallery.radioA"], messages["gallery.radioB"], messages["gallery.radioC"]),
+            selected = messages["gallery.radioA"],
+            label = messages["gallery.radioLabel"],
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(bind = "gallery-radio", modifier = Modifier.color(C_PRIMARY).fontSize(15).bold())
+    }
+
+    sectionTitle(messages["gallery.bulk"])
+    Text(messages["gallery.bulkHint"], Modifier.color(C_MUTED).fontSize(13))
+    card {
+        primaryButton(messages["gallery.bulkOpen"]) {
+            dialog(
+                title = messages["gallery.bulkTitle"],
+                content = {
+                    Text(messages["gallery.bulkIntro"], Modifier.color(C_MUTED).fontSize(12))
+                    SelectableList(Modifier.fillMaxWidth()) {
+                        bulkRow("bulk-color-1", messages["gallery.bulkRow1"], messages["gallery.bulkOak"])
+                        bulkRow("bulk-color-2", messages["gallery.bulkRow2"], messages["gallery.bulkOak"])
+                        bulkRow("bulk-color-3", messages["gallery.bulkRow3"], messages["gallery.bulkOak"])
+                    }
+                    Dropdown(
+                        key = "bulk-value",
+                        options = listOf(
+                            messages["gallery.bulkOak"],
+                            messages["gallery.bulkWalnut"],
+                            messages["gallery.bulkWhite"],
+                        ),
+                        label = messages["gallery.bulkValue"],
+                        modifier = Modifier.fillMaxWidth(),
+                        applyToSelection = "bulk-selected",
+                    )
+                    Text(messages["gallery.bulkSelected"], Modifier.color(C_MUTED).fontSize(11))
+                    Text(bind = "bulk-selected", modifier = Modifier.color(C_INK).fontSize(12))
+                },
+            ) { toast(messages["gallery.bulkSaved"]) }
+        }
+        // The values persist in page data, so the effect is visible after closing too.
+        Row(Modifier.fillMaxWidth().spacing(10)) {
+            Text(bind = "bulk-color-1", text = messages["gallery.bulkOak"], modifier = Modifier.color(C_PRIMARY).fontSize(13))
+            Text(bind = "bulk-color-2", text = messages["gallery.bulkOak"], modifier = Modifier.color(C_PRIMARY).fontSize(13))
+            Text(bind = "bulk-color-3", text = messages["gallery.bulkOak"], modifier = Modifier.color(C_PRIMARY).fontSize(13))
+        }
     }
 
     sectionTitle(messages["gallery.media"])
@@ -1305,6 +1393,29 @@ fun galleryPage(messages: Messages) = LazyColumn(
             Modifier.fillMaxWidth(),
         )
     }
+
+    sectionTitle(messages["gallery.table"])
+    Text(messages["gallery.tableHint"], Modifier.color(C_MUTED).fontSize(13))
+    Table(
+        columns = listOf(
+            TableColumn("article", messages["gallery.tableArticle"]),
+            TableColumn("room", messages["gallery.tableRoom"]),
+            TableColumn("price", messages["gallery.tablePrice"]),
+            TableColumn("stock", messages["gallery.tableStock"]),
+            TableColumn("active", messages["gallery.tableActive"], kind = "switch"),
+            TableColumn("online", messages["gallery.tableOnline"], kind = "check"),
+        ),
+        rows = listOf(
+            TableRow("A-1", mapOf("article" to "Aura dining table", "room" to "Dining", "price" to "849,00 €", "stock" to "4", "active" to "true", "online" to "true")),
+            TableRow("A-2", mapOf("article" to "Lennart 3-seater sofa", "room" to "Living", "price" to "1.299,00 €", "stock" to "6", "active" to "true", "online" to "false")),
+            TableRow("A-3", mapOf("article" to "Nord wardrobe", "room" to "Sleeping", "price" to "1.499,00 €", "stock" to "3", "active" to "false", "online" to "true")),
+            TableRow("A-4", mapOf("article" to "Form dining chair", "room" to "Dining", "price" to "129,00 €", "stock" to "48", "active" to "true", "online" to "true")),
+            TableRow("A-5", mapOf("article" to "Halo floor lamp", "room" to "Living", "price" to "199,00 €", "stock" to "2", "active" to "false", "online" to "false")),
+        ),
+        selectionKey = "gallery-table-selected",
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(modifier = Modifier.color(C_MUTED).fontSize(12), bind = "gallery-table-selected")
 
     sectionTitle(messages["gallery.responsive"])
     Text(messages["gallery.responsiveHint"], Modifier.color(C_MUTED).fontSize(13))

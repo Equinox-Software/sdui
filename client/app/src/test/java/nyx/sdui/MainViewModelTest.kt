@@ -241,6 +241,94 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `the previous page stays visible while the next one loads`() = runTest(dispatcher) {
+        val repository = loggedInRepository()
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.navigate("b")
+
+        // Request in flight: the old page is still shown (blocked by the overlay).
+        val pending = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertEquals("b", pending.currentRoute)
+        assertEquals("a", pending.page?.id)
+        assertTrue(pending.loading)
+
+        testScheduler.advanceUntilIdle()
+        val loaded = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertEquals("b", loaded.page?.id)
+        assertFalse(loaded.loading)
+    }
+
+    @Test
+    fun `back navigation shows the cached page instantly and refreshes it`() = runTest(dispatcher) {
+        val repository = loggedInRepository()
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.navigate("b")
+        testScheduler.advanceUntilIdle()
+        repository.contentResults["a"] = Result.success(textComponent("a", "fresh a"))
+
+        viewModel.navigateBack()
+        // Before the request runs, the last known page for "a" is already shown.
+        val optimistic = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertEquals("a", optimistic.currentRoute)
+        assertEquals("a", optimistic.page?.id)
+        assertTrue(optimistic.loading)
+
+        testScheduler.advanceUntilIdle()
+        val fresh = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertFalse(fresh.loading)
+        assertEquals("fresh a", fresh.page?.data?.let { (it as kotlinx.serialization.json.JsonPrimitive).content })
+    }
+
+    @Test
+    fun `connectivity failure keeps the cached page and marks it offline`() = runTest(dispatcher) {
+        val repository = loggedInRepository().apply {
+            contentResults["a"] = Result.success(textComponent("a").copy(cacheSeconds = 300))
+        }
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.navigate("b")
+        testScheduler.advanceUntilIdle()
+        repository.contentResults["a"] = Result.failure(IOException("network down"))
+
+        viewModel.navigateBack()
+        testScheduler.advanceUntilIdle()
+
+        val state = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertEquals("a", state.currentRoute)
+        assertEquals("a", state.page?.id)
+        assertEquals(null, state.error)
+        assertTrue(state.offlineShowingCache)
+    }
+
+    @Test
+    fun `server error is shown even when a cached page exists`() = runTest(dispatcher) {
+        val repository = loggedInRepository().apply {
+            contentResults["a"] = Result.success(textComponent("a").copy(cacheSeconds = 300))
+        }
+        val viewModel = connected(repository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.navigate("b")
+        testScheduler.advanceUntilIdle()
+        repository.contentResults["a"] = Result.failure(SduiRequestException("forbidden", null, 403))
+
+        viewModel.navigateBack()
+        testScheduler.advanceUntilIdle()
+
+        val state = assertIs<UiState.Content>(viewModel.uiState.value)
+        assertEquals(
+            "You don't have access to this. If you think that's wrong, please contact your administrator.",
+            state.error,
+        )
+        assertFalse(state.offlineShowingCache)
+    }
+
+    @Test
     fun `page data is filtered by the keys of the navigation action`() = runTest(dispatcher) {
         val repository = loggedInRepository()
         val viewModel = connected(repository)

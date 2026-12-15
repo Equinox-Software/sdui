@@ -61,4 +61,14 @@ class PageInputTest {
         assertTrue(PageInput.Empty.values.isEmpty())
         assertFalse(PageInput.Empty.has("a"))
     }
+
+    @Test
+    fun `double reads decimal quantities with dot or comma`() {
+        val input = PageInput.of("meters" to "2.5", "comma" to "1,25", "bad" to "abc")
+        assertEquals(2.5, input.double("meters"))
+        assertEquals(1.25, input.double("comma"))
+        assertEquals(1.0, input.double("bad", 1.0))
+        assertEquals(0.0, input.double("missing"))
+        assertEquals(null, input.doubleOrNull("bad"))
+    }
 }

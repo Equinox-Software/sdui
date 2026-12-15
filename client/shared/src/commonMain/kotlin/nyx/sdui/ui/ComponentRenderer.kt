@@ -8,7 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +35,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -58,6 +64,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Column
@@ -86,6 +94,9 @@ import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
 import nyx.sdui.components.base.SignatureData
 import nyx.sdui.components.base.SignaturePoint
+import nyx.sdui.components.base.TableColumn
+import nyx.sdui.components.base.TableData
+import nyx.sdui.components.base.TableRow
 import nyx.sdui.hardware.Capability
 import nyx.sdui.ui.component.ComponentContext
 import nyx.sdui.ui.component.LocalComponentRegistry
@@ -207,9 +218,13 @@ private fun BuiltInComponent(
 
         ComponentType.GRID -> GridComponent(component, actions, modifier)
 
+        ComponentType.TABLE -> TableComponent(component, actions, modifier)
+
         ComponentType.IMAGE_SWIPER -> ImageSwiperComponent(component, actions, modifier)
 
         ComponentType.CHIP_GROUP -> ChipGroupComponent(component, actions, modifier)
+
+        ComponentType.RADIO_GROUP -> RadioGroupComponent(component, actions, modifier)
 
         ComponentType.TEXT -> {
             val text = component.dataKey?.let(actions::pageValue) ?: component.stringData()
@@ -307,10 +322,11 @@ private fun BuiltInComponent(
                 .fillMaxWidth(),
         )
 
-        // Server-only types without a dedicated widget render as their children.
-        ComponentType.SELECTABLE_LIST, ComponentType.SELECTABLE_ROW -> Box(
+        ComponentType.SELECTABLE_LIST -> Box(
             modifier.applyStyle(style).clickableAction(component, actions),
         ) { component.renderChildren(actions) }
+
+        ComponentType.SELECTABLE_ROW -> SelectableRowComponent(component, actions, modifier)
 
         ComponentType.CUSTOM -> UnsupportedComponent(component, modifier)
     }
@@ -352,6 +368,320 @@ private fun GridComponent(component: Component, actions: ComponentActions, modif
                     repeat(columns - rowChildren.size) { Box(Modifier.weight(1f)) {} }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Data table with client-side column tools: search over all cells, sorting,
+ * pinning columns to the left edge, hiding and rearranging them. Switch and
+ * checkbox cells write back under "<table id>.<row id>.<column key>"; with a
+ * selection key the selected row ids are stored there as a comma list.
+ */
+@Composable
+private fun TableComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val data = remember(component.data) {
+        component.data?.let { runCatching { Json.decodeFromJsonElement<TableData>(it) }.getOrNull() }
+    } ?: return
+    if (data.columns.isEmpty()) return
+
+    var order by remember(component.id) { mutableStateOf(data.columns.map { it.key }) }
+    var hidden by remember(component.id) { mutableStateOf(emptySet<String>()) }
+    var pinned by remember(component.id) { mutableStateOf(emptySet<String>()) }
+    var sortKey by remember(component.id) { mutableStateOf<String?>(null) }
+    var sortAscending by remember(component.id) { mutableStateOf(true) }
+    var query by remember(component.id) { mutableStateOf("") }
+    var columnsMenu by remember { mutableStateOf(false) }
+    var columnMenuFor by remember { mutableStateOf<String?>(null) }
+
+    // Boolean cells are inputs like any other: report their initial values once.
+    LaunchedEffect(component.id, data) {
+        data.rows.forEach { row ->
+            data.columns.filter { it.kind == "check" || it.kind == "switch" }.forEach { column ->
+                actions.onPageDataChanged(cellKey(component.id, row, column), row.cells[column.key] ?: "false")
+            }
+        }
+    }
+
+    val byKey = data.columns.associateBy { it.key }
+    val visibleColumns = order.mapNotNull { byKey[it] }.filter { it.key !in hidden }
+    val pinnedColumns = visibleColumns.filter { it.key in pinned }
+    val scrollingColumns = visibleColumns.filter { it.key !in pinned }
+    val selectionKey = data.selectionKey
+    val selectedIds = selectionKey?.let { actions.pageValue(it) }
+        .orEmpty().split(",").filter { it.isNotBlank() }
+    fun setSelection(ids: Collection<String>) {
+        if (selectionKey != null) actions.onPageDataChanged(selectionKey, ids.distinct().joinToString(","))
+    }
+
+    val shownRows = data.rows
+        .filter { row ->
+            query.isBlank() ||
+                row.cells.values.any { it.contains(query, ignoreCase = true) }
+        }
+        .let { rows ->
+            val key = sortKey ?: return@let rows
+            if (sortAscending) rows.sortedBy { it.cells[key].orEmpty().lowercase() }
+            else rows.sortedByDescending { it.cells[key].orEmpty().lowercase() }
+        }
+
+    val cellWidth = 150.dp
+    val selectionWidth = 48.dp
+    val scroll = androidx.compose.foundation.rememberScrollState()
+
+    fun moveColumn(key: String, delta: Int) {
+        val from = order.indexOf(key)
+        val to = (from + delta).coerceIn(0, order.lastIndex)
+        if (from < 0 || to == from) return
+        order = order.toMutableList().apply { add(to, removeAt(from)) }
+    }
+
+    Column(modifier.applyStyle(component.style, useBackground = false)) {
+        // Toolbar: search every cell, manage the columns.
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodySmall,
+                placeholder = { Text("Search") },
+                leadingIcon = {
+                    Icon(androidx.compose.material.icons.Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                },
+            )
+            Box {
+                IconButton(onClick = { columnsMenu = true }) {
+                    Icon(androidx.compose.material.icons.Icons.Filled.ViewColumn, contentDescription = "Columns")
+                }
+                DropdownMenu(expanded = columnsMenu, onDismissRequest = { columnsMenu = false }) {
+                    order.mapNotNull { byKey[it] }.forEach { column ->
+                        DropdownMenuItem(
+                            text = { Text(column.title) },
+                            leadingIcon = {
+                                Checkbox(
+                                    checked = column.key !in hidden,
+                                    onCheckedChange = {
+                                        hidden = if (it) hidden - column.key else hidden + column.key
+                                    },
+                                )
+                            },
+                            trailingIcon = {
+                                Row {
+                                    IconButton(
+                                        enabled = order.indexOf(column.key) > 0,
+                                        onClick = { moveColumn(column.key, -1) },
+                                        modifier = Modifier.size(32.dp),
+                                    ) {
+                                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, "Move up", Modifier.size(16.dp))
+                                    }
+                                    IconButton(
+                                        enabled = order.indexOf(column.key) < order.lastIndex,
+                                        onClick = { moveColumn(column.key, 1) },
+                                        modifier = Modifier.size(32.dp),
+                                    ) {
+                                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown, "Move down", Modifier.size(16.dp))
+                                    }
+                                }
+                            },
+                            onClick = { hidden = if (column.key in hidden) hidden - column.key else hidden + column.key },
+                        )
+                    }
+                }
+            }
+        }
+
+        // Header.
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (selectionKey != null) {
+                Box(Modifier.width(selectionWidth)) {
+                    val allSelected = shownRows.isNotEmpty() && shownRows.all { it.id in selectedIds }
+                    Checkbox(
+                        checked = allSelected,
+                        onCheckedChange = { checked ->
+                            setSelection(
+                                if (checked) selectedIds + shownRows.map { it.id }
+                                else selectedIds - shownRows.map { it.id }.toSet(),
+                            )
+                        },
+                        modifier = Modifier.padding(4.dp),
+                    )
+                }
+            }
+            pinnedColumns.forEach { column ->
+                TableHeaderCell(
+                    column = column,
+                    width = cellWidth,
+                    sorted = sortKey == column.key,
+                    ascending = sortAscending,
+                    pinned = column.key in pinned,
+                    canMoveLeft = order.indexOf(column.key) > 0,
+                    canMoveRight = order.indexOf(column.key) < order.lastIndex,
+                    canHide = visibleColumns.size > 1,
+                    menuOpen = columnMenuFor == column.key,
+                    onMenuOpenChange = { open -> columnMenuFor = if (open) column.key else null },
+                    onSort = { ascending ->
+                        sortKey = if (ascending == null) null else column.key
+                        sortAscending = ascending ?: true
+                        columnMenuFor = null
+                    },
+                    onPin = { pin ->
+                        pinned = if (pin) pinned + column.key else pinned - column.key
+                        columnMenuFor = null
+                    },
+                    onHide = { hidden = hidden + column.key; columnMenuFor = null },
+                    onMove = { delta -> moveColumn(column.key, delta); columnMenuFor = null },
+                )
+            }
+            Row(Modifier.weight(1f).horizontalScroll(scroll)) {
+                scrollingColumns.forEach { column ->
+                    TableHeaderCell(
+                        column = column,
+                        width = cellWidth,
+                        sorted = sortKey == column.key,
+                        ascending = sortAscending,
+                        pinned = column.key in pinned,
+                        canMoveLeft = order.indexOf(column.key) > 0,
+                        canMoveRight = order.indexOf(column.key) < order.lastIndex,
+                        canHide = visibleColumns.size > 1,
+                        menuOpen = columnMenuFor == column.key,
+                        onMenuOpenChange = { open -> columnMenuFor = if (open) column.key else null },
+                        onSort = { ascending ->
+                            sortKey = if (ascending == null) null else column.key
+                            sortAscending = ascending ?: true
+                            columnMenuFor = null
+                        },
+                        onPin = { pin ->
+                            pinned = if (pin) pinned + column.key else pinned - column.key
+                            columnMenuFor = null
+                        },
+                        onHide = { hidden = hidden + column.key; columnMenuFor = null },
+                        onMove = { delta -> moveColumn(column.key, delta); columnMenuFor = null },
+                    )
+                }
+            }
+        }
+        HorizontalDivider()
+
+        if (shownRows.isEmpty()) {
+            Text(
+                "No matching rows",
+                Modifier.padding(vertical = 12.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+            )
+        }
+        shownRows.forEach { row ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (selectionKey != null) {
+                    Box(Modifier.width(selectionWidth)) {
+                        Checkbox(
+                            checked = row.id in selectedIds,
+                            onCheckedChange = { checked ->
+                                setSelection(if (checked) selectedIds + row.id else selectedIds - row.id)
+                            },
+                            modifier = Modifier.padding(4.dp),
+                        )
+                    }
+                }
+                pinnedColumns.forEach { column ->
+                    TableCell(component.id, column, row, cellWidth, actions)
+                }
+                Row(Modifier.weight(1f).horizontalScroll(scroll)) {
+                    scrollingColumns.forEach { column ->
+                        TableCell(component.id, column, row, cellWidth, actions)
+                    }
+                }
+            }
+            HorizontalDivider()
+        }
+    }
+}
+
+private fun cellKey(tableId: String, row: TableRow, column: TableColumn): String =
+    "$tableId.${row.id}.${column.key}"
+
+@Composable
+private fun TableHeaderCell(
+    column: TableColumn,
+    width: androidx.compose.ui.unit.Dp,
+    sorted: Boolean,
+    ascending: Boolean,
+    pinned: Boolean,
+    canMoveLeft: Boolean,
+    canMoveRight: Boolean,
+    canHide: Boolean,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    onSort: (Boolean?) -> Unit,
+    onPin: (Boolean) -> Unit,
+    onHide: () -> Unit,
+    onMove: (Int) -> Unit,
+) {
+    Box(Modifier.width(width)) {
+        Row(
+            Modifier.padding(start = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                column.title,
+                Modifier.weight(1f),
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            if (sorted) {
+                Text(if (ascending) "▲" else "▼", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+            }
+            IconButton(onClick = { onMenuOpenChange(true) }, modifier = Modifier.size(32.dp)) {
+                Icon(androidx.compose.material.icons.Icons.Filled.MoreVert, "Column options", Modifier.size(16.dp))
+            }
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
+            DropdownMenuItem(text = { Text("Sort ascending") }, onClick = { onSort(true) })
+            DropdownMenuItem(text = { Text("Sort descending") }, onClick = { onSort(false) })
+            if (sorted) DropdownMenuItem(text = { Text("Clear sorting") }, onClick = { onSort(null) })
+            DropdownMenuItem(text = { Text(if (pinned) "Unpin column" else "Pin column") }, onClick = { onPin(!pinned) })
+            DropdownMenuItem(text = { Text("Hide column") }, enabled = canHide, onClick = onHide)
+            DropdownMenuItem(text = { Text("Move left") }, enabled = canMoveLeft, onClick = { onMove(-1) })
+            DropdownMenuItem(text = { Text("Move right") }, enabled = canMoveRight, onClick = { onMove(1) })
+        }
+    }
+}
+
+@Composable
+private fun TableCell(
+    tableId: String,
+    column: TableColumn,
+    row: TableRow,
+    width: androidx.compose.ui.unit.Dp,
+    actions: ComponentActions,
+) {
+    Box(Modifier.width(width).padding(horizontal = 8.dp, vertical = 2.dp)) {
+        val value = row.cells[column.key].orEmpty()
+        when (column.kind) {
+            "check" -> Checkbox(
+                checked = value == "true",
+                onCheckedChange = { actions.onPageDataChanged(cellKey(tableId, row, column), it.toString()) },
+            )
+            "switch" -> Switch(
+                checked = value == "true",
+                onCheckedChange = { actions.onPageDataChanged(cellKey(tableId, row, column), it.toString()) },
+            )
+            else -> Text(
+                value,
+                fontSize = 13.sp,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -445,6 +775,75 @@ private fun ChipGroupComponent(component: Component, actions: ComponentActions, 
                 },
                 label = { Text(option) },
             )
+        }
+    }
+}
+
+/** Single-choice list of radio buttons; the choice flows into page data under its key. */
+@Composable
+private fun RadioGroupComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val bound = component.dataKey ?: component.id
+    val options = component.options.orEmpty()
+    var selected by rememberSaveable(component.id) {
+        mutableStateOf(actions.pageValue(bound) ?: component.stringData())
+    }
+    // Report the displayed default so an untouched group is carried too.
+    LaunchedEffect(bound) {
+        if (selected.isNotEmpty()) actions.onPageDataChanged(bound, selected)
+    }
+
+    Column(modifier.applyStyle(component.style, useBackground = false)) {
+        component.label?.let { Text(it, fontWeight = FontWeight.Bold) }
+        options.forEach { option ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        selected = option
+                        actions.onPageDataChanged(bound, option)
+                        component.action?.let(actions::onAction)
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.RadioButton(selected = option == selected, onClick = null)
+                Text(option, Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
+
+/**
+ * A row of a multi-select group: tapping toggles this row's key in the
+ * comma-separated selection stored under [Component.selectGroup]. A dropdown
+ * with `applyToSelection` can then bulk-edit every selected row.
+ */
+@Composable
+private fun SelectableRowComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
+    val group = component.selectGroup
+    if (group == null) {
+        Box(modifier.applyStyle(component.style).clickableAction(component, actions)) {
+            component.renderChildren(actions)
+        }
+        return
+    }
+    val key = component.dataKey ?: component.id
+    val selectedKeys = actions.pageValue(group).orEmpty().split(",").filter { it.isNotBlank() }
+    val selected = key in selectedKeys
+
+    fun toggle() {
+        val next = if (selected) selectedKeys - key else selectedKeys + key
+        actions.onPageDataChanged(group, next.joinToString(","))
+        component.action?.let(actions::onAction)
+    }
+
+    Row(
+        modifier.applyStyle(component.style).clickable { toggle() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Checkbox(checked = selected, onCheckedChange = { toggle() })
+        Column(Modifier.weight(1f)) {
+            if (component.children.isNullOrEmpty()) Text(component.stringData()) else component.renderChildren(actions)
         }
     }
 }
@@ -567,12 +966,18 @@ private fun SliderComponent(component: Component, actions: ComponentActions, mod
     val parts = component.stringData().split(":").map { it.toFloatOrNull() }
     val min = parts.getOrNull(0) ?: 0f
     val max = parts.getOrNull(1) ?: 100f
+    val step = parts.getOrNull(3)?.takeIf { it > 0f }
     val initial = actions.pageValue(bound)?.toFloatOrNull()
         ?: parts.getOrNull(2)
         ?: min
     var value by rememberSaveable(component.id) { mutableStateOf(initial.coerceIn(min, max)) }
     // Report the server-provided default so an untouched slider is carried too.
     LaunchedEffect(bound) { actions.onPageDataChanged(bound, formatNumber(value)) }
+
+    // Snap to the server's step (whole pieces, 10 cm of fabric), so a slider
+    // can never produce a quantity the article doesn't support.
+    fun snapped(raw: Float): Float =
+        step?.let { (kotlin.math.round(raw / it) * it).coerceIn(min, max) } ?: raw
 
     Column(modifier.applyStyle(component.style, useBackground = false)) {
         val label = component.label.orEmpty()
@@ -582,8 +987,9 @@ private fun SliderComponent(component: Component, actions: ComponentActions, mod
         Slider(
             value = value,
             onValueChange = { newValue ->
-                value = newValue
-                actions.onPageDataChanged(bound, formatNumber(newValue))
+                val next = snapped(newValue)
+                value = next
+                actions.onPageDataChanged(bound, formatNumber(next))
             },
             valueRange = min..max,
             modifier = Modifier.fillMaxWidth(),
@@ -627,6 +1033,13 @@ private fun DropdownComponent(component: Component, actions: ComponentActions, m
                         selected = option
                         expanded = false
                         actions.onPageDataChanged(bound, option)
+                        // Bulk edit: write the choice into every selected row too.
+                        component.applyToSelection?.let { groupKey ->
+                            actions.pageValue(groupKey).orEmpty()
+                                .split(",")
+                                .filter { it.isNotBlank() }
+                                .forEach { target -> actions.onPageDataChanged(target, option) }
+                        }
                     },
                 )
             }

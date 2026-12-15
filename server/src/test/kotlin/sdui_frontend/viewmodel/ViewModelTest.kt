@@ -38,7 +38,7 @@ class ViewModelTest {
         val all = PosViewModel(api).uiState(PageInput.Empty, context())
         assertTrue(all.products.isNotEmpty())
         assertTrue(all.services.all { it.kind == "service" })
-        assertEquals(0, all.cartSize)
+        assertEquals(0.0, all.cartSize)
 
         val living = PosViewModel(api).uiState(PageInput.of("room" to "Living"), context())
         assertTrue(living.products.all { it.department == "Living" })
@@ -69,7 +69,7 @@ class ViewModelTest {
             context(),
         )
         assertEquals(1, state.lines.size)
-        assertEquals(2, state.lines.single().quantity)
+        assertEquals(2.0, state.lines.single().quantity)
         assertEquals("Walnut", state.lines.single().variant)
         assertEquals(10, state.appliedPercent)
         assertEquals(2 * 12_900, state.subtotalCents)
@@ -80,7 +80,7 @@ class ViewModelTest {
     @Test
     fun `CheckoutViewModel resolves customer and discount`() = runBlocking {
         val api = MockBackendApi()
-        api.addToCart("chair-form", 1)
+        api.addToCart("chair-form", 1.0)
         api.applyDiscount("WILLKOMMEN5")
         val state = CheckoutViewModel(api).uiState(
             PageInput.of("payment" to "invoice", "customer" to "C-1"),
@@ -95,7 +95,7 @@ class ViewModelTest {
     @Test
     fun `OrderViewModel checks out and computes the change`() = runBlocking {
         val api = MockBackendApi()
-        api.addToCart("chair-form", 1)
+        api.addToCart("chair-form", 1.0)
         val state = OrderViewModel(api).uiState(
             PageInput.of("payment" to "on-delivery", "given" to "200"),
             context(),
@@ -264,7 +264,7 @@ class ViewModelTest {
 
         val pos = posView(
             messages,
-            PosUiState(emptyList(), emptyList(), emptyList(), null, 0, 0, emptyMap()),
+            PosUiState(emptyList(), emptyList(), emptyList(), null, 0.0, 0, emptyMap()),
         )
         val posJson = pageJson.encodeToString(AppComponent.serializer(), pos)
         assertTrue(posJson.contains("TEXT"))

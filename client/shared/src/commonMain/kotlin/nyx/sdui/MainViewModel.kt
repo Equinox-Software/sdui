@@ -378,15 +378,26 @@ class MainViewModel(
         contentJob?.cancel()
         slowJob?.cancel()
         refreshJob?.cancel()
+        // Intent payloads change what a route shows (e.g. "add item"), so they
+        // get their own cache slot instead of flashing the plain page.
+        val cacheKey = route + payload.entries
+            .sortedBy { it.key }
+            .joinToString(prefix = if (payload.isEmpty()) "" else "?", separator = "&") { "${it.key}=${it.value}" }
         if (!silent) {
+            // Show the last known page for this route right away so taps feel
+            // instant; without one, the previous page stays visible (blocked by
+            // the loading overlay) instead of flashing an empty screen. The
+            // fresh response replaces either.
+            val cached = pageCache.get(cacheKey)?.page
             _uiState.update { current ->
                 (current as? UiState.Content)?.copy(
                     currentRoute = route,
-                    page = null,
+                    page = cached ?: current.page,
                     loading = true,
                     loadingSlow = false,
                     error = null,
                     errorRequestId = null,
+                    offlineShowingCache = false,
                 ) ?: current
             }
             // Still waiting after the threshold? The backend is presumably waiting
@@ -403,7 +414,7 @@ class MainViewModel(
             runCatching { repository.getContent(route, selectedPageData() + payload) }
                 .onSuccess { page ->
                     slowJob?.cancel()
-                    pageCache.put(route, page, nowMillis())
+                    pageCache.put(cacheKey, page, nowMillis())
                     _uiState.update { current ->
                         (current as? UiState.Content)?.takeIf { it.currentRoute == route }
                             ?.copy(
@@ -423,12 +434,16 @@ class MainViewModel(
                         expireSession()
                         return@onFailure
                     }
-                    val cached = pageCache.get(route)?.page
-                    val cacheAllowed = pageCache.isUsable(route, nowMillis())
+                    // A server answer (403, 404, version mismatch, ...) is a real
+                    // error and must be shown; only connectivity trouble falls
+                    // back to the saved copy that is already on screen.
+                    val serverAnswered = error is SduiRequestException || error is VersionMismatchException
+                    val cached = pageCache.get(cacheKey)?.page
+                    val cacheAllowed = pageCache.isUsable(cacheKey, nowMillis())
                     _uiState.update { current ->
                         val content = (current as? UiState.Content)?.takeIf { it.currentRoute == route }
                             ?: return@update current
-                        if (cacheAllowed && cached != null) {
+                        if (!serverAnswered && cacheAllowed && cached != null) {
                             content.copy(
                                 page = cached,
                                 loading = false,
