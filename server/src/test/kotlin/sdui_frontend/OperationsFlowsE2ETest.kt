@@ -1,15 +1,19 @@
 package sdui_frontend
 
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.jsonPrimitive
+import sdui_frontend.plugins.SduiVersion
 import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.type.ComponentType
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -28,13 +32,18 @@ class OperationsFlowsE2ETest {
     private fun AppComponent.all(): List<AppComponent> =
         listOf(this) + children.orEmpty().flatMap { it.all() }
 
-    private suspend fun io.ktor.client.HttpClient.content(route: String, body: String? = null): AppComponent =
+    private suspend fun io.ktor.client.HttpClient.content(
+        route: String,
+        body: String? = null,
+        viewport: String? = null,
+    ): AppComponent =
         kotlinx.serialization.json.Json.decodeFromString(
             get("/content/$route") {
                 if (body != null) {
                     contentType(ContentType.Application.Json)
                     setBody(body)
                 }
+                if (viewport != null) header(SduiVersion.VIEWPORT_HEADER, viewport)
             }.bodyAsText(),
         )
 
@@ -366,5 +375,30 @@ class OperationsFlowsE2ETest {
         assertTrue(client.content("revenue/invoice").texts().any { it.contains("Invoice not found.") })
         assertTrue(client.content("customers/detail").texts().any { it.contains("Customer not found.") })
         assertTrue(client.content("delivery/detail").texts().any { it.contains("Delivery not found.") })
+    }
+
+    // --- Responsive layout ---
+
+    @Test
+    fun `delivery detail goes two-pane on wide viewports`() = testApplication {
+        application { module(deps) }
+
+        val compact = client.content("delivery/detail", """{"id":"D-1001"}""")
+        val medium = client.content("delivery/detail", """{"id":"D-1001"}""", viewport = "medium")
+        val expanded = client.content("delivery/detail", """{"id":"D-1001"}""", viewport = "expanded")
+
+        fun AppComponent.twoPaneRows(): Int = all().count { node ->
+            node.type == ComponentType.HORIZONTAL &&
+                node.children?.size == 2 &&
+                node.children.all { it.type == ComponentType.VERTICAL }
+        }
+
+        assertEquals(0, compact.twoPaneRows(), "phones keep the stacked layout")
+        assertEquals(1, medium.twoPaneRows(), "tablets get the side-by-side layout")
+        assertEquals(1, expanded.twoPaneRows(), "desktop gets the side-by-side layout")
+
+        // Restructuring must not change the content itself.
+        assertEquals(compact.texts().toSet(), expanded.texts().toSet())
+        assertFalse(compact.texts().isEmpty())
     }
 }
