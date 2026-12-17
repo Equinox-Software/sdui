@@ -2,6 +2,10 @@
 agp = "9.5.3"
 kotlin = "2.5.0"
 composeMultiplatform = "1.13.0"
+# The Compose plugin's dependency helpers are deprecated: the JetBrains artifacts are
+# declared explicitly instead. These are the versions the plugin aligned to before.
+composeMaterial3 = "1.9.0"
+composeMaterialIcons = "1.7.3"
 jbLifecycle = "2.11.0"
 activityCompose = "1.13.0"
 coreKtx = "1.19.1"
@@ -46,6 +50,12 @@ coil-network-ktor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.r
 coil-test = { module = "io.coil-kt.coil3:coil-test", version.ref = "coil" }
 
 compose-ui-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "composeMultiplatform" }
+compose-jb-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
+compose-jb-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+compose-jb-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+compose-jb-material = { module = "org.jetbrains.compose.material:material", version.ref = "composeMultiplatform" }
+compose-jb-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
+compose-jb-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "composeMaterialIcons" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }

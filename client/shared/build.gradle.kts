@@ -35,11 +35,11 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.materialIconsExtended)
-            implementation(compose.ui)
+            implementation(libs.compose.jb.runtime)
+            implementation(libs.compose.jb.foundation)
+            implementation(libs.compose.jb.material3)
+            implementation(libs.compose.jb.material.icons.extended)
+            implementation(libs.compose.jb.ui)
             implementation(libs.compose.ui.backhandler)
 
             implementation(libs.jb.lifecycle.viewmodel.compose)
@@ -62,17 +62,21 @@ kotlin {
             implementation(libs.androidx.security.crypto)
         }
 
-        val desktopMain by getting {
+        val desktopMain = getByName("desktopMain") {
             dependencies {
-                implementation(compose.desktop.currentOs)
+                implementation(libs.compose.jb.ui)
+                implementation(libs.compose.jb.foundation)
+                implementation(libs.compose.jb.material)
                 implementation(libs.ktor.client.cio)
                 implementation(libs.kotlinx.coroutines.swing)
             }
         }
 
-        val desktopTest by getting {
+        val desktopTest = getByName("desktopTest") {
             dependencies {
-                implementation(compose.desktop.currentOs)
+                implementation(libs.compose.jb.ui)
+                implementation(libs.compose.jb.foundation)
+                implementation(libs.compose.jb.material)
             }
         }
 
