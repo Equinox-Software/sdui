@@ -225,7 +225,7 @@ fun invoiceDetailView(messages: Messages, state: InvoiceDetailUiState): AppCompo
             title = invoice.customerName,
             subtitle = messages["customers.view"],
             route = "customers/detail",
-            payload = *arrayOf("id" to invoice.customerId),
+            payload = arrayOf("id" to invoice.customerId),
         )
         if (invoice.status != InvoiceStatus.PAID) {
             primaryButton(messages["revenue.recordPayment"]) {
@@ -578,7 +578,7 @@ fun customerDetailView(messages: Messages, state: CustomerDetailUiState): AppCom
                 title = "${invoice.id} · ${invoice.total}",
                 subtitle = messages["revenue.status." + invoice.status.name.lowercase()],
                 route = "revenue/invoice",
-                payload = *arrayOf("id" to invoice.id),
+                payload = arrayOf("id" to invoice.id),
             )
         }
         if (customerDeliveries.isNotEmpty()) {
@@ -589,7 +589,7 @@ fun customerDetailView(messages: Messages, state: CustomerDetailUiState): AppCom
                     title = "${delivery.id} · ${delivery.windowLabel}",
                     subtitle = messages["delivery.status." + delivery.status.name.lowercase()],
                     route = "delivery/detail",
-                    payload = *arrayOf("id" to delivery.id),
+                    payload = arrayOf("id" to delivery.id),
                 )
             }
         }

@@ -303,7 +303,7 @@ fun purchaseOrderDetailView(messages: Messages, state: PurchaseOrderDetailUiStat
             title = messages["inventory.title"],
             subtitle = order.sku,
             route = "inventory/item",
-            payload = *arrayOf("sku" to order.sku),
+            payload = arrayOf("sku" to order.sku),
         )
         ghostButton(messages["common.back"]) { navigate("purchasing") }
     }
@@ -367,7 +367,7 @@ fun serviceDetailView(messages: Messages, state: ServiceDetailUiState): AppCompo
             title = ticket.customerName,
             subtitle = messages["customers.view"],
             route = "customers/detail",
-            payload = *arrayOf("id" to ticket.customerId),
+            payload = arrayOf("id" to ticket.customerId),
         )
         sectionTitle(messages["service.scheduleTitle"])
         card {

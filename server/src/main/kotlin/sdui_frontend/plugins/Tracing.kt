@@ -111,6 +111,7 @@ fun Application.configureTracing(config: TracingConfig = TracingConfig(zipkinUrl
                     },
                 )
                 exporter.launch {
+                    // Best effort: a failed export must never break the request.
                     runCatching {
                         kotlinx.coroutines.withTimeoutOrNull(3_000) {
                             client.post("$zipkinUrl/api/v2/spans") {
@@ -123,7 +124,7 @@ fun Application.configureTracing(config: TracingConfig = TracingConfig(zipkinUrl
                                 )
                             }
                         }
-                    }
+                    }.getOrNull()
                 }
             }
         }
