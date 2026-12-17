@@ -129,6 +129,9 @@ fun SduiApp(
             // Back only walks the page stack (or closes settings). It is
             // consumed even at the root, so it can never leave the app page -
             // not for the sign-in screen, not for the launcher mid-load.
+            // NavigationEventHandler (the replacement) is not exposed in commonMain
+            // of the Compose version we build against yet.
+            @Suppress("DEPRECATION")
             BackHandler(enabled = true) {
                 when {
                     showSettings -> showSettings = false

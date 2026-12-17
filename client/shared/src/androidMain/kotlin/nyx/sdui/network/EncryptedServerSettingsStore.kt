@@ -12,6 +12,9 @@ import kotlinx.serialization.json.Json
 /** Android implementation backed by [EncryptedSharedPreferences]. */
 class EncryptedServerSettingsStore(context: Context) : ServerSettingsStore {
 
+    // The security-crypto library is deprecated without a replacement, and its
+    // Keystore-backed storage is still the platform's safest option for secrets.
+    @Suppress("DEPRECATION")
     private val prefs: SharedPreferences = EncryptedSharedPreferences.create(
         context,
         "server-prefs",

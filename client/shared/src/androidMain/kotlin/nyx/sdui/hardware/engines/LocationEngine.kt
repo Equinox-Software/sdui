@@ -3,7 +3,6 @@ package nyx.sdui.hardware.engines
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
-import android.location.Criteria
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -39,7 +38,9 @@ class LocationEngine(
             return CapabilityResult.Failure("The location permission is required for this action")
         }
         return try {
-            val provider = manager.getBestProvider(Criteria().apply { accuracy = Criteria.ACCURACY_FINE }, true)
+            // Prefer a real fix provider; Criteria/getBestProvider are deprecated.
+            val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                .firstOrNull { manager.isProviderEnabled(it) }
                 ?: return CapabilityResult.Failure("No location provider is enabled")
             val location = withTimeoutOrNull(FIX_TIMEOUT_MS) { awaitLocation(manager, provider) }
                 ?: manager.getLastKnownLocation(provider)

@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Laptop
-import androidx.compose.material.icons.filled.LibraryBooks
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Map
@@ -38,7 +38,7 @@ import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PrecisionManufacturing
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.SoupKitchen
@@ -80,7 +80,7 @@ private val emojiIcons: Map<String, ImageVector> = mapOf(
     "🗄" to Icons.Filled.Inventory2,
     "📦" to Icons.Filled.Warehouse,
     "🪚" to Icons.Filled.PrecisionManufacturing,
-    "🧾" to Icons.Filled.ReceiptLong,
+    "🧾" to Icons.AutoMirrored.Filled.ReceiptLong,
     "🔧" to Icons.Filled.Handyman,
     "✍" to Icons.Filled.Draw,
     "🖼" to Icons.Filled.Image,
@@ -92,7 +92,7 @@ private val emojiIcons: Map<String, ImageVector> = mapOf(
     "🛋" to Icons.Filled.Weekend,
     "🍴" to Icons.Filled.TableRestaurant,
     "🪑" to Icons.Filled.Chair,
-    "📚" to Icons.Filled.LibraryBooks,
+    "📚" to Icons.AutoMirrored.Filled.LibraryBooks,
     "🛏" to Icons.Filled.Bed,
     "💻" to Icons.Filled.Laptop,
     "💡" to Icons.Filled.Lightbulb,
@@ -133,8 +133,8 @@ private val nameIcons: Map<String, ImageVector> = mapOf(
     "inventory" to Icons.Filled.Inventory2,
     "warehouse" to Icons.Filled.Warehouse,
     "precision_manufacturing" to Icons.Filled.PrecisionManufacturing,
-    "receipt_long" to Icons.Filled.ReceiptLong,
-    "receipt" to Icons.Filled.ReceiptLong,
+    "receipt_long" to Icons.AutoMirrored.Filled.ReceiptLong,
+    "receipt" to Icons.AutoMirrored.Filled.ReceiptLong,
     "handyman" to Icons.Filled.Handyman,
     "draw" to Icons.Filled.Draw,
     "image" to Icons.Filled.Image,
@@ -147,8 +147,8 @@ private val nameIcons: Map<String, ImageVector> = mapOf(
     "table_restaurant" to Icons.Filled.TableRestaurant,
     "restaurant" to Icons.Filled.TableRestaurant,
     "chair" to Icons.Filled.Chair,
-    "library_books" to Icons.Filled.LibraryBooks,
-    "menu_book" to Icons.Filled.LibraryBooks,
+    "library_books" to Icons.AutoMirrored.Filled.LibraryBooks,
+    "menu_book" to Icons.AutoMirrored.Filled.LibraryBooks,
     "bed" to Icons.Filled.Bed,
     "laptop" to Icons.Filled.Laptop,
     "lightbulb" to Icons.Filled.Lightbulb,

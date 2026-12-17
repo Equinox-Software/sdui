@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -50,6 +51,11 @@ fun SignInScreen(
     var password by rememberSaveable { mutableStateOf(state.password) }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     val canSubmit = username.isNotEmpty() && password.isNotEmpty() && !state.submitting
+
+    // Material3 has no secure text field yet, and BasicSecureTextField would lose
+    // the Material decoration - keep the deprecated masking until that lands.
+    @Suppress("DEPRECATION")
+    val passwordMask = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation()
 
     AuthScaffold(
         title = "Sign in",
@@ -90,7 +96,7 @@ fun SignInScreen(
                     )
                 }
             },
-            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            visualTransformation = passwordMask,
             label = { Text("Password") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSignIn(username, password) }),
@@ -105,7 +111,8 @@ fun SignInScreen(
             onClick = { onSignIn(username, password) },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .height(48.dp)
+                .testTag("sign-in-submit"),
             enabled = canSubmit,
             // While submitting the button is disabled, but keep the primary
             // colors so the spinner stays visible instead of washing out.

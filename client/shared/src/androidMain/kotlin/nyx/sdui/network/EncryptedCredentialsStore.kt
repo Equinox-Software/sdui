@@ -10,6 +10,9 @@ import nyx.sdui.model.UserLogin
 /** Android implementation backed by [EncryptedSharedPreferences]. */
 class EncryptedCredentialsStore(context: Context) : CredentialsStore {
 
+    // The security-crypto library is deprecated without a replacement, and its
+    // Keystore-backed storage is still the platform's safest option for secrets.
+    @Suppress("DEPRECATION")
     private val prefs: SharedPreferences = EncryptedSharedPreferences.create(
         context,
         "prefs",

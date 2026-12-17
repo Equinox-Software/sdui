@@ -419,7 +419,6 @@ class MainViewModel(
                 val reason = when (result) {
                     is CapabilityResult.Failure -> result.reason
                     is CapabilityResult.Unsupported -> result.reason
-                    else -> ""
                 }
                 showNotice(reason.ifBlank { "That didn't work just now. Please try again." })
             }

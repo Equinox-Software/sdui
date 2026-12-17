@@ -120,13 +120,14 @@ fun CodeScanner(
             cameraError = error.message ?: "The camera could not be started."
         }
         onDispose {
-            runCatching { camera.clearImageAnalysisAnalyzer() }
-            runCatching { camera.enableTorch(false) }
+            // Best effort: the analyser may already be gone with the camera.
+            ignoringFailure { camera.clearImageAnalysisAnalyzer() }
+            ignoringFailure { camera.enableTorch(false) }
         }
     }
 
     LaunchedEffect(torch) {
-        controller?.let { camera -> runCatching { camera.enableTorch(torch) } }
+        controller?.let { camera -> ignoringFailure { camera.enableTorch(torch) } }
     }
 
     Box(modifier.fillMaxSize().background(Color.Black)) {
@@ -219,3 +220,11 @@ private fun Context.hasFlashUnit(): Boolean = runCatching {
         cameraManager.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
     }
 }.getOrDefault(false)
+
+/** Runs [block] and swallows failures - used for camera cleanup that must never crash the preview. */
+private inline fun ignoringFailure(block: () -> Unit) {
+    try {
+        block()
+    } catch (_: Exception) {
+    }
+}

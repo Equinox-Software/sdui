@@ -16,6 +16,7 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class WedgeScannerEngineTest {
 
     private val request = CapabilityRequest("scan", Capability.BARCODE_SCANNER)
@@ -57,8 +58,7 @@ class WedgeScannerEngineTest {
     }
 
     @Test
-    fun `scan times out without input`() = runTest {
-        val engine = WedgeScannerEngine { true }
+    fun `scan times out without input`() = runTest {        val engine = WedgeScannerEngine { true }
         val result = async { engine.execute(request) }
         testScheduler.runCurrent()
         testScheduler.advanceTimeBy(31_000)

@@ -75,13 +75,13 @@ class ResponsiveProtocolTest {
 
         val page = sduiJson.decodeFromString<Component>(json)
         val grid = page.children!!.first { it.type == ComponentType.GRID }
-        val swiper = page.children!!.first { it.type == ComponentType.IMAGE_SWIPER }
-        val chips = page.children!!.first { it.type == ComponentType.CHIP_GROUP }
+        val swiper = page.children.first { it.type == ComponentType.IMAGE_SWIPER }
+        val chips = page.children.first { it.type == ComponentType.CHIP_GROUP }
 
         assertEquals("2:3:4", grid.data?.let { sduiJson.decodeFromJsonElement<String>(it) })
         assertEquals(1, grid.children!!.size)
         assertEquals(2, swiper.children!!.size)
-        assertTrue(swiper.children!!.all { it.type == ComponentType.IMAGE })
+        assertTrue(swiper.children.all { it.type == ComponentType.IMAGE })
         assertEquals("article-image", swiper.dataKey)
         assertEquals("5766/00 · Rev. C", chips.data?.let { sduiJson.decodeFromJsonElement<String>(it) })
         assertEquals(2, chips.options!!.size)

@@ -71,7 +71,7 @@ fun ExpressiveLoadingIndicator(
         for (i in points.indices) {
             val point = points[i]
             val mid = midpoint(point, points[(i + 1) % samples])
-            path.quadraticBezierTo(point.x, point.y, mid.x, mid.y)
+            path.quadraticTo(point.x, point.y, mid.x, mid.y)
         }
         path.close()
         drawPath(path, color)
