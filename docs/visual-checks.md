@@ -52,6 +52,25 @@ adb exec-out screencap -p > /tmp/opencode/screen.png
 Same commands; the emulator boots in well under a minute and interactions are
 instant.
 
+### Instrumented UI tests (app/src/androidTest)
+
+The Compose UI smoke tests in `client/app/src/androidTest` launch `MainActivity`
+on a real Android runtime:
+
+```bash
+cd client
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+./gradlew :app:connectedDebugAndroidTest          # device or emulator
+```
+
+Without a device - and without KVM - [apksim](https://github.com/aglose/apksim)
+runs the same test APKs headless as one process:
+
+```bash
+apksim --instrument app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
+  app/build/outputs/apk/debug/sdui-*-debug.apk
+```
+
 ## iOS
 
 The iOS Simulator only runs on macOS with Xcode installed, so it cannot run on
