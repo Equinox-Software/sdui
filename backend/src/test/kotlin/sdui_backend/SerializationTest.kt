@@ -4,6 +4,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.Json
 import sdui_backend.model.BackendError
 import sdui_backend.model.RouteTokenResponse
+import sdui_backend.model.TokenResponse
 import sdui_backend.model.UserLogin
 import sdui_backend.model.UserProfile
 import kotlin.test.Test
@@ -51,5 +52,19 @@ class SerializationTest {
         val strict = Json
         val error = runCatching { strict.decodeFromString<UserLogin>("""{"username":"a","password":"b","x":1}""") }
         assertNotEquals(null, error.exceptionOrNull())
+    }
+
+    @Test
+    fun `token response fills defaults for older backends`() {
+        val response = json.decodeFromString<TokenResponse>("""{"token":"t"}""")
+        assertEquals(TokenResponse("t", emptyList(), 0), response)
+    }
+
+    @Test
+    fun `token response keeps roles and expiry`() {
+        val response = json.decodeFromString<TokenResponse>(
+            """{"token":"t","roles":["admin"],"validUntil":123}""",
+        )
+        assertEquals(TokenResponse("t", listOf("admin"), 123), response)
     }
 }

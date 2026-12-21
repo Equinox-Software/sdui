@@ -14,6 +14,7 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import sdui_backend.model.BackendError
@@ -138,5 +139,115 @@ class AuthE2ETest {
         val response = client.get("/.well-known/jwks.json")
         assertEquals(HttpStatusCode.OK, response.status)
         assertTrue(response.bodyAsText().contains("keys"))
+    }
+
+    @Test
+    fun `token without an expiry is rejected`() = testApplication {
+        application { module(deps) }
+        // No withExpiresAt: the validator refuses it, otherwise it would be valid forever.
+        val eternal = JWT.create()
+            .withIssuer(TEST_ISSUER)
+            .withAudience(TEST_AUDIENCE)
+            .withKeyId(TEST_KEY_ID)
+            .withClaim("username", "abc")
+            .sign(Algorithm.RSA256(TestKeys.publicKey, TestKeys.privateKey))
+
+        val response = client.get("/hello") {
+            header(HttpHeaders.Authorization, "Bearer $eternal")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun `token without a username claim is rejected`() = testApplication {
+        application { module(deps) }
+        val anonymous = JWT.create()
+            .withIssuer(TEST_ISSUER)
+            .withAudience(TEST_AUDIENCE)
+            .withKeyId(TEST_KEY_ID)
+            .withExpiresAt(Date(System.currentTimeMillis() + 60_000))
+            .sign(Algorithm.RSA256(TestKeys.publicKey, TestKeys.privateKey))
+
+        val response = client.get("/hello") {
+            header(HttpHeaders.Authorization, "Bearer $anonymous")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun `token with a blank username claim is rejected`() = testApplication {
+        application { module(deps) }
+        val blank = JWT.create()
+            .withIssuer(TEST_ISSUER)
+            .withAudience(TEST_AUDIENCE)
+            .withKeyId(TEST_KEY_ID)
+            .withClaim("username", "  ")
+            .withExpiresAt(Date(System.currentTimeMillis() + 60_000))
+            .sign(Algorithm.RSA256(TestKeys.publicKey, TestKeys.privateKey))
+
+        val response = client.get("/hello") {
+            header(HttpHeaders.Authorization, "Bearer $blank")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun `token for another audience is rejected`() = testApplication {
+        application { module(deps) }
+        val elsewhere = JWT.create()
+            .withIssuer(TEST_ISSUER)
+            .withAudience("https://other-service.local/hello")
+            .withKeyId(TEST_KEY_ID)
+            .withClaim("username", "abc")
+            .withExpiresAt(Date(System.currentTimeMillis() + 60_000))
+            .sign(Algorithm.RSA256(TestKeys.publicKey, TestKeys.privateKey))
+
+        val response = client.get("/hello") {
+            header(HttpHeaders.Authorization, "Bearer $elsewhere")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun `token from another issuer is rejected`() = testApplication {
+        application { module(deps) }
+        val elsewhere = JWT.create()
+            .withIssuer("https://another-issuer.local")
+            .withAudience(TEST_AUDIENCE)
+            .withKeyId(TEST_KEY_ID)
+            .withClaim("username", "abc")
+            .withExpiresAt(Date(System.currentTimeMillis() + 60_000))
+            .sign(Algorithm.RSA256(TestKeys.publicKey, TestKeys.privateKey))
+
+        val response = client.get("/hello") {
+            header(HttpHeaders.Authorization, "Bearer $elsewhere")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, response.status)
+    }
+
+    @Test
+    fun `login is rate limited after the configured budget`() = testApplication {
+        application { module(deps) }
+        val statuses = (1..21).map {
+            client.post("/auth/login") {
+                contentType(ContentType.Application.Json)
+                setBody("""{"username":"abc","password":"123"}""")
+            }.status
+        }
+        // 20 requests per minute by default; the 21st is refused.
+        assertEquals(20, statuses.count { it == HttpStatusCode.OK })
+        assertEquals(HttpStatusCode.TooManyRequests, statuses.last())
+    }
+
+    @Test
+    fun `login response carries roles and expiry`() = testApplication {
+        application { module(deps) }
+        val response = client.post("/auth/login") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"username":"abc","password":"123"}""")
+        }
+        val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+        assertEquals(listOf("abc"), body.getValue("roles").jsonArray.map { it.jsonPrimitive.content })
+        assertTrue(body.getValue("validUntil").jsonPrimitive.content.toLong() > System.currentTimeMillis())
     }
 }

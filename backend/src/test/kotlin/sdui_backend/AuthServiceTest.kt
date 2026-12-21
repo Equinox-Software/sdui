@@ -2,6 +2,7 @@ package sdui_backend
 
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
+import sdui_backend.security.AuthConfig
 import sdui_backend.security.AuthService
 import sdui_backend.security.LoginResult
 import java.time.Clock
@@ -48,5 +49,43 @@ class AuthServiceTest {
     @Test
     fun `passwords are compared case sensitively`() {
         assertEquals(LoginResult.WrongPassword, service.login("abc", "ABC"))
+    }
+
+    @Test
+    fun `empty password for a known user is rejected`() {
+        assertEquals(LoginResult.WrongPassword, service.login("abc", ""))
+    }
+
+    @Test
+    fun `unknown user wins over a wrong password`() {
+        assertEquals(LoginResult.UnknownUser, service.login("ghost", ""))
+    }
+
+    @Test
+    fun `configured roles are put into the token and the result`() {
+        val config = AuthConfig(
+            issuer = TEST_ISSUER,
+            audience = TEST_AUDIENCE,
+            realm = "test",
+            keyId = TEST_KEY_ID,
+            users = mapOf("abc" to "123"),
+            roles = mapOf("abc" to setOf("admin", "shop")),
+            signingKey = TestKeys.privateKey,
+        )
+        val result = assertIs<LoginResult.Success>(AuthService(config, clock).login("abc", "123"))
+
+        assertEquals(setOf("admin", "shop"), result.roles)
+        val decoded = JWT.require(Algorithm.RSA256(TestKeys.publicKey, null))
+            .withIssuer(TEST_ISSUER)
+            .withAudience(TEST_AUDIENCE)
+            .build()
+            .verify(result.token)
+        assertEquals(listOf("admin", "shop"), decoded.getClaim("roles").asList(String::class.java))
+    }
+
+    @Test
+    fun `without a roles map the username is the role`() {
+        assertEquals(setOf("abc"), testAuthConfig().rolesOf("abc"))
+        assertEquals(setOf("shop"), testAuthConfig(users = mapOf("abc" to "123", "shop" to "x")).rolesOf("shop"))
     }
 }
