@@ -41,6 +41,7 @@ dependencies {
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.content.negotiation)
+    testImplementation(libs.json.schema.validator)
     testImplementation(kotlin("test"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -52,4 +53,12 @@ tasks.test {
 
 tasks.register("stage") {
     dependsOn("installDist")
+}
+
+tasks.processTestResources {
+    // Wire contract schemas live at the repository root (schema/) and are
+    // shared with the server and the client.
+    from(rootProject.layout.projectDirectory.dir("../schema")) {
+        into("schema")
+    }
 }

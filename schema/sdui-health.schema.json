@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-health.schema.json",
+  "title": "SDUI health response",
+  "description": "Body of GET /health on the SDUI server, used by load balancers and humans to see which instance answered.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "instance", "server", "api"],
+  "properties": {
+    "status": { "type": "string", "enum": ["ok"] },
+    "instance": { "type": "string", "minLength": 1 },
+    "server": { "type": "string", "minLength": 1 },
+    "api": { "type": "integer", "minimum": 1 }
+  }
+}

@@ -52,6 +52,7 @@ import sdui_frontend.security.AUTH_RATE_LIMIT
 import io.ktor.server.plugins.ratelimit.rateLimit
 import sdui_frontend.security.AuthService
 import sdui_frontend.security.LoginResult
+import sdui_frontend.schema.SduiSchemaDocument
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.mvvm.PageContext
 import sdui_frontend.mvvm.PageInput
@@ -288,6 +289,14 @@ fun Application.configureRouting(
         }
         get("/theme") {
             call.respond(theme)
+        }
+        get("/schema/{name}") {
+            val document = SduiSchemaDocument.fromFile(call.parameters["name"].orEmpty())
+            if (document == null) {
+                call.respond(HttpStatusCode.NotFound, BackendError(HttpStatusCode.NotFound, "Unknown schema."))
+            } else {
+                call.respondText(document.text, ContentType.parse("application/schema+json"))
+            }
         }
         get<Profile> {
             call.respondText("Location: name=${it.name}, arg1=${it.arg1}, arg2=${it.arg2}")
@@ -566,7 +575,7 @@ fun Application.configureRouting(
 
         post("/capability-result") {
             val input = call.pageInput()
-            call.respond(Column { Text(input.values.toString()) })
+            call.respondPage(Column { Text(input.values.toString()) })
         }
 
         route("auth") {
@@ -636,7 +645,7 @@ fun Application.configureRouting(
 
                 "666" -> {
                     val enteredText = call.pageInput().string("abTuT")
-                    call.respond(
+                    call.respondPage(
                         Column {
                             Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
                             Text("Helltthppo!")
@@ -647,7 +656,7 @@ fun Application.configureRouting(
 
                 "777" -> {
                     val enteredText = call.pageInput().string("abTuT")
-                    call.respond(
+                    call.respondPage(
                         Column {
                             Image("https://cdn.wallpapersafari.com/46/29/MTLnRp.jpg")
                             Text("DATA FROM DB --- Helltthppo!")

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-warehouse-event.schema.json",
+  "title": "SDUI warehouse event",
+  "description": "Data payload of a server-sent 'warehouse' event on /events/warehouse.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["warehouse", "type", "orderId", "message"],
+  "properties": {
+    "warehouse": { "type": "string" },
+    "type": { "type": "string" },
+    "orderId": { "type": "string" },
+    "message": { "type": "string" }
+  }
+}

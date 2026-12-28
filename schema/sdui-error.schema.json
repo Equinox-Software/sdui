@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-error.schema.json",
+  "title": "SDUI error response",
+  "description": "Error payload returned by the SDUI server and the backend (HTTP error bodies).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["errorCode", "message"],
+  "properties": {
+    "errorCode": { "type": "integer" },
+    "message": { "type": "string" },
+    "requestId": { "type": "string", "minLength": 1 }
+  }
+}

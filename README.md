@@ -117,8 +117,17 @@ The settings button at the bottom shows the signed-in user, lets you switch the 
 
 ## Server-driven UI contract
 
+The wire format is defined by JSON Schema (Draft 2020-12) documents in
+[`schema/`](schema): `sdui-page.schema.json` for the component tree,
+`sdui-theme.schema.json` for themes and schemas for the JSON API payloads
+(errors, login, health, version, profile, SSE events). The server and the
+client validate against the same files; details and the per-layer checks are in
+[docs/schema.md](docs/schema.md). The schemas are also served at
+`GET /schema/<file>` (`application/schema+json`).
+
 - **Pages**: the server answers `GET content/{route}` with an `AppComponent` tree
-  (`id`, `type`, `data`, `children`, `action`, `style`).
+  (`id`, `type`, `data`, `children`, `action`, `style`), validated on the server
+  before caching/sending and on the client before rendering.
 - **Actions**: a component action can `navigate` to another route, `click` a server action,
   or `request` a hardware capability.
 - **Capabilities**: `NFC`, `BLUETOOTH`, `LOCATION`, `CAMERA`, `BARCODE_SCANNER`, `PAYMENT`.

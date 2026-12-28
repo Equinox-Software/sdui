@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-login.schema.json",
+  "title": "SDUI login request",
+  "description": "Body of POST /auth/login on the SDUI server and the backend.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["username", "password"],
+  "properties": {
+    "username": { "type": "string" },
+    "password": { "type": "string" }
+  }
+}

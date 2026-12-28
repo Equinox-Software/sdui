@@ -83,6 +83,34 @@ class ThemeTest {
     }
 
     @Test
+    fun `font scale outside the schema range is rejected`() {
+        val file = File.createTempFile("theme", ".json").apply {
+            writeText(themeJson().replace("\"name\":\"Test\"", "\"name\":\"Test\",\"fontScale\":2.5"))
+            deleteOnExit()
+        }
+
+        val error = assertFailsWith<IllegalArgumentException> { ThemeSource.load(file.absolutePath) }
+        assertContains(error.message.orEmpty(), "fontScale")
+    }
+
+    @Test
+    fun `missing color and unknown theme field are rejected by the schema`() {
+        val missingColor = File.createTempFile("theme", ".json").apply {
+            writeText(themeJson().replace("\"error\":\"#B3261E\",", ""))
+            deleteOnExit()
+        }
+        val missingError = assertFailsWith<IllegalArgumentException> { ThemeSource.load(missingColor.absolutePath) }
+        assertContains(missingError.message.orEmpty(), "error")
+
+        val unknownField = File.createTempFile("theme", ".json").apply {
+            writeText(themeJson().replace("\"name\":\"Test\"", "\"name\":\"Test\",\"extra\":true"))
+            deleteOnExit()
+        }
+        val unknownError = assertFailsWith<IllegalArgumentException> { ThemeSource.load(unknownField.absolutePath) }
+        assertContains(unknownError.message.orEmpty(), "extra")
+    }
+
+    @Test
     fun `missing theme file is rejected`() {
         val error = assertFailsWith<IllegalArgumentException> { ThemeSource.load("/no/such/theme.json") }
         assertContains(error.message.orEmpty(), "does not exist")

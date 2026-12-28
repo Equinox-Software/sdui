@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-user-profile.schema.json",
+  "title": "Backend user profile",
+  "description": "Body of the backend profile endpoints (GET/PUT /profile/<id>).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 }
+  }
+}

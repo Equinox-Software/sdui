@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-notification.schema.json",
+  "title": "SDUI notification event",
+  "description": "Data payload of a server-sent 'notification' event on /events/notifications.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "body", "createdAt"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string" },
+    "body": { "type": "string" },
+    "createdAt": { "type": "string" }
+  }
+}

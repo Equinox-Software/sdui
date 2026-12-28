@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-version-mismatch.schema.json",
+  "title": "SDUI version mismatch response",
+  "description": "Body of a 426 Upgrade Required response when the client's SDUI API version is older than the server accepts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["serverVersion", "serverApi", "clientApi", "message"],
+  "properties": {
+    "serverVersion": { "type": "string", "minLength": 1 },
+    "serverApi": { "type": "integer", "minimum": 1 },
+    "clientApi": { "type": "integer" },
+    "message": { "type": "string", "minLength": 1 },
+    "requestId": { "type": "string", "minLength": 1 }
+  }
+}

@@ -299,13 +299,16 @@ fun inventoryView(messages: Messages, state: InventoryUiState): AppComponent {
             card { Text(messages["inventory.empty"], Modifier.color(C_MUTED).fontSize(14)) }
         }
         // Responsive: stacked rows on phones, 2-3 cards per row on larger screens.
-        Grid(
-            phoneColumns = 1,
-            tabletColumns = 2,
-            expandedColumns = 3,
-            modifier = Modifier.fillMaxWidth().spacing(12),
-        ) {
-            items.forEach { item -> inventoryItemCard(messages, item) }
+        // An empty grid (no search hits) is invalid, so only build it when there are cards.
+        if (items.isNotEmpty()) {
+            Grid(
+                phoneColumns = 1,
+                tabletColumns = 2,
+                expandedColumns = 3,
+                modifier = Modifier.fillMaxWidth().spacing(12),
+            ) {
+                items.forEach { item -> inventoryItemCard(messages, item) }
+            }
         }
     }
 }

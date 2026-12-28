@@ -70,6 +70,7 @@ dependencies {
     implementation(libs.java.jwt)
     implementation(libs.pdfbox)
     implementation(libs.zxing.core)
+    implementation(libs.json.schema.validator)
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.mock)
@@ -84,4 +85,12 @@ tasks.test {
 
 tasks.register("stage") {
     dependsOn("installDist")
+}
+
+tasks.processResources {
+    // The protocol schemas live at the repository root (schema/) so the
+    // client and backend share the same files; bundle them in the server JAR.
+    from(rootProject.layout.projectDirectory.dir("../schema")) {
+        into("schema")
+    }
 }

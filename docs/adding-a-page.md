@@ -166,6 +166,11 @@ For a top-level app tile on the index page:
 
 - Route/e2e coverage lives in `server/src/test/kotlin/sdui_frontend/*E2ETest.kt`
   (login, then POST `/content/<route>`), and page builders can get a plain unit test.
+- JSON Schema contract (`schema/sdui-page.schema.json`, see
+  [schema.md](schema.md)): every page is validated in `ProtocolContractTest`
+  automatically. If you add a new component type, data encoding or top-level
+  field, update the schema first - a page violating it fails when cached/served
+  and in the client.
 - Protocol snapshots pin the exact JSON: after an intentional page/protocol change run
   ```bash
   cd server && SDUI_UPDATE_SNAPSHOTS=true ./gradlew test --tests "*ProtocolSnapshot*"

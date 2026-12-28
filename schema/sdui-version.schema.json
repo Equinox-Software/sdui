@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-version.schema.json",
+  "title": "SDUI server version",
+  "description": "Body of GET /version on the SDUI server.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["server", "api", "minClient"],
+  "properties": {
+    "server": { "type": "string", "minLength": 1 },
+    "api": { "type": "integer", "minimum": 1 },
+    "minClient": { "type": "integer", "minimum": 1 }
+  }
+}

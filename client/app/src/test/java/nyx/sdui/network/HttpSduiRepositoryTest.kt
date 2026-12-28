@@ -236,4 +236,55 @@ class HttpSduiRepositoryTest {
         assertEquals(HttpMethod.Post, method)
         assertEquals(true, requestedUrl!!.endsWith("/click122"))
     }
+
+    @Test
+    fun `page that violates the JSON Schema is rejected with a calm error`() = runTest {
+        val engine = MockEngine {
+            respond(
+                """{"id":"p","type":"TEXT"}""",
+                HttpStatusCode.OK,
+                headersOf(
+                    HttpHeaders.ContentType to listOf("application/json"),
+                    HttpHeaders.XRequestId to listOf("req-schema"),
+                ),
+            )
+        }
+
+        val error = assertFailsWith<SduiRequestException> {
+            repository(engine).getContent("a", emptyMap())
+        }
+
+        assertTrue(error.message!!.contains("cannot display"), error.message)
+        assertEquals("req-schema", error.requestId)
+    }
+
+    @Test
+    fun `malformed page JSON is rejected with a calm error instead of crashing`() = runTest {
+        val engine = jsonEngine(body = """{"id":"p","type":"TEXT","data":""")
+
+        val error = assertFailsWith<SduiRequestException> {
+            repository(engine).getContent("a", emptyMap())
+        }
+
+        assertTrue(error.message!!.contains("cannot display"), error.message)
+    }
+
+    @Test
+    fun `click response also has to match the page schema`() = runTest {
+        val engine = jsonEngine(body = """{"id":"next","type":"NOPE"}""")
+
+        val error = assertFailsWith<SduiRequestException> {
+            repository(engine).performClick("1", emptyMap())
+        }
+
+        assertTrue(error.message!!.contains("cannot display"), error.message)
+    }
+
+    @Test
+    fun `theme that violates the JSON Schema is ignored like a missing theme`() = runTest {
+        val invalidTheme = """{"name":"Broken","light":{},"dark":{}}"""
+        val engine = jsonEngine(body = invalidTheme)
+
+        assertEquals(null, repository(engine).getTheme())
+    }
 }

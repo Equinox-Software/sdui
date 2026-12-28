@@ -1,3 +1,11 @@
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -6,6 +14,73 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+}
+
+/**
+ * Embeds schema/sdui-page.schema.json and schema/sdui-theme.schema.json into
+ * commonMain as Kotlin string constants, so the client can validate responses
+ * against the same contract files the server uses on every target without
+ * platform resource loading.
+ */
+abstract class GenerateSduiSchemas : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        fun quote(value: String): String = buildString {
+            append('"')
+            for (ch in value) {
+                when (ch) {
+                    '\\' -> { append('\\'); append('\\') }
+                    '"' -> { append('\\'); append('"') }
+                    '$' -> { append('\\'); append('$') }
+                    '\n' -> { append('\\'); append('n') }
+                    '\r' -> { append('\\'); append('r') }
+                    '\t' -> { append('\\'); append('t') }
+                    else -> append(ch)
+                }
+            }
+            append('"')
+        }
+        val files = sources.files
+        val page = files.first { it.name == "sdui-page.schema.json" }.readText()
+        val theme = files.first { it.name == "sdui-theme.schema.json" }.readText()
+        val target = outputDir.get().file("nyx/sdui/schema/SduiSchemas.kt").asFile
+        target.parentFile.mkdirs()
+        target.writeText(
+            buildString {
+                appendLine("package nyx.sdui.schema")
+                appendLine()
+                appendLine("// Generated from the repository's schema/ directory by :shared:generateSduiSchemas.")
+                appendLine("// Do not edit; change schema/sdui-page.schema.json or schema/sdui-theme.schema.json instead.")
+                appendLine("internal object SduiSchemas {")
+                appendLine("    val page: String = listOf(")
+                page.trim().lines().forEach { appendLine("        ${quote(it)},") }
+                appendLine("    ).joinToString(\"\\n\")")
+                appendLine()
+                appendLine("    val theme: String = listOf(")
+                theme.trim().lines().forEach { appendLine("        ${quote(it)},") }
+                appendLine("    ).joinToString(\"\\n\")")
+                appendLine("}")
+            }
+        )
+    }
+}
+
+val schemaDir = layout.projectDirectory.dir("../../schema")
+val generatedSchemaDir = layout.buildDirectory.dir("generated/sdui/commonMain/kotlin")
+val generateSduiSchemas = tasks.register<GenerateSduiSchemas>("generateSduiSchemas") {
+    sources.from(schemaDir.file("sdui-page.schema.json"), schemaDir.file("sdui-theme.schema.json"))
+    outputDir.set(generatedSchemaDir)
+}
+
+tasks.configureEach {
+    if (name.startsWith("compile")) dependsOn(generateSduiSchemas)
 }
 
 kotlin {
@@ -34,7 +109,12 @@ kotlin {
     }
 
     sourceSets {
+        val commonMain = getByName("commonMain") {
+            kotlin.srcDir(generatedSchemaDir)
+        }
         commonMain.dependencies {
+            implementation(libs.json.schema.validator)
+
             implementation(libs.compose.jb.runtime)
             implementation(libs.compose.jb.foundation)
             implementation(libs.compose.jb.material3)

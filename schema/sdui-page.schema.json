@@ -1,0 +1,577 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-page.schema.json",
+  "title": "SDUI page tree",
+  "description": "Wire contract of the SDUI content endpoints (GET/POST /content/<route> and POST /click<id>): a recursive AppComponent tree rendered by the client. Unknown properties are rejected so a server typo fails the contract instead of being silently ignored.",
+  "type": "object",
+  "$ref": "#/$defs/AppComponent",
+  "$defs": {
+    "ComponentType": {
+      "type": "string",
+      "description": "Widget or layout kind of one component; the client picks its renderer from this.",
+      "enum": [
+        "SCROLL_VERTICAL",
+        "SCROLL_HORIZONTAL",
+        "HORIZONTAL",
+        "BOX",
+        "VERTICAL",
+        "SELECTABLE_LIST",
+        "SELECTABLE_ROW",
+        "TEXT",
+        "BUTTON",
+        "IMAGE",
+        "EDIT_TEXT",
+        "SIGNATURE",
+        "DIVIDER",
+        "CHECKBOX",
+        "SWITCH",
+        "SLIDER",
+        "DROPDOWN",
+        "DATE",
+        "PROGRESS",
+        "BADGE",
+        "CHART",
+        "QR_CODE",
+        "MAP_TRAIL",
+        "IMAGE_CAPTURE",
+        "SPACER",
+        "GRID",
+        "IMAGE_SWIPER",
+        "CHIP_GROUP",
+        "RADIO_GROUP",
+        "TABLE",
+        "ISLAND",
+        "IMAGE_VIEWER",
+        "DRAGGABLE",
+        "CUSTOM"
+      ]
+    },
+    "AppComponent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable component id; also the page-data key unless dataKey is set."
+        },
+        "type": { "$ref": "#/$defs/ComponentType" },
+        "action": { "$ref": "#/$defs/CAction" },
+        "style": { "$ref": "#/$defs/CStyle" },
+        "data": {
+          "description": "Type depends on the component type: a string for every type except TABLE, whose data is TableData."
+        },
+        "dataKey": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "live": { "type": "string", "pattern": "^/events/" },
+        "validation": { "$ref": "#/$defs/Validation" },
+        "visibleWhen": { "type": "string", "minLength": 1 },
+        "visibleEquals": { "type": "string" },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "selectGroup": { "type": "string", "minLength": 1 },
+        "applyToSelection": { "type": "string", "minLength": 1 },
+        "islandRoute": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "refreshSeconds": { "type": "integer", "minimum": 1 },
+        "cacheSeconds": { "type": "integer", "minimum": 1 },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AppComponent" }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "type": { "not": { "const": "TABLE" } } },
+            "required": ["type"]
+          },
+          "then": {
+            "properties": { "data": { "type": "string" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "TABLE" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": { "data": { "$ref": "#/$defs/TableData" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "TEXT" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": { "data": { "type": "string" } },
+            "if": { "not": { "required": ["dataKey"] } },
+            "then": { "properties": { "data": { "pattern": "\\S" } } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "BUTTON" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "action"],
+            "properties": {
+              "data": { "type": "string", "pattern": "\\S" },
+              "action": { "$ref": "#/$defs/CAction" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "IMAGE" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": { "data": { "type": "string", "pattern": "^https?://" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "IMAGE_VIEWER" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": { "data": { "type": "string", "pattern": "^https?://" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "EDIT_TEXT" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": { "data": { "type": "string" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "SIGNATURE" } },
+            "required": ["type"]
+          },
+          "then": {
+            "properties": { "data": { "type": "string" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "enum": ["CHECKBOX", "SWITCH"] } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": { "data": { "type": "string", "enum": ["true", "false"] } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "SLIDER" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "type": "string",
+                "pattern": "^-?(?:\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?):-?(?:\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?):-?(?:\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)(?::(?:\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?))?$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "DROPDOWN" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "options"],
+            "properties": { "data": { "type": "string" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "DATE" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": { "type": "string", "pattern": "^(?:\\d{4}-\\d{2}-\\d{2})?$" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "PROGRESS" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": { "type": "string", "pattern": "^(?:0(?:\\.\\d+)?|1(?:\\.0+)?)$" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "BADGE" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": { "data": { "type": "string", "pattern": "\\S" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "CHART" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "type": "string",
+                "pattern": "^[^=;]+=\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?(?:;[^=;]+=\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)*$"
+              },
+              "label": { "enum": ["bar", "line", "area", "pie"] }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "QR_CODE" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": { "type": "string", "pattern": "^[01]+(?:/[01]+)*$" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "MAP_TRAIL" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": {
+              "data": {
+                "type": "string",
+                "pattern": "^(?:-?\\d+(?:\\.\\d+)?,-?\\d+(?:\\.\\d+)?)(?:;-?\\d+(?:\\.\\d+)?,-?\\d+(?:\\.\\d+)?)*$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "IMAGE_CAPTURE" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "action"],
+            "properties": {
+              "data": { "type": "string", "pattern": "\\S" },
+              "action": {
+                "required": ["request"],
+                "properties": {
+                  "request": {
+                    "required": ["capability"],
+                    "properties": { "capability": { "const": "CAMERA" } }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "GRID" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "children"],
+            "properties": {
+              "data": { "type": "string", "pattern": "^[1-6]:[1-6]:[1-6]$" },
+              "children": { "minItems": 1 }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "IMAGE_SWIPER" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["dataKey", "children"],
+            "properties": {
+              "children": {
+                "minItems": 1,
+                "items": {
+                  "allOf": [
+                    { "$ref": "#/$defs/AppComponent" },
+                    { "properties": { "type": { "const": "IMAGE" } } }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "enum": ["CHIP_GROUP", "RADIO_GROUP"] } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data", "dataKey", "options"],
+            "properties": { "data": { "type": "string" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "ISLAND" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["islandRoute"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "SELECTABLE_ROW" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["selectGroup"]
+          }
+        },
+        {
+          "if": {
+            "properties": { "type": { "const": "CUSTOM" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["data"],
+            "properties": { "data": { "type": "string", "minLength": 1 } }
+          }
+        }
+      ]
+    },
+    "CAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What happens when a component is tapped/clicked. At least one action verb must be present.",
+      "properties": {
+        "click": { "type": "string" },
+        "navigate": { "type": "string" },
+        "select": { "type": "string" },
+        "keys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "payload": {
+          "type": "object",
+          "description": "Values merged into the page data sent with the next request."
+        },
+        "request": { "$ref": "#/$defs/CapabilityRequest" },
+        "download": { "type": "string" },
+        "dialog": { "$ref": "#/$defs/DialogSpec" },
+        "toast": { "type": "string" },
+        "bottomSheet": { "$ref": "#/$defs/BottomSheetSpec" }
+      },
+      "anyOf": [
+        { "required": ["click"] },
+        { "required": ["navigate"] },
+        { "required": ["select"] },
+        { "required": ["request"] },
+        { "required": ["download"] },
+        { "required": ["dialog"] },
+        { "required": ["toast"] },
+        { "required": ["bottomSheet"] }
+      ]
+    },
+    "DialogSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "message": { "type": "string" },
+        "confirmText": { "type": "string" },
+        "cancelText": { "type": "string" },
+        "confirm": { "$ref": "#/$defs/CAction" },
+        "content": { "$ref": "#/$defs/AppComponent" }
+      }
+    },
+    "BottomSheetSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "confirmText": { "type": "string" },
+        "confirm": { "$ref": "#/$defs/CAction" }
+      },
+      "anyOf": [
+        { "required": ["title"], "properties": { "title": { "minLength": 1 } } },
+        { "required": ["message"], "properties": { "message": { "minLength": 1 } } }
+      ]
+    },
+    "CapabilityRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "capability", "resultKey"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "capability": { "$ref": "#/$defs/Capability" },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "resultKey": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "capability": { "const": "NFC" } }, "required": ["capability"] },
+          "then": { "properties": { "id": { "const": "nfc" } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "BLUETOOTH" } }, "required": ["capability"] },
+          "then": { "properties": { "id": { "const": "bluetooth" } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "LOCATION" } }, "required": ["capability"] },
+          "then": { "properties": { "id": { "const": "location" } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "CAMERA" } }, "required": ["capability"] },
+          "then": { "properties": { "id": { "const": "camera" } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "BARCODE_SCANNER" } }, "required": ["capability"] },
+          "then": { "properties": { "id": { "const": "barcode_scanner" } } }
+        },
+        {
+          "if": { "properties": { "capability": { "const": "PAYMENT" } }, "required": ["capability"] },
+          "then": { "properties": { "id": { "const": "payment" } } }
+        }
+      ]
+    },
+    "Capability": {
+      "type": "string",
+      "enum": ["NFC", "BLUETOOTH", "LOCATION", "CAMERA", "BARCODE_SCANNER", "PAYMENT"]
+    },
+    "CStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "padding": {
+          "oneOf": [
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "integer", "minimum": 0 }
+            },
+            {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": { "type": "integer", "minimum": 0 }
+            }
+          ]
+        },
+        "color": { "type": "integer" },
+        "width": {
+          "oneOf": [
+            { "const": -1 },
+            { "type": "integer", "minimum": 1 }
+          ]
+        },
+        "height": {
+          "oneOf": [
+            { "const": -1 },
+            { "type": "integer", "minimum": 1 }
+          ]
+        },
+        "fontSize": { "type": "integer", "minimum": 8, "maximum": 48 },
+        "bold": { "type": "boolean" },
+        "corner": { "type": "integer", "minimum": 0 },
+        "spacing": { "type": "integer", "minimum": 0 },
+        "weight": { "type": "number", "exclusiveMinimum": 0 },
+        "center": { "type": "boolean" }
+      }
+    },
+    "Validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": { "type": "boolean" },
+        "minLength": { "type": "integer", "minimum": 0 },
+        "maxLength": { "type": "integer", "minimum": 0 },
+        "pattern": { "type": "string" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "message": { "type": "string" }
+      }
+    },
+    "TableData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["columns", "rows"],
+      "properties": {
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/TableColumn" }
+        },
+        "rows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TableRow" }
+        },
+        "selectionKey": { "type": "string", "minLength": 1 }
+      }
+    },
+    "TableColumn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "title"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["text", "check", "switch"] }
+      }
+    },
+    "TableRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "cells"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "cells": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    }
+  }
+}

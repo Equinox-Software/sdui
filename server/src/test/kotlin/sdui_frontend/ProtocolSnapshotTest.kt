@@ -11,9 +11,11 @@ import sdui_frontend.pages.imagesPage
 import sdui_frontend.pages.indexPage
 import sdui_frontend.plugins.ServerInfo
 import sdui_frontend.plugins.pageJson
+import sdui_frontend.schema.SduiSchemaDocument
 import sdui_frontend.ui.component.AppComponent
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Contract snapshots of the wire protocol: the exact JSON the client parses.
@@ -55,6 +57,8 @@ class ProtocolSnapshotTest {
         pages.forEach { (name, page) ->
             val file = dir.resolve("$name.json")
             val actual = canonical(page)
+            val schemaErrors = SduiSchemaDocument.PAGE.validate(actual)
+            assertTrue(schemaErrors.isEmpty(), "Protocol snapshot '$name' violates schema/sdui-page.schema.json: $schemaErrors")
             if (update) {
                 file.parentFile.mkdirs()
                 file.writeText(actual + "\n")

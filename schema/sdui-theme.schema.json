@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-theme.schema.json",
+  "title": "SDUI theme",
+  "description": "Wire contract of server/src/main/resources/theme.json (or THEME_FILE) and the GET /theme response served to the client.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["light", "dark"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Display name of the theme."
+    },
+    "light": { "$ref": "#/$defs/ColorTheme" },
+    "dark": { "$ref": "#/$defs/ColorTheme" },
+    "fontScale": {
+      "type": "number",
+      "minimum": 0.8,
+      "maximum": 2.0,
+      "description": "Accessibility text scale (1.0 = normal)."
+    },
+    "displayMode": {
+      "type": "string",
+      "enum": ["fullscreen", "standalone", "minimal-ui", "browser"],
+      "description": "PWA-style presentation mode."
+    }
+  },
+  "$defs": {
+    "ColorTheme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primary",
+        "onPrimary",
+        "secondary",
+        "tertiary",
+        "background",
+        "onBackground",
+        "surface",
+        "onSurface",
+        "error",
+        "onError"
+      ],
+      "properties": {
+        "primary": { "$ref": "#/$defs/HexColor" },
+        "onPrimary": { "$ref": "#/$defs/HexColor" },
+        "secondary": { "$ref": "#/$defs/HexColor" },
+        "tertiary": { "$ref": "#/$defs/HexColor" },
+        "background": { "$ref": "#/$defs/HexColor" },
+        "onBackground": { "$ref": "#/$defs/HexColor" },
+        "surface": { "$ref": "#/$defs/HexColor" },
+        "onSurface": { "$ref": "#/$defs/HexColor" },
+        "error": { "$ref": "#/$defs/HexColor" },
+        "onError": { "$ref": "#/$defs/HexColor" }
+      }
+    },
+    "HexColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    }
+  }
+}

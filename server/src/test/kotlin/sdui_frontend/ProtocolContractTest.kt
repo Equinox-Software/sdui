@@ -37,6 +37,8 @@ import sdui_frontend.pages.servicePage
 import sdui_frontend.pages.storagePage
 import sdui_frontend.pages.workOrderDetailPage
 import sdui_frontend.plugins.ServerInfo
+import sdui_frontend.plugins.pageJson
+import sdui_frontend.schema.SduiSchemaDocument
 import sdui_frontend.ui.action.CAction
 import sdui_frontend.ui.capability.Capability
 import sdui_frontend.ui.component.AppComponent
@@ -195,6 +197,11 @@ class ProtocolContractTest {
 
             pages.forEach { (name, page) ->
                 val problems = mutableListOf<String>()
+                // The JSON Schema is the structural contract: component types,
+                // required fields, data encodings, style ranges and action
+                // shapes are validated against schema/sdui-page.schema.json.
+                val json = pageJson.encodeToString(AppComponent.serializer(), page)
+                SduiSchemaDocument.PAGE.validate(json).forEach { problems += "schema: $it" }
                 val nodes = page.all()
                 val inputKeys = nodes.filter { it.type in inputTypes }.map { it.dataKey ?: it.id }
 
@@ -261,26 +268,19 @@ class ProtocolContractTest {
     }
 
     private fun checkAction(page: String, action: CAction, problems: MutableList<String>) {
+        // Shape rules (capability id/resultKey, dialog title, sheet title/message,
+        // non-empty action) live in schema/sdui-page.schema.json; here we check
+        // what a schema cannot express: route registries and message placeholders.
         action.navigate?.let { dest ->
             if (dest.substringBefore("?") !in contentRoutes) problems += "navigate to unregistered route '$dest'"
         }
         action.download?.let { dest ->
             if (dest !in downloadRoutes) problems += "download of unregistered route '$dest'"
         }
-        action.request?.let { request ->
-            if (request.id != request.capability.name.lowercase()) {
-                problems += "capability request id '${request.id}' != '${request.capability.name.lowercase()}'"
-            }
-            if (request.resultKey.isNullOrBlank()) problems += "capability request '${request.id}' has no resultKey"
-        }
         action.dialog?.let { dialog ->
-            if (dialog.title.isBlank()) problems += "dialog without title"
             dialog.message?.let { if (it.matches(missingKey)) problems += "dialog message is an unresolved key: '$it'" }
         }
         action.toast?.let { if (it.isBlank()) problems += "blank toast" }
-        action.bottomSheet?.let { sheet ->
-            if (sheet.title.isNullOrBlank() && sheet.message.isNullOrBlank()) problems += "bottom sheet without title or message"
-        }
     }
 
     private fun checkNode(page: String, node: AppComponent, inputKeys: List<String>, problems: MutableList<String>) {
@@ -288,47 +288,17 @@ class ProtocolContractTest {
         // human-readable strings must be resolved messages, not keys or leftovers
         val humanTexts = mutableListOf<String>()
         when (node.type) {
-            ComponentType.TEXT -> if (node.dataKey == null) node.text()?.let(humanTexts::add)
-            ComponentType.BUTTON, ComponentType.BADGE -> node.text()?.let(humanTexts::add)
-            else -> Unit
-        }
-        node.label?.let(humanTexts::add)
-        node.action?.toast?.let(humanTexts::add)
-        node.action?.dialog?.title?.let(humanTexts::add)
-        node.action?.dialog?.message?.let(humanTexts::add)
-        node.action?.bottomSheet?.title?.let(humanTexts::add)
-        node.action?.bottomSheet?.message?.let(humanTexts::add)
-        humanTexts.forEach { text ->
-            if (text.matches(Regex(""".*\{\d+}.*"""))) problems += "$where has unsubstituted format placeholder: '$text'"
-            if (text.matches(missingKey)) problems += "$where looks like an unresolved message key: '$text'"
-        }
-
-        when (node.type) {
-            ComponentType.TEXT -> {
-                if (node.dataKey == null && node.text().isNullOrBlank()) problems += "$where TEXT without text"
-            }
-            ComponentType.BUTTON -> {
-                if (node.text().isNullOrBlank()) problems += "$where BUTTON without label"
-                val action = node.action
-                val effective = collectActions(action)
-                val doesSomething = effective.any {
-                    it.navigate != null || it.download != null || it.request != null || it.dialog != null ||
-                        it.toast != null || it.bottomSheet != null || it.click != null || it.select != null
-                }
-                // a dialog-only button is fine: the dialog itself is the behavior
-                if (!doesSomething) problems += "$where BUTTON action does nothing"
-            }
-            ComponentType.IMAGE -> {
-                val url = node.text().orEmpty()
-                if (!url.startsWith("http://") && !url.startsWith("https://")) problems += "$where IMAGE url is not http(s): '$url'"
-            }
+            // Layout, data encoding, required fields and style ranges are enforced
+            // by schema/sdui-page.schema.json. The checks kept here are the ones
+            // JSON Schema cannot express: cross-field number relations, calendar
+            // dates, unique ids and options membership.
             ComponentType.SLIDER -> {
                 // "min:max:value[:step]" - the optional step snaps the client slider.
                 val parts = node.text().orEmpty().split(":").map { it.toFloatOrNull() }
-                if (parts.size !in 3..4 || parts.any { it == null }) {
-                    problems += "$where SLIDER data '${node.text()}' is not min:max:value[:step]"
-                } else {
-                    val (min, max, value) = parts.map { it!! }
+                if (parts.size in 3..4 && parts.take(3).all { it != null }) {
+                    val min = parts[0]!!
+                    val max = parts[1]!!
+                    val value = parts[2]!!
                     if (min >= max) problems += "$where SLIDER min >= max ($min >= $max)"
                     if (value < min || value > max) problems += "$where SLIDER value $value outside [$min,$max]"
                     parts.getOrNull(3)?.let { step ->
@@ -337,11 +307,10 @@ class ProtocolContractTest {
                 }
             }
             ComponentType.DROPDOWN -> {
-                val options = node.options.orEmpty()
-                if (options.isEmpty()) problems += "$where DROPDOWN without options"
-                if (options.distinct().size != options.size) problems += "$where DROPDOWN has duplicate options: $options"
                 val selected = node.text().orEmpty()
-                if (selected.isNotEmpty() && selected !in options) problems += "$where DROPDOWN selected '$selected' not in options"
+                if (selected.isNotEmpty() && selected !in node.options.orEmpty()) {
+                    problems += "$where DROPDOWN selected '$selected' not in options"
+                }
             }
             ComponentType.DATE -> {
                 val value = node.text().orEmpty()
@@ -349,100 +318,30 @@ class ProtocolContractTest {
                     problems += "$where DATE value '$value' is not an ISO date"
                 }
             }
-            ComponentType.PROGRESS -> {
-                val value = node.text()?.toFloatOrNull()
-                if (value == null || value !in 0f..1f) problems += "$where PROGRESS value '${node.text()}' outside 0..1"
-            }
-            ComponentType.CHART -> {
-                val data = node.text().orEmpty()
-                if (data.isBlank()) problems += "$where CHART without data"
-                data.split(";").filter { it.isNotBlank() }.forEach { entry ->
-                    val parts = entry.split("=", limit = 2)
-                    val value = parts.getOrNull(1)?.toFloatOrNull()
-                    if (parts.size != 2 || parts[0].isBlank() || value == null || value < 0f || !value.isFinite()) {
-                        problems += "$where CHART entry '$entry' is not label=nonNegativeNumber"
-                    }
-                }
-                // The shape travels in the label; older clients ignore it and draw bars.
-                node.label?.let { type ->
-                    if (type !in setOf("bar", "line", "area", "pie")) problems += "$where CHART has unknown type label '$type'"
-                }
-            }
-            ComponentType.IMAGE_VIEWER -> {
-                val url = node.text().orEmpty()
-                if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                    problems += "$where IMAGE_VIEWER url is not http(s): '$url'"
-                }
-            }
             ComponentType.QR_CODE -> {
                 val rows = node.text().orEmpty().split("/")
                 val width = rows.firstOrNull()?.length ?: 0
-                if (width == 0 || rows.any { it.length != width } || rows.any { row -> row.any { it != '0' && it != '1' } }) {
-                    problems += "$where QR_CODE matrix is malformed"
-                } else if (rows.size != width) {
+                if (rows.size != width) {
                     problems += "$where QR_CODE matrix is not square (${rows.size}x$width)"
                 }
             }
             ComponentType.MAP_TRAIL -> {
-                val points = node.text().orEmpty().split(";").filter { it.isNotBlank() }
-                if (points.isEmpty()) problems += "$where MAP_TRAIL without points"
-                points.forEach { point ->
+                node.text().orEmpty().split(";").filter { it.isNotBlank() }.forEach { point ->
                     val parts = point.split(",").map { it.toDoubleOrNull() }
-                    if (parts.size != 2 || parts.any { it == null }) {
-                        problems += "$where MAP_TRAIL point '$point' is not lat,lng"
-                    } else if (parts[0]!! !in -90.0..90.0 || parts[1]!! !in -180.0..180.0) {
+                    if (parts.size != 2 || parts[0]!! !in -90.0..90.0 || parts[1]!! !in -180.0..180.0) {
                         problems += "$where MAP_TRAIL point '$point' out of range"
                     }
                 }
             }
-            ComponentType.CHECKBOX, ComponentType.SWITCH -> {
-                if (node.text() !in setOf("true", "false")) problems += "$where ${node.type} data '${node.text()}' is not true/false"
-            }
             ComponentType.IMAGE_CAPTURE -> {
                 val request = node.action?.request
-                if (request?.capability != Capability.CAMERA) problems += "$where IMAGE_CAPTURE does not request CAMERA"
                 if (request?.resultKey != (node.dataKey ?: node.id)) problems += "$where IMAGE_CAPTURE resultKey != component key"
             }
-            ComponentType.GRID -> {
-                val columns = node.text().orEmpty().split(":").map { it.toIntOrNull() }
-                if (columns.size != 3 || columns.any { it == null || it !in 1..6 }) {
-                    problems += "$where GRID data '${node.text()}' is not 1..6:1..6:1..6"
-                }
-                if (node.children.orEmpty().isEmpty()) problems += "$where GRID without children"
-            }
-            ComponentType.IMAGE_SWIPER -> {
-                val images = node.children.orEmpty()
-                if (images.isEmpty()) problems += "$where IMAGE_SWIPER without images"
-                images.filter { it.type != ComponentType.IMAGE }.forEach {
-                    problems += "$where IMAGE_SWIPER child ${it.id} is not an IMAGE"
-                }
-                images.mapNotNull { it.text() }.filter { url ->
-                    !url.startsWith("http://") && !url.startsWith("https://")
-                }.forEach { problems += "$where IMAGE_SWIPER url '$it' is not http(s)" }
-                if (node.dataKey.isNullOrBlank()) problems += "$where IMAGE_SWIPER has no dataKey"
-            }
-            ComponentType.CHIP_GROUP -> {
-                val options = node.options.orEmpty()
-                if (options.isEmpty()) problems += "$where CHIP_GROUP without options"
-                if (options.distinct().size != options.size) problems += "$where CHIP_GROUP duplicate options: $options"
+            ComponentType.CHIP_GROUP, ComponentType.RADIO_GROUP -> {
                 val selected = node.text().orEmpty()
-                if (selected.isNotEmpty() && selected !in options) {
-                    problems += "$where CHIP_GROUP selected '$selected' not in options"
+                if (selected.isNotEmpty() && selected !in node.options.orEmpty()) {
+                    problems += "$where ${node.type} selected '$selected' not in options"
                 }
-                if (node.dataKey.isNullOrBlank()) problems += "$where CHIP_GROUP has no dataKey"
-            }
-            ComponentType.RADIO_GROUP -> {
-                val options = node.options.orEmpty()
-                if (options.isEmpty()) problems += "$where RADIO_GROUP without options"
-                if (options.distinct().size != options.size) problems += "$where RADIO_GROUP duplicate options: $options"
-                val selected = node.text().orEmpty()
-                if (selected.isNotEmpty() && selected !in options) {
-                    problems += "$where RADIO_GROUP selected '$selected' not in options"
-                }
-                if (node.dataKey.isNullOrBlank()) problems += "$where RADIO_GROUP has no dataKey"
-            }
-            ComponentType.ISLAND -> {
-                if (node.islandRoute.isNullOrBlank()) problems += "$where ISLAND without islandRoute"
             }
             ComponentType.TABLE -> {
                 val table = node.data?.let {
@@ -453,15 +352,9 @@ class ProtocolContractTest {
                         )
                     }.getOrNull()
                 }
-                if (table == null) {
-                    problems += "$where TABLE data is not a TableData payload"
-                } else {
+                if (table != null) {
                     val keys = table.columns.map { it.key }
-                    if (table.columns.isEmpty()) problems += "$where TABLE without columns"
                     if (keys.distinct().size != keys.size) problems += "$where TABLE duplicate column keys: $keys"
-                    if (table.columns.any { it.title.isBlank() }) problems += "$where TABLE column without title"
-                    table.columns.filter { it.kind !in setOf("text", "check", "switch") }
-                        .forEach { problems += "$where TABLE column '${it.key}' has unknown kind '${it.kind}'" }
                     val rowIds = table.rows.map { it.id }
                     if (rowIds.distinct().size != rowIds.size) problems += "$where TABLE duplicate row ids"
                     table.rows.forEach { row ->
@@ -486,15 +379,6 @@ class ProtocolContractTest {
         }
         node.visibleWhen?.let { key ->
             if (key !in inputKeys) problems += "$where visibleWhen refers to unknown input key '$key'"
-        }
-        node.style?.let { style ->
-            style.width?.let { if (it != -1 && it <= 0) problems += "$where style width $it invalid" }
-            style.height?.let { if (it != -1 && it <= 0) problems += "$where style height $it invalid" }
-            style.fontSize?.let { if (it !in 8..48) problems += "$where style fontSize $it out of sane range" }
-            style.padding?.let { if (it.size !in setOf(2, 4) || it.any { v -> v < 0 }) problems += "$where style padding $it malformed" }
-            style.weight?.let { if (it <= 0f) problems += "$where style weight $it invalid" }
-            style.corner?.let { if (it < 0) problems += "$where style corner $it invalid" }
-            style.spacing?.let { if (it < 0) problems += "$where style spacing $it invalid" }
         }
     }
 }

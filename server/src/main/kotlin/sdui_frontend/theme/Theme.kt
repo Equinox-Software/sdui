@@ -2,6 +2,7 @@ package sdui_frontend.theme
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import sdui_frontend.schema.SduiSchemaDocument
 import java.io.File
 
 @Serializable
@@ -39,12 +40,13 @@ data class ThemeConfig(
 
 /**
  * Reads the theme at server start: `THEME_FILE` when set, otherwise the bundled
- * `theme.json`. Invalid files fail fast with a clear message.
+ * `theme.json`. The file is validated against `schema/sdui-theme.schema.json`
+ * before decoding, so invalid files fail fast with a clear message listing the
+ * offending paths.
  */
 object ThemeSource {
 
     private val json = Json { ignoreUnknownKeys = true }
-    private val hexColor = Regex("^#[0-9A-Fa-f]{6}$")
 
     fun load(path: String? = System.getenv("THEME_FILE")): ThemeConfig {
         val source = if (path != null) {
@@ -52,36 +54,24 @@ object ThemeSource {
         } else {
             null
         }
+        val where = source?.let { " in ${it.path}" } ?: ""
         val text = source?.readText()
             ?: ThemeSource::class.java.classLoader.getResourceAsStream("theme.json")
                 ?.bufferedReader()?.use { it.readText() }
             ?: error("No theme.json on the classpath and THEME_FILE is not set")
 
-        val theme = try {
+        val element = try {
+            Json.parseToJsonElement(text)
+        } catch (e: Exception) {
+            error("Invalid theme$where: ${e.message}")
+        }
+        val errors = SduiSchemaDocument.THEME.validate(element)
+        require(errors.isEmpty()) { "Invalid theme$where: ${errors.joinToString("; ")}" }
+
+        return try {
             json.decodeFromString<ThemeConfig>(text)
         } catch (e: Exception) {
-            error("Invalid theme${source?.let { " in ${it.path}" } ?: ""}: ${e.message}")
-        }
-        theme.validate()
-        return theme
-    }
-
-    /** The PWA display modes a theme may request. */
-    val DISPLAY_MODES = setOf("fullscreen", "standalone", "minimal-ui", "browser")
-
-    private fun ThemeConfig.validate() {
-        require(fontScale in 0.8f..2.0f) { "fontScale must be between 0.8 and 2.0 (was $fontScale)" }
-        require(displayMode in DISPLAY_MODES) {
-            "displayMode must be one of $DISPLAY_MODES (was '$displayMode')"
-        }
-        listOf(light to "light", dark to "dark").forEach { (colors, name) ->
-            listOf(
-                colors.primary, colors.onPrimary, colors.secondary, colors.tertiary,
-                colors.background, colors.onBackground, colors.surface, colors.onSurface,
-                colors.error, colors.onError,
-            ).forEach { color ->
-                require(hexColor.matches(color)) { "Invalid color '$color' in $name theme (expected #RRGGBB)" }
-            }
+            error("Invalid theme$where: ${e.message}")
         }
     }
 }

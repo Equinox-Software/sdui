@@ -21,7 +21,9 @@ import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.type.ComponentType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertNotEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
 class PageCacheTest {
@@ -38,6 +40,14 @@ class PageCacheTest {
         assertEquals(component.id, decoded.id)
         assertEquals(component.type, decoded.type)
         assertEquals(component.data, decoded.data)
+    }
+
+    @Test
+    fun `cached page rejects a component that violates the page schema`() {
+        val invalid = AppComponent(id = "root", type = ComponentType.TEXT)
+        val error = assertFailsWith<IllegalStateException> { CachedPage(invalid) }
+        assertTrue(error.message.orEmpty().contains("sdui-page.schema.json"))
+        assertTrue(error.message.orEmpty().contains("data"))
     }
 
     @Test

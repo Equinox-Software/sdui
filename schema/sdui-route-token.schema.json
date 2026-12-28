@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-route-token.schema.json",
+  "title": "SDUI login response",
+  "description": "Success body of POST /auth/login on the SDUI server: the signed JWT plus its validity and the content routes allowed for its roles and licenses.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["token", "validUntil", "routes"],
+  "properties": {
+    "token": { "type": "string", "minLength": 1 },
+    "validUntil": { "type": "integer" },
+    "routes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/schema/sdui-token.schema.json",
+  "title": "Backend login response",
+  "description": "Success body of POST /auth/login on the SDUI backend: the signed JWT, its roles and its expiry (epoch millis).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["token", "roles", "validUntil"],
+  "properties": {
+    "token": { "type": "string", "minLength": 1 },
+    "roles": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string" }
+    },
+    "validUntil": { "type": "integer" }
+  }
+}

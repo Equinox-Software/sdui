@@ -3,6 +3,7 @@ package nyx.sdui.network
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.sse.sse
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.client.call.body
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -22,6 +23,7 @@ import nyx.sdui.model.BackendError
 import nyx.sdui.model.RouteTokenResponse
 import nyx.sdui.model.ServerTheme
 import nyx.sdui.model.UserLogin
+import nyx.sdui.schema.SduiSchemaValidator
 import nyx.sdui.logging.AppLog
 import kotlinx.coroutines.CancellationException
 
@@ -86,17 +88,47 @@ class HttpSduiRepository(
     // Content loads are POSTs (with a body) because browsers forbid bodies on GET.
     // Servers older than API 3 do not accept this - the app and server API versions
     // must match; the server rejects older apps with a 426 naming both versions.
-    override suspend fun getContent(route: String, data: Map<String, JsonElement>): Component =
-        client.post("$baseUrl/content/$route") {
+    override suspend fun getContent(route: String, data: Map<String, JsonElement>): Component {
+        val response = client.post("$baseUrl/content/$route") {
             applySduiHeaders()
             setBody(data)
-        }.also { it.ensureOk() }.body()
+        }
+        response.ensureOk()
+        return response.decodeSduiPage()
+    }
 
-    override suspend fun performClick(id: String, data: Map<String, JsonElement>): Component =
-        client.post("$baseUrl/click$id") {
+    override suspend fun performClick(id: String, data: Map<String, JsonElement>): Component {
+        val response = client.post("$baseUrl/click$id") {
             applySduiHeaders()
             setBody(data)
-        }.also { it.ensureOk() }.body()
+        }
+        response.ensureOk()
+        return response.decodeSduiPage()
+    }
+
+    /**
+     * Validates the raw page JSON against schema/sdui-page.schema.json before
+     * decoding it. A contract violation is logged with the schema errors and
+     * shown as a calm request error instead of rendering a broken screen.
+     */
+    private suspend fun HttpResponse.decodeSduiPage(): Component {
+        val text = bodyAsText()
+        val errors = SduiSchemaValidator.pageErrors(text)
+        if (errors.isNotEmpty()) {
+            AppLog.log("Server page violates the SDUI JSON Schema: ${errors.joinToString("; ")}")
+            throw SduiRequestException(
+                message = "The server sent a page this app cannot display. Please make sure the app and server versions match.",
+                requestId = headers[HttpHeaders.XRequestId],
+            )
+        }
+        return runCatching { sduiJson.decodeFromString<Component>(text) }.getOrElse { error ->
+            AppLog.log("Could not decode the SDUI page: ${error.message}")
+            throw SduiRequestException(
+                message = "The server sent a page this app cannot display. Please make sure the app and server versions match.",
+                requestId = headers[HttpHeaders.XRequestId],
+            )
+        }
+    }
 
     override suspend fun download(route: String, data: Map<String, JsonElement>): DownloadedFile {
         val response = client.post("$baseUrl/${route.trimStart('/')}") {
@@ -145,9 +177,16 @@ class HttpSduiRepository(
             AppLog.log("Server returned no theme (HTTP ${response.status.value})")
             null
         } else {
-            runCatching { response.body<ServerTheme>() }
-                .onFailure { AppLog.log("Could not parse the server theme: ${it.message}") }
-                .getOrNull()
+            val text = response.bodyAsText()
+            val errors = SduiSchemaValidator.themeErrors(text)
+            if (errors.isNotEmpty()) {
+                AppLog.log("Server theme violates the SDUI JSON Schema: ${errors.joinToString("; ")}")
+                null
+            } else {
+                runCatching { sduiJson.decodeFromString<ServerTheme>(text) }
+                    .onFailure { AppLog.log("Could not parse the server theme: ${it.message}") }
+                    .getOrNull()
+            }
         }
     } catch (e: CancellationException) {
         throw e
