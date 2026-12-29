@@ -1,24 +1,24 @@
 package sdui_frontend.security
 
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.call
 import io.ktor.server.application.install
-import io.ktor.server.auth.Authentication
-import io.ktor.server.auth.authenticate
-import io.ktor.server.auth.jwt.JWTPrincipal
-import io.ktor.server.auth.jwt.jwt
-import io.ktor.server.auth.principal
 import io.ktor.server.plugins.ratelimit.RateLimit
 import io.ktor.server.plugins.ratelimit.RateLimitName
 import io.ktor.server.plugins.ratelimit.rateLimit
 import io.ktor.server.plugins.origin
 import io.ktor.server.request.receive
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
+import io.ktor.util.AttributeKey
 import sdui_frontend.login.UserLogin
 import sdui_frontend.model.BackendError
 import com.auth0.jwt.JWT
@@ -76,32 +76,131 @@ class CachedJwtVerifier(
     internal fun sizeForTests(): Int = tokens.size
 }
 
+/** Verified caller identity parsed once per token. */
+data class AuthenticatedUser(
+    val username: String,
+    val roles: Set<String>,
+    val licenses: Set<String>?,
+    val expiresAtMillis: Long,
+)
+
+internal val authenticatedUserKey = AttributeKey<AuthenticatedUser>("sdui.authenticatedUser")
+
+fun ApplicationCall.authenticatedUserOrNull(): AuthenticatedUser? = attributes.getOrNull(authenticatedUserKey)
+
+/**
+ * Verifies Bearer tokens and caches the parsed identity for the token lifetime.
+ * Repeated requests with the same token take one map lookup by the raw header,
+ * skipping HTTP auth parsing, JWT payload decoding and claim deserialization.
+ */
+class JwtAuthenticator(
+    auth: AuthConfig,
+    private val maxEntries: Int = 512,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    val realm: String = auth.realm
+    private val verifier = CachedJwtVerifier(
+        JWT.require(Algorithm.RSA256(auth.publicKey, null))
+            .withIssuer(auth.issuer)
+            .withAudience(auth.audience)
+            .acceptLeeway(JWT_LEEWAY_SECONDS)
+            .build(),
+        maxEntries,
+        clock,
+    )
+
+    private data class CachedIdentity(val user: AuthenticatedUser, val validUntilMillis: Long)
+    private val identities = ConcurrentHashMap<String, CachedIdentity>()
+
+    fun authenticate(header: String): AuthenticatedUser? {
+        val now = clock()
+        identities[header]?.let { entry ->
+            if (entry.validUntilMillis > now) return entry.user
+            identities.remove(header, entry)
+        }
+        val token = extractBearerToken(header) ?: return null
+        val decoded = try {
+            verifier.verify(token)
+        } catch (_: Exception) {
+            return null
+        }
+        // Tokens without an expiry would be valid forever - refuse them.
+        val expiresAt = decoded.expiresAt?.time ?: return null
+        val username = decoded.getClaim("username")?.asString()?.takeIf { it.isNotBlank() } ?: return null
+        val roles = decoded.claimStrings("roles") ?: setOf("user")
+        val licenses = decoded.claimStrings("licenses")
+        val user = AuthenticatedUser(username, roles, licenses, expiresAt)
+        val validUntil = expiresAt + JWT_LEEWAY_MILLIS
+        if (validUntil > now) {
+            if (identities.size >= maxEntries) {
+                identities.entries.removeIf { it.value.validUntilMillis <= now }
+                if (identities.size >= maxEntries) identities.clear()
+            }
+            identities.putIfAbsent(header, CachedIdentity(user, validUntil))
+        }
+        return user
+    }
+
+    /** Optional auth for content routes: no header stays anonymous, a bad header is challenged. */
+    suspend fun authenticateOptional(call: ApplicationCall): Boolean {
+        val header = call.request.headers[HttpHeaders.Authorization] ?: return true
+        val user = authenticate(header)
+        if (user == null) {
+            call.challengeUnauthorized(realm)
+            return false
+        }
+        call.attributes.put(authenticatedUserKey, user)
+        return true
+    }
+
+    /** Required auth: responds 401 and returns null when no valid token is present. */
+    suspend fun require(call: ApplicationCall): AuthenticatedUser? {
+        val header = call.request.headers[HttpHeaders.Authorization]
+        val user = header?.let(::authenticate)
+        if (user == null) {
+            call.challengeUnauthorized(realm)
+            return null
+        }
+        call.attributes.put(authenticatedUserKey, user)
+        return user
+    }
+
+    internal fun identityCacheSizeForTests(): Int = identities.size
+}
+
+private fun DecodedJWT.claimStrings(name: String): Set<String>? {
+    val claim = getClaim(name) ?: return null
+    return try {
+        claim.asList(String::class.java)?.toSet()
+    } catch (_: Exception) {
+        emptySet()
+    }
+}
+
+internal fun extractBearerToken(header: String): String? {
+    val length = header.length
+    var i = 0
+    while (i < length && header[i].isWhitespace()) i++
+    val schemeStart = i
+    while (i < length && !header[i].isWhitespace()) i++
+    if (i - schemeStart != 6 || !header.regionMatches(schemeStart, "Bearer", 0, 6, ignoreCase = true)) return null
+    while (i < length && header[i].isWhitespace()) i++
+    if (i >= length) return null
+    var end = length
+    while (end > i && header[end - 1].isWhitespace()) end--
+    return header.substring(i, end)
+}
+
+internal suspend fun ApplicationCall.challengeUnauthorized(realm: String) {
+    response.header(HttpHeaders.WWWAuthenticate, "Bearer realm=$realm")
+    respond(HttpStatusCode.Unauthorized)
+}
+
 fun Application.configureSecurity(
     auth: AuthConfig,
     authService: AuthService = AuthService(auth),
+    authenticator: JwtAuthenticator = JwtAuthenticator(auth),
 ) {
-    install(Authentication) {
-        jwt(AUTH_JWT) {
-            realm = auth.realm
-            verifier(
-                CachedJwtVerifier(
-                    JWT.require(Algorithm.RSA256(auth.publicKey, null))
-                        .withIssuer(auth.issuer)
-                        .withAudience(auth.audience)
-                        .acceptLeeway(JWT_LEEWAY_SECONDS)
-                        .build(),
-                ),
-            )
-            validate { credential ->
-                // Tokens without an expiry would be valid forever - refuse them.
-                if (credential.expiresAt == null) return@validate null
-                credential.payload.getClaim("username").asString()
-                    ?.takeIf(String::isNotBlank)
-                    ?.let { JWTPrincipal(credential.payload) }
-            }
-        }
-    }
-
     install(RateLimit) {
         register(AUTH_RATE_LIMIT) {
             rateLimiter(limit = System.getenv("AUTH_RATE_LIMIT_PER_MIN")?.toIntOrNull() ?: 20, refillPeriod = 60.seconds)
@@ -129,14 +228,10 @@ fun Application.configureSecurity(
             }
         }
 
-        authenticate(AUTH_JWT) {
-            get("/hello") {
-                val principal = call.principal<JWTPrincipal>()
-                    ?: return@get call.respond(HttpStatusCode.Unauthorized)
-                val username = principal.payload.getClaim("username").asString()
-                val expiresIn = principal.expiresAt?.time?.minus(System.currentTimeMillis())
-                call.respondText("Hello, $username! Token is expired at $expiresIn ms.")
-            }
+        get("/hello") {
+            val user = authenticator.require(call) ?: return@get
+            val expiresIn = user.expiresAtMillis.minus(System.currentTimeMillis())
+            call.respondText("Hello, ${user.username}! Token is expired at $expiresIn ms.")
         }
 
         get("/.well-known/jwks.json") {

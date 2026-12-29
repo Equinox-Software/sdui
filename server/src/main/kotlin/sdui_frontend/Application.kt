@@ -64,11 +64,13 @@ fun Application.module(dependencies: ServerDependencies) {
         }
     }
     val authService = sdui_frontend.security.AuthService(dependencies.auth)
-    configureSecurity(dependencies.auth, authService)
+    val authenticator = sdui_frontend.security.JwtAuthenticator(dependencies.auth)
+    configureSecurity(dependencies.auth, authService, authenticator)
     configureRouting(
         dependencies.backendClient,
         dependencies.backendHost,
         authService,
+        authenticator,
         dependencies.backendApi,
         dependencies.theme,
         dependencies.auth.allowAnonymousModules,

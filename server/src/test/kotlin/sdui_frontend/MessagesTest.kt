@@ -3,7 +3,10 @@ package sdui_frontend
 import sdui_frontend.i18n.Language
 import sdui_frontend.i18n.Messages
 import sdui_frontend.i18n.fastFormatMessage
+import sdui_frontend.i18n.languageForAcceptLanguage
 import java.text.MessageFormat
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import java.util.Properties
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,6 +74,50 @@ class MessagesTest {
         )
         for ((pattern, args) in cases) {
             assertEquals(MessageFormat.format(pattern, *args), fastFormatMessage(pattern, args))
+        }
+    }
+
+    @Test
+    fun `concurrent lookups and formatting return identical values`() {
+        val english = Messages.forLanguage(Language.EN)
+        val german = Messages.forLanguage(Language.DE)
+        val expectedBadge = MessageFormat.format(english["shop.cartBadge"], 7, "x")
+        val pool = Executors.newFixedThreadPool(8)
+        try {
+            val tasks = (0 until 64).map { worker ->
+                Callable {
+                    repeat(500) {
+                        assertEquals("Back", english["common.back"], "worker $worker")
+                        assertEquals("Zurück", german["common.back"], "worker $worker")
+                        assertEquals("missing.key", english["missing.key"], "worker $worker")
+                        assertEquals(expectedBadge, english.format("shop.cartBadge", 7, "x"))
+                    }
+                }
+            }
+            pool.invokeAll(tasks).forEach { it.get() }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `accept-language picks the first non-blank tag like split does`() {
+        fun reference(header: String?): Language {
+            if (header == null) return Language.EN
+            return header.split(',')
+                .map { it.substringBefore(';').trim() }
+                .firstOrNull { it.isNotBlank() }
+                ?.let(Language::fromTag)
+                ?: Language.EN
+        }
+        val headers = listOf(
+            null, "", " ", ",", ",,", ", de", " , EN ", "de", "de-DE", "de-DE,de;q=0.9",
+            "en-US,en;q=0.9,de;q=0.8", "fr-FR,de;q=0.7", "fr,en", "DE-de", "de_DE",
+            "de ;q=0.9", " ;q=1, de", ";de", "en;q=0.9, de", "x", "\tde\t,en", "en,de,",
+            "de,", "  de  ", "-de", "de-", "dE", "dede", "de-de-de", "de, de",
+        )
+        for (header in headers) {
+            assertEquals(reference(header), languageForAcceptLanguage(header), "header=$header")
         }
     }
 

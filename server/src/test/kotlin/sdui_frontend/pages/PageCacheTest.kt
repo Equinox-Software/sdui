@@ -1,5 +1,6 @@
 package sdui_frontend.pages
 
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -16,15 +17,19 @@ import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import sdui_frontend.backend.BackendApi
+import sdui_frontend.backend.MockBackendApi
 import sdui_frontend.i18n.Language
+import sdui_frontend.i18n.language
 import sdui_frontend.ui.component.AppComponent
+import sdui_frontend.ui.dsl.Text
 import sdui_frontend.ui.type.ComponentType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.test.assertNotEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
+import kotlin.test.assertNotEquals
 
 class PageCacheTest {
 
@@ -63,6 +68,135 @@ class PageCacheTest {
             page.forLanguage(Language.EN).bytes.decodeToString(),
             page.forLanguage(Language.DE).bytes.decodeToString(),
         )
+    }
+
+    @Test
+    fun `page renderer caches identical requests and invalidates on backend changes`() = testApplication {
+        val backend = MockBackendApi()
+        var nowSeconds = 1_000L
+        val renderer = PageRenderer(backend, maxEntries = 8, clockSeconds = { nowSeconds })
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/content/pos") {
+                    call.respondPageCached(renderer) {
+                        Text("stock " + backend.inventoryItem("sofa-lennart")!!.onHand)
+                    }
+                }
+            }
+        }
+
+        val first = client.post("/content/pos") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText()
+        val second = client.post("/content/pos") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText()
+        assertEquals(first, second)
+        assertEquals(1, renderer.renderCountForTests())
+        assertTrue(renderer.cacheSizeForTests() <= 8)
+
+        // A new time bucket renders once more.
+        nowSeconds++
+        assertEquals(first, client.post("/content/pos") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText())
+        assertEquals(2, renderer.renderCountForTests())
+
+        // A backend mutation bumps the revision and is visible immediately.
+        backend.adjustStock("sofa-lennart", -1, "test")
+        val changed = client.post("/content/pos") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText()
+        assertNotEquals(first, changed)
+        assertEquals(3, renderer.renderCountForTests())
+        assertTrue(changed.contains("stock 5"), changed)
+    }
+
+    @Test
+    fun `page renderer isolates language viewport identity and input`() = testApplication {
+        val renderer = PageRenderer(MockBackendApi(), clockSeconds = { 1_000L })
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/content/probe") {
+                    call.respondPageCached(renderer) {
+                        val input = call.pageData().toString()
+                        Text(
+                            call.language().code + "|" +
+                                call.request.headers["X-SDUI-Viewport"] + "|" +
+                                call.request.headers["Authorization"] + "|" + input,
+                        )
+                    }
+                }
+            }
+        }
+
+        suspend fun probe(language: String = "en", viewport: String? = null, auth: String? = null, body: String = "{}"): String =
+            client.post("/content/probe") {
+                contentType(ContentType.Application.Json)
+                header("Accept-Language", language)
+                if (viewport != null) header("X-SDUI-Viewport", viewport)
+                if (auth != null) header("Authorization", auth)
+                setBody(body)
+            }.bodyAsText()
+
+        val base = probe()
+        assertEquals(base, probe())
+        assertEquals(1, renderer.renderCountForTests())
+        assertNotEquals(base, probe(language = "de"))
+        assertEquals(2, renderer.renderCountForTests())
+        assertNotEquals(base, probe(viewport = "expanded"))
+        assertEquals(3, renderer.renderCountForTests())
+        assertNotEquals(base, probe(auth = "Bearer one"))
+        assertEquals(4, renderer.renderCountForTests())
+        assertNotEquals(base, probe(auth = "Bearer two"))
+        assertEquals(5, renderer.renderCountForTests())
+        assertNotEquals(base, probe(body = """{"a":1}"""))
+        assertEquals(6, renderer.renderCountForTests())
+        assertNotEquals(probe(language = "de"), probe(language = "en"))
+    }
+
+    @Test
+    fun `page renderer never caches a request that mutates the backend`() = testApplication {
+        val backend = MockBackendApi()
+        val renderer = PageRenderer(backend, clockSeconds = { 1_000L })
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/content/mutate") {
+                    call.respondPageCached(renderer) {
+                        backend.adjustStock("sofa-lennart", 1, "test")
+                        Text("stock " + backend.inventoryItem("sofa-lennart")!!.onHand)
+                    }
+                }
+            }
+        }
+
+        val first = client.post("/content/mutate") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText()
+        val second = client.post("/content/mutate") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText()
+        assertNotEquals(first, second)
+        assertEquals(2, renderer.renderCountForTests())
+        assertEquals(0, renderer.cacheSizeForTests())
+        assertTrue(second.contains("stock 8"), second)
+    }
+
+    @Test
+    fun `page renderer bypasses caching for backends without revisions`() = testApplication {
+        val fake = object : BackendApi by MockBackendApi() {
+            override val stateRevision: Long get() = -1L
+        }
+        val renderer = PageRenderer(fake, clockSeconds = { 1_000L })
+        var builds = 0
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/content/nocache") {
+                    call.respondPageCached(renderer) {
+                        builds++
+                        Text("page")
+                    }
+                }
+            }
+        }
+
+        repeat(2) {
+            client.post("/content/nocache") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText()
+        }
+        assertEquals(2, builds)
+        assertEquals(0, renderer.cacheSizeForTests())
     }
 
     @Test

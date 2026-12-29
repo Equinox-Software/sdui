@@ -3,7 +3,9 @@ package sdui_frontend.viewmodel
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Test
+import sdui_frontend.backend.BackendApi
 import sdui_frontend.backend.MockBackendApi
+import sdui_frontend.domain.InventoryItem
 import sdui_frontend.domain.DeliveryStatus
 import sdui_frontend.domain.InvoiceStatus
 import sdui_frontend.domain.PickingStatus
@@ -43,6 +45,31 @@ class ViewModelTest {
         val living = PosViewModel(api).uiState(PageInput.of("room" to "Living"), context())
         assertTrue(living.products.all { it.department == "Living" })
         assertTrue(living.products.none { it.id == "chair-form" })
+    }
+
+    @Test
+    fun `PosViewModel batches inventory reads and keeps the same stock map`() = runBlocking {
+        val api = MockBackendApi()
+        var itemCalls = 0
+        var listCalls = 0
+        val counting = object : BackendApi by api {
+            override suspend fun inventoryItem(sku: String): InventoryItem? {
+                itemCalls++
+                return api.inventoryItem(sku)
+            }
+
+            override suspend fun inventoryItems(): List<InventoryItem> {
+                listCalls++
+                return api.inventoryItems()
+            }
+        }
+        val state = PosViewModel(counting).uiState(PageInput.Empty, context())
+        assertEquals(0, itemCalls)
+        assertEquals(1, listCalls)
+        assertTrue(state.products.isNotEmpty())
+        for (product in state.products) {
+            assertEquals(api.inventoryItem(product.id), state.stockById[product.id], "stock of ${product.id}")
+        }
     }
 
     @Test

@@ -13,20 +13,24 @@ enum class Language(val code: String, val locale: Locale) {
     ;
 
     companion object {
-        fun fromTag(tag: String): Language = when (tag.substringBefore('-').lowercase()) {
-            "de" -> DE
-            else -> EN
+        fun fromTag(tag: String): Language {
+            val end = tag.indexOf('-').let { if (it < 0) tag.length else it }
+            if (end == 2 && (tag[0] == 'd' || tag[0] == 'D') && (tag[1] == 'e' || tag[1] == 'E')) return DE
+            return when (tag.substringBefore('-').lowercase()) {
+                "de" -> DE
+                else -> EN
+            }
         }
     }
 }
 
 /** Message bundle loaded from `messages_<language>.properties` (UTF-8). */
-class Messages private constructor(private val properties: Properties) {
+class Messages private constructor(private val strings: Map<String, String>) {
 
-    operator fun get(key: String): String = properties.getProperty(key, key)
+    operator fun get(key: String): String = strings[key] ?: key
 
     fun format(key: String, vararg args: Any): String {
-        val pattern = properties.getProperty(key, key)
+        val pattern = strings[key] ?: key
         // Plain {n} placeholders are the common case and are formatted much
         // faster than MessageFormat; anything fancier falls back to it.
         return fastFormatMessage(pattern, args) ?: java.text.MessageFormat.format(pattern, *args)
@@ -35,9 +39,14 @@ class Messages private constructor(private val properties: Properties) {
     companion object {
         // The bundles never change at runtime: load each language once instead of
         // re-reading and re-parsing the properties file on every page request.
-        private val bundles = java.util.concurrent.ConcurrentHashMap<Language, Messages>()
+        // Lookups read an immutable map; there is no monitor on the request path.
+        private val en: Messages by lazy { load(Language.EN) }
+        private val de: Messages by lazy { load(Language.DE) }
 
-        fun forLanguage(language: Language): Messages = bundles.computeIfAbsent(language) { load(it) }
+        fun forLanguage(language: Language): Messages = when (language) {
+            Language.EN -> en
+            Language.DE -> de
+        }
 
         private fun load(language: Language): Messages {
             val properties = Properties()
@@ -45,7 +54,11 @@ class Messages private constructor(private val properties: Properties) {
             val stream = Messages::class.java.classLoader.getResourceAsStream(resource)
                 ?: error("Missing message file $resource")
             stream.reader(Charsets.UTF_8).use { properties.load(it) }
-            return Messages(properties)
+            val strings = HashMap<String, String>(properties.size * 2)
+            for (name in properties.stringPropertyNames()) {
+                strings[name] = properties.getProperty(name)
+            }
+            return Messages(strings)
         }
     }
 }
@@ -92,11 +105,26 @@ internal fun fastFormatMessage(pattern: String, args: Array<out Any>): String? {
 }
 
 /** Picks the best supported language from the Accept-Language header (English fallback). */
-fun ApplicationCall.language(): Language {
-    val header = request.header(HttpHeaders.AcceptLanguage) ?: return Language.EN
-    return header.split(',')
-        .map { it.substringBefore(';').trim() }
-        .firstOrNull { it.isNotBlank() }
-        ?.let(Language::fromTag)
-        ?: Language.EN
+fun ApplicationCall.language(): Language =
+    languageForAcceptLanguage(request.header(HttpHeaders.AcceptLanguage))
+
+internal fun languageForAcceptLanguage(header: String?): Language {
+    if (header == null) return Language.EN
+    // Same selection as splitting on ',', taking the first non-blank tag before
+    // ';' - done with index scans so a normal request allocates just the tag.
+    var start = 0
+    while (start < header.length) {
+        val comma = header.indexOf(',', start)
+        val segmentEnd = if (comma < 0) header.length else comma
+        var tagStart = start
+        var tagEnd = segmentEnd
+        while (tagStart < tagEnd && header[tagStart].isWhitespace()) tagStart++
+        val semicolon = header.indexOf(';', tagStart)
+        if (semicolon in tagStart until tagEnd) tagEnd = semicolon
+        while (tagEnd > tagStart && header[tagEnd - 1].isWhitespace()) tagEnd--
+        if (tagStart < tagEnd) return Language.fromTag(header.substring(tagStart, tagEnd))
+        if (comma < 0) break
+        start = comma + 1
+    }
+    return Language.EN
 }

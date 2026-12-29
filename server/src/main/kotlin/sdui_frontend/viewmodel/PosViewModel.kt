@@ -40,7 +40,13 @@ class PosViewModel(private val api: BackendApi) : PageViewModel<PosUiState> {
         }
         val services = all.filter { it.kind == "service" && (query == null || it.matches(query)) }
         val cart = api.cart()
-        val stockById = products.associate { it.id to api.inventoryItem(it.id) }
+        val stockBySku = buildMap<String, InventoryItem> {
+            for (item in api.inventoryItems()) {
+                // Match inventoryItem(sku): the first entry for a SKU wins.
+                if (item.sku !in this) put(item.sku, item)
+            }
+        }
+        val stockById = products.associate { it.id to stockBySku[it.id] }
         return PosUiState(
             departments = departments,
             products = products,

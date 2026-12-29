@@ -2,8 +2,7 @@ package sdui_frontend.backend
 
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.locks.ReentrantLock
 import sdui_frontend.domain.CartLine
 import sdui_frontend.domain.Delivery
 import sdui_frontend.domain.DeliveryStatus
@@ -52,7 +51,21 @@ import sdui_frontend.domain.toEuro
  */
 class MockBackendApi : BackendApi {
 
-    private val mutex = Mutex()
+    private val lock = ReentrantLock()
+    private val revisionCounter = java.util.concurrent.atomic.AtomicLong(0L)
+
+    /** Increments on every state mutation; rendered-page caches key on it. */
+    override val stateRevision: Long get() = revisionCounter.get()
+
+    private inline fun <T> locked(write: Boolean = false, block: () -> T): T {
+        lock.lock()
+        try {
+            return block()
+        } finally {
+            if (write) revisionCounter.incrementAndGet()
+            lock.unlock()
+        }
+    }
 
     private val catalog = listOf(
         Product("sofa-lennart", "Lennart 3-seater sofa", 129_900, IMAGES[0], "5766/00", "C", "Living", detail = "W 218 × D 94 × H 82 cm · fabric, stone grey"),
@@ -274,10 +287,10 @@ class MockBackendApi : BackendApi {
 
     override suspend fun product(id: String): Product? = catalog.firstOrNull { it.id == id }
 
-    override suspend fun cart(): List<CartLine> = mutex.withLock { cart.values.toList() }
+    override suspend fun cart(): List<CartLine> = locked { cart.values.toList() }
 
-    override suspend fun addToCart(productId: String, quantity: Double, variant: String?) = mutex.withLock {
-        val product = catalog.firstOrNull { it.id == productId } ?: return@withLock
+    override suspend fun addToCart(productId: String, quantity: Double, variant: String?) = locked(write = true) {
+        val product = catalog.firstOrNull { it.id == productId } ?: return@locked
         val key = if (variant.isNullOrBlank()) productId else "$productId|$variant"
         val amount = product.normalizeQuantity(quantity)
         val existing = cart[key]
@@ -285,27 +298,27 @@ class MockBackendApi : BackendApi {
             ?: CartLine(product, amount.coerceAtMost(99.0), variant?.takeIf { it.isNotBlank() })
     }
 
-    override suspend fun removeFromCart(productId: String) = mutex.withLock {
+    override suspend fun removeFromCart(productId: String) = locked(write = true) {
         cart.keys.filter { it == productId || it.startsWith("$productId|") }.forEach(cart::remove)
         Unit
     }
 
-    override suspend fun cartDiscountPercent(): Int = mutex.withLock { discountPercent }
+    override suspend fun cartDiscountPercent(): Int = locked { discountPercent }
 
-    override suspend fun applyDiscount(code: String): Int = mutex.withLock {
+    override suspend fun applyDiscount(code: String): Int = locked(write = true) {
         val normalized = code.trim().uppercase()
         discountPercent = discountCodes[normalized] ?: 0
         discountCode = normalized.takeIf { discountPercent > 0 }
         discountPercent
     }
 
-    override suspend fun checkout(payment: String, customerId: String?): Order = mutex.withLock {
+    override suspend fun checkout(payment: String, customerId: String?): Order = locked(write = true) {
         val lines = cart.values.toList()
         if (lines.isEmpty()) {
             // Replayed checkout (e.g. Back on the success page re-POSTs the
             // order route): return the order just placed instead of minting
             // a phantom 0 € invoice. With no order yet, an empty shell.
-            return@withLock lastOrder ?: Order("O-0", emptyList(), 0, payment)
+            return@locked lastOrder ?: Order("O-0", emptyList(), 0, payment)
         }
         val subtotal = lines.sumOf { it.subtotalCents }
         val total = subtotal - (subtotal * discountPercent / 100)
@@ -367,11 +380,11 @@ class MockBackendApi : BackendApi {
 
     // --- Delivery ---
 
-    override suspend fun deliveries(): List<Delivery> = mutex.withLock { deliveryList.toList() }
+    override suspend fun deliveries(): List<Delivery> = locked { deliveryList.toList() }
 
-    override suspend fun advanceDelivery(id: String): Delivery? = mutex.withLock {
+    override suspend fun advanceDelivery(id: String): Delivery? = locked(write = true) {
         val index = deliveryList.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         val current = deliveryList[index]
         val next = when (current.status) {
             DeliveryStatus.OPEN -> current.copy(status = DeliveryStatus.ON_THE_WAY)
@@ -386,22 +399,22 @@ class MockBackendApi : BackendApi {
 
     override suspend fun employees(): List<Employee> = employeeList
 
-    override suspend fun tasks(): List<InhouseTask> = mutex.withLock { taskList.toList() }
+    override suspend fun tasks(): List<InhouseTask> = locked { taskList.toList() }
 
-    override suspend fun completeTask(id: String): InhouseTask? = mutex.withLock {
+    override suspend fun completeTask(id: String): InhouseTask? = locked(write = true) {
         val index = taskList.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         taskList[index] = taskList[index].copy(done = true)
         taskList[index]
     }
 
     // --- Customers ---
 
-    override suspend fun customers(): List<Customer> = mutex.withLock { customerList.toList() }
+    override suspend fun customers(): List<Customer> = locked { customerList.toList() }
 
-    override suspend fun customer(id: String): Customer? = mutex.withLock { customerList.firstOrNull { it.id == id } }
+    override suspend fun customer(id: String): Customer? = locked { customerList.firstOrNull { it.id == id } }
 
-    override suspend fun searchCustomers(query: String): List<Customer> = mutex.withLock {
+    override suspend fun searchCustomers(query: String): List<Customer> = locked {
         val q = query.trim().lowercase()
         if (q.isBlank()) customerList.toList()
         else customerList.filter {
@@ -411,7 +424,7 @@ class MockBackendApi : BackendApi {
     }
 
     override suspend fun createCustomer(name: String, email: String, phone: String, address: String, city: String): Customer =
-        mutex.withLock {
+        locked(write = true) {
             val customer = Customer("C-${++customerCounter}", name.trim(), email.trim(), phone.trim(), address.trim(), city.trim())
             customerList += customer
             notify("New customer", "${customer.name} was created in the POS/customer app.")
@@ -419,9 +432,9 @@ class MockBackendApi : BackendApi {
         }
 
     override suspend fun updateCustomer(id: String, email: String, phone: String, address: String, city: String): Customer? =
-        mutex.withLock {
+        locked(write = true) {
             val index = customerList.indexOfFirst { it.id == id }
-            if (index < 0) return@withLock null
+            if (index < 0) return@locked null
             customerList[index] = customerList[index].copy(
                 email = email.trim().ifBlank { customerList[index].email },
                 phone = phone.trim().ifBlank { customerList[index].phone },
@@ -431,36 +444,36 @@ class MockBackendApi : BackendApi {
             customerList[index]
         }
 
-    override suspend fun addCustomerNote(id: String, note: String): Customer? = mutex.withLock {
+    override suspend fun addCustomerNote(id: String, note: String): Customer? = locked(write = true) {
         val index = customerList.indexOfFirst { it.id == id }
-        if (index < 0 || note.isBlank()) return@withLock customerList.getOrNull(index)
+        if (index < 0 || note.isBlank()) return@locked customerList.getOrNull(index)
         customerList[index] = customerList[index].copy(notes = customerList[index].notes + note.trim().take(200))
         customerList[index]
     }
 
     // --- Revenue / invoices ---
 
-    override suspend fun invoices(): List<Invoice> = mutex.withLock { invoiceList.toList() }
+    override suspend fun invoices(): List<Invoice> = locked { invoiceList.toList() }
 
-    override suspend fun invoice(id: String): Invoice? = mutex.withLock { invoiceList.firstOrNull { it.id == id } }
+    override suspend fun invoice(id: String): Invoice? = locked { invoiceList.firstOrNull { it.id == id } }
 
-    override suspend fun recordPayment(id: String): Invoice? = mutex.withLock {
+    override suspend fun recordPayment(id: String): Invoice? = locked(write = true) {
         val index = invoiceList.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         invoiceList[index] = invoiceList[index].copy(status = InvoiceStatus.PAID, dueLabel = "paid")
         notify("Payment recorded", "${invoiceList[index].id} marked paid · ${invoiceList[index].total}.")
         invoiceList[index]
     }
 
-    override suspend fun sendReminder(id: String): Invoice? = mutex.withLock {
+    override suspend fun sendReminder(id: String): Invoice? = locked(write = true) {
         val index = invoiceList.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         invoiceList[index] = invoiceList[index].copy(reminderSent = true)
         notify("Reminder sent", "Payment reminder sent for ${invoiceList[index].id}.")
         invoiceList[index]
     }
 
-    override suspend fun revenueSummary(): RevenueSummary = mutex.withLock {
+    override suspend fun revenueSummary(): RevenueSummary = locked {
         val paid = invoiceList.filter { it.status == InvoiceStatus.PAID }
         RevenueSummary(
             todayCents = paid.filter { it.issuedDaysAgo == 0 }.sumOf { it.totalCents },
@@ -475,7 +488,7 @@ class MockBackendApi : BackendApi {
         )
     }
 
-    override suspend fun exportInvoicesCsv(): String = mutex.withLock {
+    override suspend fun exportInvoicesCsv(): String = locked {
         buildString {
             appendLine("invoice,customer,total,status,issued,due,department,payment")
             invoiceList.forEach { inv ->
@@ -489,12 +502,12 @@ class MockBackendApi : BackendApi {
 
     // --- Inventory ---
 
-    override suspend fun inventoryItems(): List<InventoryItem> = mutex.withLock { inventoryList.toList() }
+    override suspend fun inventoryItems(): List<InventoryItem> = locked { inventoryList.toList() }
 
     override suspend fun inventoryItem(sku: String): InventoryItem? =
-        mutex.withLock { inventoryList.firstOrNull { it.sku == sku } }
+        locked { inventoryList.firstOrNull { it.sku == sku } }
 
-    override suspend fun stockMovements(sku: String): List<StockMovement> = mutex.withLock {
+    override suspend fun stockMovements(sku: String): List<StockMovement> = locked {
         movementList.filter { it.sku == sku }.reversed()
     }
 
@@ -502,9 +515,9 @@ class MockBackendApi : BackendApi {
         movementList += StockMovement("M-${++movementCounter}", sku, kind, quantity, detail, todayLabel())
     }
 
-    override suspend fun adjustStock(sku: String, delta: Int, reason: String): InventoryItem? = mutex.withLock {
+    override suspend fun adjustStock(sku: String, delta: Int, reason: String): InventoryItem? = locked(write = true) {
         val index = inventoryList.indexOfFirst { it.sku == sku }
-        if (index < 0 || delta == 0) return@withLock inventoryList.getOrNull(index)
+        if (index < 0 || delta == 0) return@locked inventoryList.getOrNull(index)
         val item = inventoryList[index]
         inventoryList[index] = item.copy(onHand = (item.onHand + delta).coerceAtLeast(0))
         moveLocked(sku, "ADJUSTMENT", delta, reason.ifBlank { "Stock adjustment" })
@@ -512,9 +525,9 @@ class MockBackendApi : BackendApi {
         inventoryList[index]
     }
 
-    override suspend fun reserveStock(sku: String, quantity: Int, release: Boolean): InventoryItem? = mutex.withLock {
+    override suspend fun reserveStock(sku: String, quantity: Int, release: Boolean): InventoryItem? = locked(write = true) {
         val index = inventoryList.indexOfFirst { it.sku == sku }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         val item = inventoryList[index]
         val qty = quantity.coerceAtLeast(1)
         inventoryList[index] = if (release) {
@@ -526,9 +539,9 @@ class MockBackendApi : BackendApi {
         inventoryList[index]
     }
 
-    override suspend fun transferStock(sku: String, toWarehouse: String, quantity: Int, fromWarehouse: String): InventoryItem? = mutex.withLock {
+    override suspend fun transferStock(sku: String, toWarehouse: String, quantity: Int, fromWarehouse: String): InventoryItem? = locked(write = true) {
         val index = inventoryList.indexOfFirst { it.sku == sku }
-        if (index < 0 || quantity <= 0) return@withLock inventoryList.getOrNull(index)
+        if (index < 0 || quantity <= 0) return@locked inventoryList.getOrNull(index)
         val item = inventoryList[index]
         val qty = quantity.coerceAtMost(item.onHand)
         inventoryList[index] = item.copy(onHand = item.onHand - qty, warehouse = toWarehouse)
@@ -541,14 +554,14 @@ class MockBackendApi : BackendApi {
 
     override suspend fun suppliers(): List<Supplier> = supplierList
 
-    override suspend fun purchaseOrders(): List<PurchaseOrder> = mutex.withLock { purchaseOrderList.toList() }
+    override suspend fun purchaseOrders(): List<PurchaseOrder> = locked { purchaseOrderList.toList() }
 
     override suspend fun purchaseOrder(id: String): PurchaseOrder? =
-        mutex.withLock { purchaseOrderList.firstOrNull { it.id == id } }
+        locked { purchaseOrderList.firstOrNull { it.id == id } }
 
-    override suspend fun receivePurchaseOrder(id: String, quantity: Int): PurchaseOrder? = mutex.withLock {
+    override suspend fun receivePurchaseOrder(id: String, quantity: Int): PurchaseOrder? = locked(write = true) {
         val index = purchaseOrderList.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         val po = purchaseOrderList[index]
         val qty = quantity.coerceIn(1, (po.quantity - po.received).coerceAtLeast(1))
         purchaseOrderList[index] = po.copy(received = po.received + qty)
@@ -564,13 +577,13 @@ class MockBackendApi : BackendApi {
 
     // --- Production ---
 
-    override suspend fun workOrders(): List<WorkOrder> = mutex.withLock { workOrderList.toList() }
+    override suspend fun workOrders(): List<WorkOrder> = locked { workOrderList.toList() }
 
-    override suspend fun workOrder(id: String): WorkOrder? = mutex.withLock { workOrderList.firstOrNull { it.id == id } }
+    override suspend fun workOrder(id: String): WorkOrder? = locked { workOrderList.firstOrNull { it.id == id } }
 
-    override suspend fun advanceWorkOrder(id: String): WorkOrder? = mutex.withLock {
+    override suspend fun advanceWorkOrder(id: String): WorkOrder? = locked(write = true) {
         val index = workOrderList.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         val order = workOrderList[index]
         val stages = ProductionStage.entries
         val nextIndex = (stages.indexOf(order.stage) + 1).coerceAtMost(stages.lastIndex)
@@ -589,30 +602,30 @@ class MockBackendApi : BackendApi {
         workOrderList[index]
     }
 
-    override suspend fun assignWorkOrder(id: String, assignee: String): WorkOrder? = mutex.withLock {
+    override suspend fun assignWorkOrder(id: String, assignee: String): WorkOrder? = locked(write = true) {
         val index = workOrderList.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
-        if (assignee.isBlank()) return@withLock workOrderList[index]
+        if (index < 0) return@locked null
+        if (assignee.isBlank()) return@locked workOrderList[index]
         workOrderList[index] = workOrderList[index].copy(assignee = assignee.trim())
         workOrderList[index]
     }
 
-    override suspend fun reportWorkOrderIssue(id: String, note: String): WorkOrder? = mutex.withLock {
-        if (note.isBlank()) return@withLock workOrderList.firstOrNull { it.id == id }
+    override suspend fun reportWorkOrderIssue(id: String, note: String): WorkOrder? = locked(write = true) {
+        if (note.isBlank()) return@locked workOrderList.firstOrNull { it.id == id }
         notify("Workshop issue", "$id: ${note.trim().take(120)}")
         workOrderList.firstOrNull { it.id == id }
     }
 
     // --- Service & repairs ---
 
-    override suspend fun serviceTickets(): List<ServiceTicket> = mutex.withLock { serviceTicketList.toList() }
+    override suspend fun serviceTickets(): List<ServiceTicket> = locked { serviceTicketList.toList() }
 
     override suspend fun serviceTicket(id: String): ServiceTicket? =
-        mutex.withLock { serviceTicketList.firstOrNull { it.id == id } }
+        locked { serviceTicketList.firstOrNull { it.id == id } }
 
-    override suspend fun scheduleService(id: String, dateLabel: String, technician: String): ServiceTicket? = mutex.withLock {
+    override suspend fun scheduleService(id: String, dateLabel: String, technician: String): ServiceTicket? = locked(write = true) {
         val index = serviceTicketList.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         serviceTicketList[index] = serviceTicketList[index].copy(
             status = ServiceStatus.SCHEDULED,
             dueLabel = dateLabel.ifBlank { serviceTicketList[index].dueLabel },
@@ -622,16 +635,16 @@ class MockBackendApi : BackendApi {
         serviceTicketList[index]
     }
 
-    override suspend fun startService(id: String): ServiceTicket? = mutex.withLock {
+    override suspend fun startService(id: String): ServiceTicket? = locked(write = true) {
         val index = serviceTicketList.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         serviceTicketList[index] = serviceTicketList[index].copy(status = ServiceStatus.IN_PROGRESS)
         serviceTicketList[index]
     }
 
-    override suspend fun completeService(id: String): ServiceTicket? = mutex.withLock {
+    override suspend fun completeService(id: String): ServiceTicket? = locked(write = true) {
         val index = serviceTicketList.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         val ticket = serviceTicketList[index]
         ticket.parts.forEach { part ->
             // Parts encode "sku ×qty" (e.g. "hinge-softclose ×2"); decrement when known.
@@ -651,26 +664,26 @@ class MockBackendApi : BackendApi {
 
     // --- Team tasks / contracts / delivery detail ---
 
-    override suspend fun addTask(title: String, assignee: String?, dueLabel: String): InhouseTask? = mutex.withLock {
-        if (title.isBlank()) return@withLock null
+    override suspend fun addTask(title: String, assignee: String?, dueLabel: String): InhouseTask? = locked(write = true) {
+        if (title.isBlank()) return@locked null
         val task = InhouseTask("T-${taskList.size + 1}-${System.nanoTime() % 1000}", title.trim().take(120),
             assignee?.takeIf { it.isNotBlank() }, false, dueLabel.trim())
         taskList += task
         task
     }
 
-    override suspend fun agreements(): List<Agreement> = mutex.withLock { agreementList.toList() }
+    override suspend fun agreements(): List<Agreement> = locked { agreementList.toList() }
 
-    override suspend fun recordAgreement(signer: String): Agreement = mutex.withLock {
+    override suspend fun recordAgreement(signer: String): Agreement = locked(write = true) {
         val agreement = Agreement("AG-${++agreementCounter}", signer.ifBlank { "Customer" },
             "Service agreement", todayLabel(), signed = true)
         agreementList.add(0, agreement)
         agreement
     }
 
-    override suspend fun deliveryById(id: String): Delivery? = mutex.withLock { deliveryList.firstOrNull { it.id == id } }
+    override suspend fun deliveryById(id: String): Delivery? = locked { deliveryList.firstOrNull { it.id == id } }
 
-    override suspend fun reportDeliveryIssue(id: String, note: String): Delivery? = mutex.withLock {
+    override suspend fun reportDeliveryIssue(id: String, note: String): Delivery? = locked(write = true) {
         if (note.isNotBlank()) notify("Delivery issue", "$id: ${note.trim().take(120)}")
         deliveryList.firstOrNull { it.id == id }
     }
@@ -679,11 +692,11 @@ class MockBackendApi : BackendApi {
 
     override suspend fun warehouseNames(): List<String> = warehouses
 
-    override suspend fun pickingOrders(warehouse: String): List<PickingOrder> = mutex.withLock {
+    override suspend fun pickingOrders(warehouse: String): List<PickingOrder> = locked {
         pickingOrders.filter { it.warehouse == warehouse }
     }
 
-    override suspend fun createPicking(warehouse: String): PickingOrder = mutex.withLock {
+    override suspend fun createPicking(warehouse: String): PickingOrder = locked(write = true) {
         val order = PickingOrder(
             id = "A-${1000 + ++pickingCounter + pickingOrders.size}",
             warehouse = warehouse,
@@ -697,22 +710,22 @@ class MockBackendApi : BackendApi {
         order
     }
 
-    override suspend fun claimPicking(id: String, user: String): PickingOrder? = mutex.withLock {
+    override suspend fun claimPicking(id: String, user: String): PickingOrder? = locked(write = true) {
         val index = pickingOrders.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock null
+        if (index < 0) return@locked null
         val order = pickingOrders[index]
-        if (order.status != PickingStatus.OPEN) return@withLock order
+        if (order.status != PickingStatus.OPEN) return@locked order
         pickingOrders[index] = order.copy(status = PickingStatus.CLAIMED, assignee = user)
         emit(pickingOrders[index], "claimed")
         pickingOrders[index]
     }
 
-    override suspend fun completePicking(id: String, scannedCode: String): Result<PickingOrder> = mutex.withLock {
+    override suspend fun completePicking(id: String, scannedCode: String): Result<PickingOrder> = locked(write = true) {
         val index = pickingOrders.indexOfFirst { it.id == id }
-        if (index < 0) return@withLock Result.failure(NoSuchElementException("Unknown order $id"))
+        if (index < 0) return@locked Result.failure(NoSuchElementException("Unknown order $id"))
         val order = pickingOrders[index]
         if (scannedCode != order.expectedCode) {
-            return@withLock Result.failure(
+            return@locked Result.failure(
                 IllegalArgumentException("Scanned $scannedCode does not match ${order.expectedCode}"),
             )
         }
@@ -739,12 +752,12 @@ class MockBackendApi : BackendApi {
 
     // --- Notifications inbox ---
 
-    override suspend fun notifications(user: String): List<Notification> = mutex.withLock {
+    override suspend fun notifications(user: String): List<Notification> = locked {
         notificationList.reversed()
     }
 
     override suspend fun clearNotifications(user: String) {
-        mutex.withLock { notificationList.clear() }
+        locked(write = true) { notificationList.clear() }
     }
 
     override fun notificationEvents(user: String) = notificationFlow
@@ -782,14 +795,14 @@ class MockBackendApi : BackendApi {
     override suspend fun employee(id: String): Employee? = employeeList.firstOrNull { it.id == id }
 
     override suspend fun shifts(employeeId: String): List<Shift> =
-        mutex.withLock {
+        locked {
             shiftHistory.filter { it.employeeId == employeeId }
                 .map { if (it.status == ShiftStatus.CLOSED) it else it.copy(workedMinutes = workedSoFar(it.id)) }
                 .reversed()
         }
 
     override suspend fun clockIn(employeeId: String): Shift =
-        mutex.withLock {
+        locked(write = true) {
             val emp = employeeList.firstOrNull { it.id == employeeId }
                 ?: throw IllegalArgumentException("Unknown employee $employeeId")
             val index = openShiftIndex(employeeId)
@@ -800,7 +813,7 @@ class MockBackendApi : BackendApi {
                     shiftClock[open.id] = java.time.Instant.now() to (shiftClock[open.id]?.second ?: 0)
                     shiftHistory[index] = open.copy(status = ShiftStatus.ACTIVE, pausedAt = "")
                 }
-                return@withLock shiftHistory[index]
+                return@locked shiftHistory[index]
             }
             val shift = Shift("SH-${++shiftCounter}", employeeId, emp.name, ShiftStatus.ACTIVE, timestamp())
             shiftClock[shift.id] = java.time.Instant.now() to 0
@@ -809,9 +822,9 @@ class MockBackendApi : BackendApi {
         }
 
     override suspend fun clockOut(employeeId: String): Shift? =
-        mutex.withLock {
+        locked(write = true) {
             val index = openShiftIndex(employeeId)
-            if (index < 0) return@withLock null
+            if (index < 0) return@locked null
             val open = shiftHistory[index]
             val worked = workedSoFar(open.id)
             shiftClock.remove(open.id)
@@ -823,11 +836,11 @@ class MockBackendApi : BackendApi {
         }
 
     override suspend fun pauseShift(employeeId: String): Shift? =
-        mutex.withLock {
+        locked(write = true) {
             val index = openShiftIndex(employeeId)
-            if (index < 0) return@withLock null
+            if (index < 0) return@locked null
             val open = shiftHistory[index]
-            if (open.status == ShiftStatus.PAUSED) return@withLock open
+            if (open.status == ShiftStatus.PAUSED) return@locked open
             shiftClock[open.id] = null to workedSoFar(open.id)
             val paused = open.copy(status = ShiftStatus.PAUSED, pausedAt = timestamp())
             shiftHistory[index] = paused
@@ -835,9 +848,9 @@ class MockBackendApi : BackendApi {
         }
 
     override suspend fun overtimeAccount(employeeId: String): OvertimeAccount =
-        mutex.withLock {
+        locked {
             val emp = employeeList.firstOrNull { it.id == employeeId }
-                ?: return@withLock OvertimeAccount(employeeId, "unknown", 0, 0)
+                ?: return@locked OvertimeAccount(employeeId, "unknown", 0, 0)
             OvertimeAccount(emp.id, emp.name, overtimeBalance[emp.id] ?: 0, overtimeUsed[emp.id] ?: 0)
         }
 
@@ -848,7 +861,7 @@ class MockBackendApi : BackendApi {
         to: String,
         days: Int,
     ): LeaveRequest =
-        mutex.withLock {
+        locked(write = true) {
             val emp = employeeList.firstOrNull { it.id == employeeId }
                 ?: throw IllegalArgumentException("Unknown employee $employeeId")
             require(days > 0) { "A leave request needs at least one day" }
@@ -861,18 +874,18 @@ class MockBackendApi : BackendApi {
         }
 
     override suspend fun leaveRequests(employeeId: String): List<LeaveRequest> =
-        mutex.withLock { leaveList.filter { it.employeeId == employeeId }.reversed() }
+        locked { leaveList.filter { it.employeeId == employeeId }.reversed() }
 
-    override suspend fun allLeaveRequests(): List<LeaveRequest> = mutex.withLock { leaveList.reversed() }
+    override suspend fun allLeaveRequests(): List<LeaveRequest> = locked { leaveList.reversed() }
 
     override suspend fun approveLeave(id: String): LeaveRequest? = decideLeave(id, LeaveStatus.APPROVED)
 
     override suspend fun rejectLeave(id: String): LeaveRequest? = decideLeave(id, LeaveStatus.REJECTED)
 
     private suspend fun decideLeave(id: String, status: LeaveStatus): LeaveRequest? =
-        mutex.withLock {
+        locked(write = true) {
             val index = leaveList.indexOfFirst { it.id == id }
-            if (index < 0 || leaveList[index].status != LeaveStatus.PENDING) return@withLock leaveList.getOrNull(index)
+            if (index < 0 || leaveList[index].status != LeaveStatus.PENDING) return@locked leaveList.getOrNull(index)
             val updated = leaveList[index].copy(status = status)
             leaveList[index] = updated
             updated
@@ -880,9 +893,9 @@ class MockBackendApi : BackendApi {
 
     // --- Contracts info / packaging & shipping ---
 
-    override suspend fun contactSummary(customerId: String): ContactSummary = mutex.withLock {
+    override suspend fun contactSummary(customerId: String): ContactSummary = locked {
         val customer = customerList.firstOrNull { it.id == customerId }
-            ?: return@withLock ContactSummary(customerId, "Unknown", emptyList(), 0, emptyList(), emptyList())
+            ?: return@locked ContactSummary(customerId, "Unknown", emptyList(), 0, emptyList(), emptyList())
         val openInvoices = invoiceList.filter { it.customerId == customerId && it.status != InvoiceStatus.PAID }
         val openTotal = openInvoices.sumOf { it.totalCents }
         val deliveries = deliveryList.filter { it.customer == customer.name }
@@ -896,9 +909,9 @@ class MockBackendApi : BackendApi {
 
     override suspend fun shippingProviders(): List<ShippingProvider> = shippingProviders
 
-    override suspend fun shipments(): List<Shipment> = mutex.withLock { shipmentList.reversed() }
+    override suspend fun shipments(): List<Shipment> = locked { shipmentList.reversed() }
 
-    override suspend fun createShipment(customerId: String, items: List<String>, boxCode: String, providerId: String): Shipment = mutex.withLock {
+    override suspend fun createShipment(customerId: String, items: List<String>, boxCode: String, providerId: String): Shipment = locked(write = true) {
         val customer = customerList.firstOrNull { it.id == customerId }
             ?: throw IllegalArgumentException("Unknown customer $customerId")
         val box = boxTypes.firstOrNull { it.code == boxCode }
@@ -924,28 +937,28 @@ class MockBackendApi : BackendApi {
 
     // --- Warehouse ---
 
-    override suspend fun stock(): Map<String, Int> = mutex.withLock {
+    override suspend fun stock(): Map<String, Int> = locked {
         palletMap.values.groupBy { it.sku }.mapValues { (_, pallets) -> pallets.sumOf { it.quantity } }
     }
 
-    override suspend fun pallets(): List<Pallet> = mutex.withLock { palletMap.values.toList() }
+    override suspend fun pallets(): List<Pallet> = locked { palletMap.values.toList() }
 
-    override suspend fun locations(): List<StorageLocation> = mutex.withLock {
+    override suspend fun locations(): List<StorageLocation> = locked {
         locationMap.values.map { it.toModel() }
     }
 
-    override suspend fun receive(sku: String, quantity: Int): Pallet = mutex.withLock {
+    override suspend fun receive(sku: String, quantity: Int): Pallet = locked(write = true) {
         Pallet("P-${++palletCounter}", sku, quantity).also { palletMap[it.id] = it }
     }
 
     override suspend fun putAway(palletId: String, locationCode: String): Result<StorageLocation> =
-        mutex.withLock {
+        locked(write = true) {
             val pallet = palletMap[palletId]
-                ?: return@withLock Result.failure(NoSuchElementException("Unknown pallet $palletId"))
+                ?: return@locked Result.failure(NoSuchElementException("Unknown pallet $palletId"))
             val location = locationMap[locationCode]
-                ?: return@withLock Result.failure(NoSuchElementException("Unknown location $locationCode"))
+                ?: return@locked Result.failure(NoSuchElementException("Unknown location $locationCode"))
             if (location.free <= 0) {
-                return@withLock Result.failure(IllegalStateException("${location.code} is full"))
+                return@locked Result.failure(IllegalStateException("${location.code} is full"))
             }
             pallet.location?.let { previous -> locationMap[previous]?.pallets?.remove(palletId) }
             val updatedPallet = pallet.copy(location = location.code)

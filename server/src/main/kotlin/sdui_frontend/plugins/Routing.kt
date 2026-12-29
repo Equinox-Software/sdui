@@ -14,9 +14,6 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.application.call
 import io.ktor.server.application.install
-import io.ktor.server.auth.authenticate
-import io.ktor.server.auth.jwt.JWTPrincipal
-import io.ktor.server.auth.principal
 import io.ktor.server.request.path
 import io.ktor.server.request.receive
 import io.ktor.server.resources.Resources
@@ -31,6 +28,7 @@ import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.intercept
 import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
@@ -47,11 +45,13 @@ import sdui_frontend.login.RouteTokenResponse
 import sdui_frontend.login.UserLogin
 import sdui_frontend.model.BackendError
 import sdui_frontend.network.requestAndCatch
-import sdui_frontend.security.AUTH_JWT
 import sdui_frontend.security.AUTH_RATE_LIMIT
 import io.ktor.server.plugins.ratelimit.rateLimit
 import sdui_frontend.security.AuthService
+import sdui_frontend.security.JwtAuthenticator
 import sdui_frontend.security.LoginResult
+import sdui_frontend.security.authenticatedUserOrNull
+import sdui_frontend.security.authenticatedUserKey
 import sdui_frontend.schema.SduiSchemaDocument
 import sdui_frontend.backend.BackendApi
 import sdui_frontend.mvvm.PageContext
@@ -95,8 +95,10 @@ import sdui_frontend.pages.productionView
 import sdui_frontend.pages.purchaseOrderDetailView
 import sdui_frontend.pages.purchasingView
 import sdui_frontend.pages.receivePage
+import sdui_frontend.pages.PageRenderer
 import sdui_frontend.pages.respondCached
 import sdui_frontend.pages.respondPage
+import sdui_frontend.pages.respondPageCached
 import sdui_frontend.pages.revenueView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -175,6 +177,7 @@ fun Application.configureRouting(
     backendClient: HttpClient,
     backendHost: String?,
     authService: AuthService,
+    authenticator: JwtAuthenticator,
     backendApi: BackendApi,
     theme: ThemeConfig,
     /** Demo/test only: let callers without a token use every module. */
@@ -185,6 +188,7 @@ fun Application.configureRouting(
     installVersionCheck()
 
     val runtime = ServerRuntime()
+    val pageRenderer = PageRenderer(backendApi)
 
     // Backend MVVM: Routing is only the controller - it builds the typed
     // PageInput/PageContext, the ViewModel (model + intents -> UiState) runs,
@@ -229,6 +233,7 @@ fun Application.configureRouting(
          */
         fun Route.guarded(path: String?, handler: suspend RoutingContext.() -> Unit) {
             val wrapped: suspend RoutingContext.() -> Unit = wrapped@{
+                if (!authenticator.authenticateOptional(call)) return@wrapped
                 // Cheap first line against memory exhaustion: no page needs a
                 // bigger body (the largest legit payload is a signature).
                 val contentLength = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
@@ -310,15 +315,16 @@ fun Application.configureRouting(
 
         // These pages should also be authorized: send "Bearer $token" when requesting them.
 
-        authenticate(AUTH_JWT, optional = true) {
         route("content") {
             getOrPost("index") {
-                val state = homeViewModel.uiState(
-                    roles = call.roles(),
-                    licenses = call.callerModules(allowAnonymousModules),
-                    username = call.username(),
-                )
-                call.respondPage(indexView(call.messages(), state))
+                call.respondPageCached(pageRenderer, variant = runtime.uptimeText()) {
+                    val state = homeViewModel.uiState(
+                        roles = call.roles(),
+                        licenses = call.callerModules(allowAnonymousModules),
+                        username = call.username(),
+                    )
+                    indexView(call.messages(), state)
+                }
             }
             getOrPost("a") { call.respondCached(pageA) }
             getOrPost("b") { call.respondCached(pageB.forLanguage(call.language())) }
@@ -328,11 +334,15 @@ fun Application.configureRouting(
             getOrPost("capabilities") { call.respondCached(pageCapabilities.forLanguage(call.language())) }
             getOrPost("contract") { call.respondCached(pageContract.forLanguage(call.language())) }
             getOrPost("contract/list") {
-                call.respondPage(agreementsView(call.messages(), agreementsViewModel.uiState(PageInput.Empty, call.pageContext())))
+                call.respondPageCached(pageRenderer) {
+                    agreementsView(call.messages(), agreementsViewModel.uiState(PageInput.Empty, call.pageContext()))
+                }
             }
             getOrPost("gallery") { call.respondCached(pageGallery.forLanguage(call.language())) }
             getOrPost("notifications") {
-                call.respondPage(notificationsView(call.messages(), notificationsViewModel.uiState(call.pageInput(), call.pageContext())))
+                call.respondPageCached(pageRenderer) {
+                    notificationsView(call.messages(), notificationsViewModel.uiState(call.pageInput(), call.pageContext()))
+                }
             }
             getOrPost("notifications/clear") {
                 call.respondPage(
@@ -344,11 +354,13 @@ fun Application.configureRouting(
             }
 
             getOrPost("info") {
-                call.respondPage(infoCenterView(call.messages(), infoCenterViewModel.uiState(call.pageInput(), call.pageContext())))
+                call.respondPageCached(pageRenderer) {
+                    infoCenterView(call.messages(), infoCenterViewModel.uiState(call.pageInput(), call.pageContext()))
+                }
             }
 
             // Content of an island: fetched by the client after the page is shown.
-            getOrPost("island/demo") { call.respondPage(islandDemoView(call.messages())) }
+            getOrPost("island/demo") { call.respondPageCached(pageRenderer) { islandDemoView(call.messages()) } }
 
             getOrPost("contract/pdf") {
                 val input = call.pageInput()
@@ -374,44 +386,44 @@ fun Application.configureRouting(
             }
 
             getOrPost("e") {
-                call.respondPage(Text(call.pageInput().string("abTpuT")))
+                call.respondPageCached(pageRenderer) { Text(call.pageInput().string("abTpuT")) }
             }
 
             route("pos") {
                 getOrPost {
-                    call.respondPage(posView(call.messages(), posViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { posView(call.messages(), posViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("product") {
-                    call.respondPage(productDetailView(call.messages(), productDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { productDetailView(call.messages(), productDetailViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("cart") {
-                    call.respondPage(cartView(call.messages(), cartViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { cartView(call.messages(), cartViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("checkout") {
-                    call.respondPage(checkoutView(call.messages(), checkoutViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { checkoutView(call.messages(), checkoutViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("order") {
-                    call.respondPage(orderView(call.messages(), orderViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { orderView(call.messages(), orderViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
             }
 
             route("delivery") {
                 getOrPost {
-                    call.respondPage(deliveryView(call.messages(), deliveryViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { deliveryView(call.messages(), deliveryViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("detail") {
-                    call.respondPage(deliveryDetailView(call.messages(), deliveryDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { deliveryDetailView(call.messages(), deliveryDetailViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
             }
 
             route("inhouse") {
                 getOrPost {
-                    call.respondPage(inhouseView(call.messages(), inhouseViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { inhouseView(call.messages(), inhouseViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("time") {
@@ -421,21 +433,21 @@ fun Application.configureRouting(
 
             route("warehouse") {
                 getOrPost {
-                    call.respondPage(warehouseView(call.messages(), warehouseViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { warehouseView(call.messages(), warehouseViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
-                getOrPost("receive") { call.respondPage(receivePage(call.messages())) }
+                getOrPost("receive") { call.respondPageCached(pageRenderer) { receivePage(call.messages()) } }
 
                 getOrPost("pallet") {
-                    call.respondPage(palletView(call.messages(), palletViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { palletView(call.messages(), palletViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("storage") {
-                    call.respondPage(storageView(call.messages(), storageViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { storageView(call.messages(), storageViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("ship") {
-                    call.respondPage(shippingView(call.messages(), shippingViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { shippingView(call.messages(), shippingViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
             }
 
@@ -443,11 +455,11 @@ fun Application.configureRouting(
 
             route("revenue") {
                 getOrPost {
-                    call.respondPage(revenueView(call.messages(), revenueViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { revenueView(call.messages(), revenueViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("invoice") {
-                    call.respondPage(invoiceDetailView(call.messages(), invoiceDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { invoiceDetailView(call.messages(), invoiceDetailViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("export") {
@@ -461,11 +473,11 @@ fun Application.configureRouting(
 
             route("inventory") {
                 getOrPost {
-                    call.respondPage(inventoryView(call.messages(), inventoryViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { inventoryView(call.messages(), inventoryViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
 
                 getOrPost("item") {
-                    call.respondPage(inventoryItemView(call.messages(), inventoryItemViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { inventoryItemView(call.messages(), inventoryItemViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
             }
 
@@ -473,64 +485,66 @@ fun Application.configureRouting(
 
             route("customers") {
                 getOrPost {
-                    val context = call.pageContext()
-                    // Creating a customer in select mode continues at checkout - a
-                    // navigation decision, so the controller maps the UiState here.
-                    when (val state = customersViewModel.uiState(call.pageInput(), context)) {
-                        is CustomersUiState.Listing -> call.respondPage(customersView(context.messages, state))
-                        is CustomersUiState.RedirectToCheckout -> call.respondPage(
-                            checkoutView(
+                    call.respondPageCached(pageRenderer) {
+                        val context = call.pageContext()
+                        // Creating a customer in select mode continues at checkout - a
+                        // navigation decision, so the controller maps the UiState here.
+                        when (val state = customersViewModel.uiState(call.pageInput(), context)) {
+                            is CustomersUiState.Listing -> customersView(context.messages, state)
+                            is CustomersUiState.RedirectToCheckout -> checkoutView(
                                 context.messages,
                                 checkoutViewModel.uiState(
                                     PageInput.of("payment" to state.payment, "customer" to state.customerId),
                                     context,
                                 ),
-                            ),
-                        )
+                            )
+                        }
                     }
                 }
 
                 getOrPost("detail") {
-                    call.respondPage(customerDetailView(call.messages(), customerDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { customerDetailView(call.messages(), customerDetailViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
             }
 
             // --- Production ---
 
             route("production") {
-                getOrPost { call.respondPage(productionView(call.messages(), productionViewModel.uiState(call.pageInput(), call.pageContext()))) }
+                getOrPost { call.respondPageCached(pageRenderer) { productionView(call.messages(), productionViewModel.uiState(call.pageInput(), call.pageContext())) } }
 
                 getOrPost("detail") {
-                    call.respondPage(workOrderDetailView(call.messages(), workOrderDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { workOrderDetailView(call.messages(), workOrderDetailViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
             }
 
             // --- Purchasing ---
 
             route("purchasing") {
-                getOrPost { call.respondPage(purchasingView(call.messages(), purchasingViewModel.uiState(call.pageInput(), call.pageContext()))) }
+                getOrPost { call.respondPageCached(pageRenderer) { purchasingView(call.messages(), purchasingViewModel.uiState(call.pageInput(), call.pageContext())) } }
 
                 getOrPost("detail") {
-                    call.respondPage(purchaseOrderDetailView(call.messages(), purchaseOrderDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { purchaseOrderDetailView(call.messages(), purchaseOrderDetailViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
             }
 
             // --- Service & repairs ---
 
             route("service") {
-                getOrPost { call.respondPage(serviceView(call.messages(), serviceViewModel.uiState(call.pageInput(), call.pageContext()))) }
+                getOrPost { call.respondPageCached(pageRenderer) { serviceView(call.messages(), serviceViewModel.uiState(call.pageInput(), call.pageContext())) } }
 
                 getOrPost("detail") {
-                    call.respondPage(serviceDetailView(call.messages(), serviceDetailViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.respondPageCached(pageRenderer) { serviceDetailView(call.messages(), serviceDetailViewModel.uiState(call.pageInput(), call.pageContext())) }
                 }
             }
-        }
         }
 
         // Live streams are per signed-in user: the identity comes from the token,
         // never from a query parameter anyone could set.
-        authenticate(AUTH_JWT) {
-            sse("/events/notifications") {
+        val events = route("events") {}
+        events.intercept(ApplicationCallPipeline.Call) {
+            if (authenticator.require(call) == null) finish()
+        }
+        events.sse("/notifications") {
                 // A periodic comment makes a dropped connection fail on send,
                 // which cancels this session - without it the collector and the
                 // socket would linger until the next notification.
@@ -553,9 +567,9 @@ fun Application.configureRouting(
                 } finally {
                     heartbeat.cancel()
                 }
-            }
+        }
 
-            sse("/events/warehouse") {
+        events.sse("/warehouse") {
                 val heartbeat = launch {
                     while (isActive) {
                         delay(SSE_HEARTBEAT_MS)
@@ -570,12 +584,11 @@ fun Application.configureRouting(
                 } finally {
                     heartbeat.cancel()
                 }
-            }
         }
 
         post("/capability-result") {
             val input = call.pageInput()
-            call.respondPage(Column { Text(input.values.toString()) })
+            call.respondPageCached(pageRenderer) { Column { Text(input.values.toString()) } }
         }
 
         route("auth") {
@@ -688,16 +701,12 @@ private fun ApplicationCall.viewport(): ViewportBucket =
  * Never from request data: a client must not be able to grant itself a license.
  */
 private fun ApplicationCall.callerModules(allowAnonymousModules: Boolean): Set<String> =
-    principal<JWTPrincipal>()?.payload?.getClaim("licenses")
-        ?.asList(String::class.java)?.toSet()
-        ?: if (allowAnonymousModules) ALL_MODULES else emptySet()
+    authenticatedUserOrNull()?.licenses ?: if (allowAnonymousModules) ALL_MODULES else emptySet()
 
 private fun ApplicationCall.roles(): Set<String> =
-    principal<JWTPrincipal>()?.payload?.getClaim("roles")?.asList(String::class.java)?.toSet()
-        ?: setOf("user")
+    authenticatedUserOrNull()?.roles ?: setOf("user")
 
-private fun ApplicationCall.username(): String? =
-    principal<JWTPrincipal>()?.payload?.getClaim("username")?.asString()
+private fun ApplicationCall.username(): String? = authenticatedUserOrNull()?.username
 
 /** Largest accepted content request body (the biggest legit payload is a signature). */
 private const val MAX_REQUEST_BYTES = 2L * 1024 * 1024

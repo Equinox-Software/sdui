@@ -1,10 +1,13 @@
 package sdui_frontend
 
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Test
 import sdui_frontend.backend.MockBackendApi
@@ -451,6 +454,108 @@ class MockBackendFlowsTest {
         val before = api.stock()["WIDGET-1"] ?: 0
         api.receive("WIDGET-1", 7)
         assertEquals(before + 7, api.stock()["WIDGET-1"])
+    }
+
+    @Test
+    fun `concurrent reads and mutations keep state consistent`() = runBlocking {
+        val api = MockBackendApi()
+        val initialHinge = api.inventoryItem("hinge-softclose")!!.onHand
+        val workers = 8
+        val rounds = 60
+        withContext(Dispatchers.Default) {
+            (0 until workers).map { worker ->
+                async {
+                    repeat(rounds) { i ->
+                        api.deliveries()
+                        api.inventoryItems()
+                        api.customers()
+                        api.cart()
+                        api.invoices()
+                        api.notifications("user-$worker")
+                        api.advanceDelivery("D-1001")
+                        api.addToCart("chair-form", 1.0, "variant-$worker")
+                        api.adjustStock("hinge-softclose", 1, "stress")
+                        if (i % 15 == 0) {
+                            api.createCustomer("Stress $worker-$i", "s$worker-$i@example.de", "", "", "")
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+        // Every +1 was applied exactly once, regardless of the interleaving.
+        assertEquals(initialHinge + workers * rounds, api.inventoryItem("hinge-softclose")!!.onHand)
+        // Each worker has its own variant line; none of the adds were lost.
+        assertEquals(
+            (workers * rounds).toDouble(),
+            api.cart().filter { it.product.id == "chair-form" }.sumOf { it.quantity },
+        )
+        // Concurrent advances are serialized and idempotent at the final stage.
+        assertEquals(DeliveryStatus.DELIVERED, api.deliveryById("D-1001")!!.status)
+        // All customer ids are unique; the inbox stays bounded.
+        val created = api.customers().filter { it.name.startsWith("Stress ") }
+        assertEquals(workers * 4, created.size)
+        assertEquals(created.size, created.map { it.id }.toSet().size)
+        val notifications = api.notifications("user")
+        assertTrue(notifications.size <= 100)
+        assertTrue(notifications.isNotEmpty())
+    }
+
+    @Test
+    fun `every mutating operation bumps the backend state revision`() = runBlocking {
+        suspend fun check(
+            name: String,
+            setup: suspend MockBackendApi.() -> Unit = {},
+            action: suspend MockBackendApi.() -> Unit,
+        ) {
+            val api = MockBackendApi()
+            api.setup()
+            val before = api.stateRevision
+            api.action()
+            assertTrue(api.stateRevision > before, "$name did not bump the backend revision")
+        }
+
+        check("addToCart") { addToCart("sofa-lennart", 1.0, null) }
+        check("removeFromCart") { removeFromCart("sofa-lennart") }
+        check("applyDiscount") { applyDiscount("BERGER10") }
+        check("checkout") { checkout("on-delivery", null) }
+        check("advanceDelivery") { advanceDelivery("D-1001") }
+        check("completeTask") { completeTask("T-1") }
+        check("createCustomer") { createCustomer("Test", "t@example.de", "", "", "") }
+        check("updateCustomer") { updateCustomer("C-1", "new@example.de", "", "", "") }
+        check("addCustomerNote") { addCustomerNote("C-1", "note") }
+        check("recordPayment") { recordPayment("INV-2402") }
+        check("sendReminder") { sendReminder("INV-2402") }
+        check("adjustStock") { adjustStock("sofa-lennart", 1, "test") }
+        check("reserveStock") { reserveStock("sofa-lennart", 1, false) }
+        check("transferStock") { transferStock("sofa-lennart", "WH-2", 1, "WH-1") }
+        check("receivePurchaseOrder") { receivePurchaseOrder("PO-102", 1) }
+        check("advanceWorkOrder") { advanceWorkOrder("WO-501") }
+        check("assignWorkOrder") { assignWorkOrder("WO-501", "Marta Klein") }
+        check("reportWorkOrderIssue") { reportWorkOrderIssue("WO-501", "note") }
+        check("scheduleService") { scheduleService("ST-501", "2026-12-30", "Jonas Weber") }
+        check("startService") { startService("ST-501") }
+        check("completeService") { completeService("ST-501") }
+        check("addTask") { addTask("Task", null, "today") }
+        check("recordAgreement") { recordAgreement("Signer") }
+        check("reportDeliveryIssue") { reportDeliveryIssue("D-1001", "note") }
+        check("createPicking") { createPicking("WH-1") }
+        check("claimPicking") { claimPicking("A-1001", "user") }
+        check("completePicking") { completePicking("A-1001", "WIDGET-1") }
+        check("clearNotifications") { clearNotifications("user") }
+        check("clockIn") { clockIn("E-1") }
+        check("clockOut", setup = { clockIn("E-1") }) { clockOut("E-1") }
+        check("pauseShift", setup = { clockIn("E-1") }) { pauseShift("E-1") }
+        check("requestLeave") { requestLeave("E-1", sdui_frontend.domain.LeaveType.VACATION, "2027-02-01", "2027-02-02", 1) }
+        check("approveLeave") { approveLeave("LR-2") }
+        check("rejectLeave") { rejectLeave("LR-2") }
+        check("createShipment") { createShipment("C-1", listOf("Sofa"), "BXS-M", "SRV-POST") }
+        check("receive") { receive("WIDGET-1", 2) }
+        check("putAway") {
+            val pallet = receive("WIDGET-1", 2)
+            val before = stateRevision
+            putAway(pallet.id, "A-01-1")
+            assertTrue(stateRevision > before, "putAway did not bump the backend revision")
+        }
     }
 
     // --- Notifications & streams ---

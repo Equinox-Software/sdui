@@ -36,6 +36,13 @@ import sdui_frontend.domain.WorkOrder
  */
 interface BackendApi {
 
+    /**
+     * Monotonic counter that changes on every state mutation of an in-process
+     * backend; -1 when the backend cannot report revisions (external HTTP
+     * backends), which disables rendered-page caching.
+     */
+    val stateRevision: Long get() = -1L
+
     // POS
     suspend fun products(): List<Product>
     suspend fun product(id: String): Product?
