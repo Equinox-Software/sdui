@@ -59,6 +59,8 @@ class Messages private constructor(private val properties: Properties) {
  * formats, unbalanced braces, a missing argument, or a date argument.
  * Numbers are formatted exactly like MessageFormat does (default locale).
  */
+private val numberFormat = ThreadLocal.withInitial { java.text.NumberFormat.getInstance() }
+
 internal fun fastFormatMessage(pattern: String, args: Array<out Any>): String? {
     if ('\'' in pattern) return null
     val out = StringBuilder(pattern.length + 16)
@@ -72,7 +74,7 @@ internal fun fastFormatMessage(pattern: String, args: Array<out Any>): String? {
                 val index = pattern.substring(i + 1, end).trim().toIntOrNull() ?: return null
                 val arg = args.getOrNull(index) ?: return null
                 when (arg) {
-                    is Number -> out.append(java.text.NumberFormat.getInstance().format(arg))
+                    is Number -> out.append(numberFormat.get().format(arg))
                     is java.util.Date -> return null
                     else -> out.append(arg)
                 }

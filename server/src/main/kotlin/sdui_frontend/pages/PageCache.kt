@@ -23,7 +23,7 @@ class CachedPage(component: AppComponent) {
     val bytes: ByteArray = pageJson.encodeToString(AppComponent.serializer(), component).encodeToByteArray()
 
     init {
-        val errors = SduiSchemaDocument.PAGE.validate(bytes.decodeToString())
+        val errors = SduiSchemaDocument.PAGE.validateCached(bytes.decodeToString())
         check(errors.isEmpty()) {
             "Page does not match schema/${SduiSchemaDocument.PAGE.file}: ${errors.joinToString("; ")}"
         }

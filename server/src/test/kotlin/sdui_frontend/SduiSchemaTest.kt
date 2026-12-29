@@ -56,6 +56,23 @@ class SduiSchemaTest {
     }
 
     @Test
+    fun `validated page cache remembers valid JSON and never caches invalid JSON`() {
+        val page = SduiSchemaDocument.PAGE
+        page.clearValidationCacheForTests()
+        val valid = """{"id":"p","type":"TEXT","data":"hello"}"""
+        assertEquals(emptyList(), page.validateCached(valid))
+        assertEquals(1, page.validationCacheSizeForTests())
+        // A second lookup is served from the cache (same result, no new entry).
+        assertEquals(emptyList(), page.validateCached(valid))
+        assertEquals(1, page.validationCacheSizeForTests())
+
+        val invalid = """{"id":"p","type":"TEXT"}"""
+        assertTrue(page.validateCached(invalid).isNotEmpty())
+        assertEquals(1, page.validationCacheSizeForTests())
+        page.clearValidationCacheForTests()
+    }
+
+    @Test
     fun `malformed JSON is reported as one schema error instead of throwing`() {
         val errors = SduiSchemaDocument.PAGE.validate("""{"id":""")
         assertEquals(1, errors.size)

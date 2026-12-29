@@ -5,6 +5,7 @@ import com.networknt.schema.JsonSchema
 import com.networknt.schema.JsonSchemaFactory
 import com.networknt.schema.SpecVersion
 import java.io.InputStream
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The JSON Schema documents of the SDUI wire contract, stored in `/schema` at
@@ -35,22 +36,53 @@ enum class SduiSchemaDocument(val file: String) {
 
     fun resource(): InputStream? = SduiSchemaDocument::class.java.classLoader.getResourceAsStream("schema/$file")
 
+    /**
+     * Valid page JSON strings whose schema check already passed. Dynamic pages
+     * repeat a lot across users and refreshes; a bounded cache keeps the hot
+     * path at a string lookup instead of a full schema walk. Invalid JSON is
+     * never cached.
+     */
+    private val validPages = ConcurrentHashMap<String, Boolean>()
+
     /** Validation messages for [json]; empty when it matches the schema. */
     fun validate(json: String): List<String> = validator.validate(json)
 
     /** Validation messages for [element]; empty when it matches the schema. */
     fun validate(element: kotlinx.serialization.json.JsonElement): List<String> = validate(element.toString())
 
+    /**
+     * Like [validate], but remembers valid page JSON so repeated dynamic pages
+     * skip the schema walk. Only the page schema is cached: theme and API
+     * payloads are cold paths.
+     */
+    fun validateCached(json: String): List<String> {
+        if (this == PAGE && validPages.containsKey(json)) return emptyList()
+        val errors = validate(json)
+        if (errors.isEmpty() && this == PAGE) rememberValid(json)
+        return errors
+    }
+
+    private fun rememberValid(json: String) {
+        if (validPages.size >= MAX_VALIDATED_PAGES) validPages.clear()
+        validPages.putIfAbsent(json, true)
+    }
+
     /** Fails with the schema file and every violation when [json] does not match. */
     fun requireValid(json: String): String {
-        val errors = validate(json)
+        val errors = validateCached(json)
         check(errors.isEmpty()) { "JSON does not match schema/$file: ${errors.joinToString("; ")}" }
         return json
     }
 
+    internal fun clearValidationCacheForTests() = validPages.clear()
+    internal fun validationCacheSizeForTests(): Int = validPages.size
+
     private val validator: SchemaValidator by lazy { SchemaValidator(this) }
 
     companion object {
+        /** Entries kept in the validated-page cache (roughly 4 MB at 30 KB/page). */
+        const val MAX_VALIDATED_PAGES = 128
+
         fun fromFile(name: String): SduiSchemaDocument? = entries.firstOrNull { it.file == name }
     }
 }

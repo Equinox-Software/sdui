@@ -63,13 +63,21 @@ fun routesFor(roles: Set<String>, licenses: Set<String>? = null): List<String> =
  * module and skips the license gate.
  */
 fun moduleForContentPath(path: String): String? {
-    val decoded = path.split('/').joinToString("/") { segment ->
-        runCatching { segment.decodeURLPart() }.getOrDefault(segment)
+    // Decoding is only needed when the path actually contains an escape; the
+    // hot path (plain routes) avoids splitting and decoding every segment.
+    val decoded = if ('%' in path) {
+        path.split('/').joinToString("/") { segment ->
+            runCatching { segment.decodeURLPart() }.getOrDefault(segment)
+        }
+    } else {
+        path
     }
     val rest = decoded.substringAfter("/content/", decoded).trimStart('/')
     if (rest.isEmpty()) return null
-    val segments = rest.split('/').filter { it.isNotBlank() }
-    val top = segments.firstOrNull() ?: return null
+    val first = rest.substringBefore('/')
+    if (first.isNotBlank()) return if (first in ALL_MODULES) first else null
+    // Fall back to the first non-blank segment for unusual paths like " /pos".
+    val top = rest.split('/').firstOrNull { it.isNotBlank() } ?: return null
     // Every app route is a module; sub-routes belong to their parent module.
     return if (top in ALL_MODULES) top else null
 }
