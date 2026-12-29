@@ -69,16 +69,20 @@ registries, message-key leftovers, and validation rule consistency
   - `CachedPage` validates pre-serialized pages when they are built (first
     request or test); `respondPage` validates dynamic pages before sending.
     Invalid pages fail fast with `JSON does not match schema/sdui-page.schema.json: ...`
-    instead of reaching a client that cannot render them.
+    instead of reaching a client that cannot render them. Valid page JSON is
+    remembered in a bounded 128-entry cache (`validateCached`) so repeated
+    dynamic pages skip the schema walk; invalid JSON is never cached.
   - `GET /schema/<file>` serves any bundled schema document as
     `application/schema+json` (unknown names return the normal JSON error).
 - **Client** (`client/shared/.../schema/SduiSchemaValidator.kt`, KMP
-  `json-schema-validator`): `HttpSduiRepository` validates every page response
-  against the embedded page schema before decoding it and logs violations as a
-  calm request error; the theme response is validated the same way (invalid
-  themes are ignored like a missing theme). The schema files are embedded into
-  `commonMain` by the `generateSduiSchemas` Gradle task from `schema/`, so both
-  server and client use the exact same files on JVM, Android, iOS and wasmJs.
+  `json-schema-validator`): `HttpSduiRepository` parses a page response once,
+  validates the `JsonElement` against the embedded page schema, then decodes
+  that same element (no second parse); violations are logged and shown as a
+  calm request error. The theme response uses the same parse-once path
+  (invalid themes are ignored like a missing theme). The schema files are
+  embedded into `commonMain` by the `generateSduiSchemas` Gradle task from
+  `schema/`, so both server and client use the exact same files on JVM,
+  Android, iOS and wasmJs.
 - **Backend**: `SchemaContractTest` validates login/profile payloads and
   serialized models against the shared schemas.
 - **Tests**: `ProtocolContractTest` validates every real page in English and

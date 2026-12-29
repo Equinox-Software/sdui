@@ -13,9 +13,12 @@ working example: `docker compose up --scale sdui=3`).
 - **Shared business data lives in the backend.** With `BACKEND_HOST` set the
   server is a thin layer over the backend's API; each instance reads and
   writes the same data.
-- **Per-instance caches.** The page caches (static pages, per-app backend
-  read cache) are per process. That is fine - they only make each instance
-  faster - and they warm up again after a restart.
+- **Per-instance caches.** Static page bytes, the validated-page JSON cache
+  (128 entries), the JWT verification cache (512 tokens until expiry) and the
+  per-app backend read cache are per process. That is fine - they only make
+  each instance faster - and they warm up again after a restart. Any instance
+  can verify any token because they share the RSA public key derived from
+  `JWT_PRIVATE_KEY`.
 
 ## Configuration every instance must share
 

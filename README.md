@@ -165,16 +165,40 @@ client validate against the same files; details and the per-layer checks are in
   one Zipkin span per request (B3 headers honoured, sampled-out upstream stays sampled out,
   `SDUI_SERVICE_NAME` overrides the service name). Unset means zero tracing overhead.
 
-Measured on this host (50 connections, 8 s, Ktor 3 on JDK 21, G1):
+Measured on this host (50 keep-alive connections, 3 s per endpoint, Ktor CIO
+on JDK 21, loopback, no TLS or compression; see
+[docs/performance.md](docs/performance.md) for method, before/after numbers and
+tuning):
 
-| endpoint | before | after |
-|---|---|---|
-| `/` | 32,248 req/s | 42,724 req/s |
-| `/content/a` | 29,146 req/s | 47,488 req/s |
-| `/content/c` | 22,972 req/s | 42,848 req/s |
-| `/content/d` (57 KB) | 10,827 req/s | 27,720 req/s |
+| endpoint | workload | req/s |
+|---|---|---:|
+| `GET /version` | tiny API | 92,035 |
+| `GET /theme` | 511 B theme JSON | 87,349 |
+| `POST /content/a` | static cached page, no JWT | 84,777 |
+| `POST /content/a` | static cached page + JWT | 74,313 |
+| `POST /content/d` | 9.8 KB static page + JWT | 64,026 |
+| `POST /content/gallery` | 24.5 KB static page + JWT | 50,508 |
+| `POST /content/index` | dynamic page + JWT | 28,680 |
+| `POST /content/pos` | dynamic page + JWT | 5,071 |
+| `POST /content/delivery` | dynamic page + JWT | 13,053 |
+| `POST /content/inventory` | dynamic page + JWT | 9,426 |
 
-Payload for `/content/d` dropped from 57,638 to 16,262 bytes (1,077 bytes gzipped).
+Reproduce with `scripts/bench-server.sh` (builds the server, compiles the tiny
+`scripts/bench-http.c` client and runs the table above).
+
+## Documentation
+
+| Page | What it covers |
+| --- | --- |
+| [Architecture](docs/architecture.md) | Modules, request lifecycle, layers, wire model, caching layers, security and extension points. |
+| [Server](docs/server.md) | HTTP API reference, endpoints, modules/roles, configuration, caching/validation and observability. |
+| [Client](docs/client.md) | KMP layout, app state flows, rendering, actions/capabilities, platform stores and tests. |
+| [JSON Schema contract](docs/schema.md) | Schema files, what they enforce, where validation runs and how to change the contract. |
+| [Adding a page](docs/adding-a-page.md) | MVVM checklist for a new SDUI page, localized messages, tests and snapshots. |
+| [Development](docs/development.md) | Build/test commands, test suites, snapshots, CI/releases and conventions. |
+| [Performance](docs/performance.md) | Benchmarks, optimizations, design trade-offs and tuning. |
+| [Scaling](docs/scaling.md) | Running several server instances behind a load balancer. |
+| [Visual checks](docs/visual-checks.md) | Android emulator/apksim and iOS Simulator preview and instrumented tests. |
 
 ## Deployment
 
