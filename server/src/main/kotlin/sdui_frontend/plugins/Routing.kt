@@ -103,8 +103,6 @@ import sdui_frontend.pages.revenueView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import sdui_frontend.cache.AppCaches
-import sdui_frontend.cache.AppScope
 import sdui_frontend.pages.routesFor
 import sdui_frontend.pages.serviceDetailView
 import sdui_frontend.pages.serviceView
@@ -254,11 +252,7 @@ fun Application.configureRouting(
                         ),
                     )
                 } else {
-                    // Scopes the per-app caches (client TTL via the response
-                    // hook, backend reads via the coroutine context).
-                    kotlinx.coroutines.withContext(AppScope(AppCaches.appForModule(module) ?: "default")) {
-                        handler()
-                    }
+                    handler()
                 }
             }
             if (path == null) {

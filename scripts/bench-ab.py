@@ -139,9 +139,9 @@ def preflight(base: str, method: str, path: str, token: str | None) -> tuple[int
         return resp.status, len(body)
 
 
-def bench_once(client: Path, host: str, port: int, method: str, path: str, token: str | None, seconds: float, concurrency: int) -> tuple[float, int, float]:
+def bench_once(client: Path, host: str, port: int, method: str, path: str, token: str | None, seconds: float, concurrency: int, bust: bool = False) -> tuple[float, int, float]:
     token_arg = token if token is not None else "-"
-    result = run_cmd([str(client), host, str(port), method, path, token_arg, str(seconds), str(concurrency)], timeout=seconds + 30)
+    result = run_cmd([str(client), host, str(port), method, path, token_arg, str(seconds), str(concurrency), "1" if bust else "0"], timeout=seconds + 30)
     if result.returncode != 0:
         raise SystemExit(f"bench-http failed ({result.returncode}): {result.stderr.strip()}")
     line = result.stdout.strip()
@@ -185,6 +185,7 @@ def main() -> int:
     parser.add_argument("--jsonl", default="")
     parser.add_argument("--markdown", default="")
     parser.add_argument("--no-preflight", action="store_true")
+    parser.add_argument("--bust", action="store_true", help="append a unique query per request (measures render path, not cache hits)")
     args = parser.parse_args()
 
     if args.reps < 2:
@@ -215,7 +216,7 @@ def main() -> int:
 
         print(
             f"A={args.a_url} B={args.b_url} reps={args.reps} seconds={args.seconds} "
-            f"warmup={args.warmup} concurrency={args.concurrency} seed={args.seed}",
+            f"warmup={args.warmup} concurrency={args.concurrency} seed={args.seed} bust={args.bust}",
             file=sys.stderr,
         )
         print("endpoints:", ", ".join(e[0] for e in endpoints), file=sys.stderr)
@@ -245,9 +246,9 @@ def main() -> int:
                 order = ["A", "B"] if rng.random() < 0.5 else ["B", "A"]
                 for which in order:
                     if which == "A":
-                        bench_once(client, a_host, a_port, method, path, token_a if auth == "jwt" else None, args.warmup, args.concurrency)
+                        bench_once(client, a_host, a_port, method, path, token_a if auth == "jwt" else None, args.warmup, args.concurrency, args.bust)
                     else:
-                        bench_once(client, b_host, b_port, method, path, token_b if auth == "jwt" else None, args.warmup, args.concurrency)
+                        bench_once(client, b_host, b_port, method, path, token_b if auth == "jwt" else None, args.warmup, args.concurrency, args.bust)
 
             a_values: list[float] = []
             b_values: list[float] = []
@@ -256,10 +257,10 @@ def main() -> int:
                 order = ["A", "B"] if round_index % 2 == 1 else ["B", "A"]
                 for position, which in enumerate(order):
                     if which == "A":
-                        rate, errors, bytes_per = bench_once(client, a_host, a_port, method, path, token_a if auth == "jwt" else None, args.seconds, args.concurrency)
+                        rate, errors, bytes_per = bench_once(client, a_host, a_port, method, path, token_a if auth == "jwt" else None, args.seconds, args.concurrency, args.bust)
                         a_values.append(rate)
                     else:
-                        rate, errors, bytes_per = bench_once(client, b_host, b_port, method, path, token_b if auth == "jwt" else None, args.seconds, args.concurrency)
+                        rate, errors, bytes_per = bench_once(client, b_host, b_port, method, path, token_b if auth == "jwt" else None, args.seconds, args.concurrency, args.bust)
                         b_values.append(rate)
                     samples.append(
                         Sample(
@@ -313,7 +314,8 @@ def main() -> int:
         md.append(f"# A/B benchmark: {args.label_a} vs {args.label_b}\n")
         md.append(
             f"reps={args.reps} x {args.seconds}s per build/endpoint, concurrency={args.concurrency}, "
-            f"warmup={args.warmup}s, seed={args.seed}, loopback HTTP/1.1 keep-alive (no TLS/gzip).\n"
+            f"warmup={args.warmup}s, seed={args.seed}, loopback HTTP/1.1 keep-alive (no TLS/gzip)"
+            + ("\nUnique query per request (cache-busting render path).\n" if args.bust else "\n")
         )
         md.append("| Endpoint | Kind | Auth | n | " + args.label_a + " mean req/s (SD, CV) | 95% CI | " + args.label_b + " mean req/s (SD, CV) | 95% CI | Paired geo-mean ratio B/A (95% CI) | Resolved |")
         md.append("| --- | --- | --- | ---: | ---: | --- | ---: | --- | ---: | --- |")
@@ -333,7 +335,7 @@ def main() -> int:
             Path(args.markdown).write_text(markdown)
         if args.jsonl:
             with open(args.jsonl, "w", encoding="utf-8") as handle:
-                handle.write(json.dumps({"type": "meta", "a_url": args.a_url, "b_url": args.b_url, "reps": args.reps, "seconds": args.seconds, "warmup": args.warmup, "concurrency": args.concurrency, "seed": args.seed, "label_a": args.label_a, "label_b": args.label_b}) + "\n")
+                handle.write(json.dumps({"type": "meta", "a_url": args.a_url, "b_url": args.b_url, "reps": args.reps, "seconds": args.seconds, "warmup": args.warmup, "concurrency": args.concurrency, "seed": args.seed, "label_a": args.label_a, "label_b": args.label_b, "bust": args.bust}) + "\n")
                 for sample in samples:
                     handle.write(json.dumps({"type": "sample", **sample.__dict__}) + "\n")
                 for row in rows:

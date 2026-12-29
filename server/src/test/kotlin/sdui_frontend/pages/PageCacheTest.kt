@@ -136,17 +136,26 @@ class PageCacheTest {
         val base = probe()
         assertEquals(base, probe())
         assertEquals(1, renderer.renderCountForTests())
-        assertNotEquals(base, probe(language = "de"))
+        // A non-empty body is part of the cache key and repeated identical bodies hit.
+        val withInput = probe(body = """{"a":1}""")
+        assertEquals(withInput, probe(body = """{"a":1}"""))
         assertEquals(2, renderer.renderCountForTests())
-        assertNotEquals(base, probe(viewport = "expanded"))
+        assertEquals(base, probe())
+        assertEquals(2, renderer.renderCountForTests())
+        assertNotEquals(base, probe(language = "de"))
         assertEquals(3, renderer.renderCountForTests())
-        assertNotEquals(base, probe(auth = "Bearer one"))
+        assertNotEquals(base, probe(viewport = "expanded"))
         assertEquals(4, renderer.renderCountForTests())
-        assertNotEquals(base, probe(auth = "Bearer two"))
+        assertNotEquals(base, probe(auth = "Bearer one"))
         assertEquals(5, renderer.renderCountForTests())
-        assertNotEquals(base, probe(body = """{"a":1}"""))
+        assertNotEquals(base, probe(auth = "Bearer two"))
         assertEquals(6, renderer.renderCountForTests())
-        assertNotEquals(probe(language = "de"), probe(language = "en"))
+        assertNotEquals(base, probe(body = """{"a":2}"""))
+        assertEquals(7, renderer.renderCountForTests())
+        // Cached variants are reused on repeated requests.
+        probe(language = "de")
+        probe(language = "en")
+        assertEquals(7, renderer.renderCountForTests())
     }
 
     @Test
@@ -226,6 +235,54 @@ class PageCacheTest {
         }
 
         assertEquals("""{"sku":"A-1","qty":2}""", response.bodyAsText())
+    }
+
+    @Test
+    fun `page data treats an empty json object body as empty`() = testApplication {
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/page-data") { call.respondText(JsonObject(call.pageData()).toString()) }
+            }
+        }
+
+        val response = client.post("/page-data") {
+            contentType(ContentType.Application.Json)
+            setBody("{}")
+        }
+        assertEquals("{}", response.bodyAsText())
+    }
+
+    @Test
+    fun `page data ignores a body with a non-json content type`() = testApplication {
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/page-data") { call.respondText(JsonObject(call.pageData()).toString()) }
+            }
+        }
+
+        val response = client.post("/page-data") {
+            contentType(ContentType.Text.Plain)
+            setBody("""{"sku":"A-1"}""")
+        }
+        assertEquals("{}", response.bodyAsText())
+    }
+
+    @Test
+    fun `page data ignores a non-object json body`() = testApplication {
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/page-data") { call.respondText(JsonObject(call.pageData()).toString()) }
+            }
+        }
+
+        val response = client.post("/page-data") {
+            contentType(ContentType.Application.Json)
+            setBody("[1,2,3]")
+        }
+        assertEquals("{}", response.bodyAsText())
     }
 
     @Test

@@ -1,6 +1,8 @@
 package sdui_frontend.domain
 
 import kotlinx.serialization.Serializable
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** How an article is sold: single pieces or cut-to-length by the meter. */
@@ -347,7 +349,39 @@ data class OvertimeAccount(
     val usedMinutes: Int,
 )
 
-fun Int.toEuro(): String = "%.2f €".format(this / 100.0)
+private class EuroLocaleState {
+    var locale: Locale? = null
+    var separator: Char = '.'
+    var fast: Boolean = true
+}
+
+private val euroLocale = ThreadLocal.withInitial { EuroLocaleState() }
+
+fun Int.toEuro(): String {
+    val cache = euroLocale.get()
+    val locale = Locale.getDefault()
+    if (cache.locale != locale) {
+        val symbols = DecimalFormatSymbols.getInstance(locale)
+        cache.locale = locale
+        cache.separator = symbols.decimalSeparator
+        // Match Formatter for the common locales; exotic numbering/sign conventions fall back.
+        cache.fast = symbols.zeroDigit == '0' && symbols.minusSign == '-' &&
+            (symbols.decimalSeparator == '.' || symbols.decimalSeparator == ',')
+    }
+    if (!cache.fast) return "%.2f €".format(this / 100.0)
+    val value = this.toLong()
+    val negative = value < 0
+    val abs = if (negative) -value else value
+    val out = StringBuilder(14)
+    if (negative) out.append('-')
+    out.append(abs / 100)
+    out.append(cache.separator)
+    val cents = (abs % 100).toInt()
+    if (cents < 10) out.append('0')
+    out.append(cents)
+    out.append(' ').append('€')
+    return out.toString()
+}
 
 /**
  * Quantity as shown to users: whole numbers plain ("2"), fractions with up to

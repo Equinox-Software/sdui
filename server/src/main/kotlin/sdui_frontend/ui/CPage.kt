@@ -2,8 +2,9 @@ package sdui_frontend.ui
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
 import sdui_frontend.ui.component.AppComponent
 
 @Suppress("FunctionName")
@@ -21,10 +22,10 @@ sealed interface CData {
 }
 
 fun CData.toJsonElement(): JsonElement = when (this) {
-    is CData.CString -> Json.encodeToJsonElement(value)
-    is CData.CInt -> Json.encodeToJsonElement(value)
-    is CData.CBoolean -> Json.encodeToJsonElement(value)
-    is CData.CLong -> Json.encodeToJsonElement(value)
+    is CData.CString -> JsonPrimitive(value)
+    is CData.CInt -> JsonPrimitive(value)
+    is CData.CBoolean -> JsonPrimitive(value)
+    is CData.CLong -> JsonPrimitive(value)
     is CData.CList -> Json.encodeToJsonElement(list)
     is CData.CMapStr -> Json.encodeToJsonElement(map)
     is CData.CMap -> Json.encodeToJsonElement(map.mapValues { (_, value) -> value.toJsonElement() })

@@ -5,20 +5,23 @@ import io.ktor.http.HttpHeaders
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
-import io.ktor.server.request.queryString
-import io.ktor.server.request.receive
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
 import io.ktor.util.AttributeKey
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.JsonElement
 import sdui_frontend.backend.BackendApi
+import sdui_frontend.cache.AppCaches
+import sdui_frontend.cache.AppScope
 import sdui_frontend.i18n.Language
 import sdui_frontend.i18n.Messages
 import sdui_frontend.i18n.language
-import sdui_frontend.mvvm.PageInput
 import sdui_frontend.plugins.SduiVersion
 import sdui_frontend.plugins.pageJson
 import sdui_frontend.schema.SduiSchemaDocument
+import sdui_frontend.security.authorizationHeader
 import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.viewport.ViewportBucket
 import java.util.concurrent.ConcurrentHashMap
@@ -60,8 +63,11 @@ suspend fun ApplicationCall.respondPage(page: AppComponent) {
     respondText(json, ContentType.Application.Json)
 }
 
-private fun ApplicationCall.preparePage(page: AppComponent) {
-    val seconds = sdui_frontend.cache.AppCaches.forModule(moduleForContentPath(request.path())).clientSeconds
+private fun ApplicationCall.pageApp(): String =
+    AppCaches.appForModule(moduleForContentPath(request.path())) ?: "default"
+
+private fun ApplicationCall.preparePage(page: AppComponent, app: String = pageApp()) {
+    val seconds = AppCaches.forApp(app).clientSeconds
     if (page.cacheSeconds == null && seconds > 0) page.cacheSeconds = seconds
 }
 
@@ -81,9 +87,8 @@ class PageRenderer(
 ) {
     private data class RenderKey(
         val path: String,
-        val query: String,
         val method: String,
-        val input: String,
+        val body: String,
         val language: Language,
         val viewport: ViewportBucket,
         val authorization: String?,
@@ -100,20 +105,18 @@ class PageRenderer(
 
     suspend fun respond(call: ApplicationCall, variant: String? = null, build: suspend () -> AppComponent) {
         val revision = backend.stateRevision
-        val input = PageInput(call.pageData())
-        val inputString = input.values.toString()
-        if (revision < 0 || inputString.length > MAX_CACHEABLE_INPUT_CHARS) {
+        val body = call.rawPageBody()
+        if (revision < 0 || body.length > MAX_CACHEABLE_INPUT_CHARS) {
             call.respondPage(build())
             return
         }
         val key = RenderKey(
             path = call.request.path(),
-            query = call.request.queryString(),
             method = call.request.httpMethod.value,
-            input = inputString,
+            body = body,
             language = call.language(),
             viewport = ViewportBucket.fromHeaderValue(call.request.headers[SduiVersion.VIEWPORT_HEADER]),
-            authorization = call.request.headers[HttpHeaders.Authorization],
+            authorization = call.authorizationHeader(),
             variant = variant,
             revision = revision,
             second = clockSeconds(),
@@ -123,8 +126,9 @@ class PageRenderer(
             return
         }
         renders.incrementAndGet()
-        val page = build()
-        call.preparePage(page)
+        val app = call.pageApp()
+        val page = withContext(AppScope(app)) { build() }
+        call.preparePage(page, app)
         val json = pageJson.encodeToString(AppComponent.serializer(), page)
         SduiSchemaDocument.PAGE.requireValid(json)
         val bytes = json.encodeToByteArray()
@@ -158,22 +162,50 @@ class LocalizedPage(build: (Messages) -> AppComponent) {
 }
 
 private val pageDataAttribute = AttributeKey<Map<String, JsonElement>>("sdui.pageData")
+private val pageBodyAttribute = AttributeKey<String>("sdui.pageBody")
+
+/** Raw request body text, read once per call (empty when there is none). */
+internal suspend fun ApplicationCall.rawPageBody(): String {
+    attributes.getOrNull(pageBodyAttribute)?.let { return it }
+    val headers = request.headers
+    val contentLength = headers[HttpHeaders.ContentLength]
+    val hasTransferEncoding = headers[HttpHeaders.TransferEncoding] != null
+    val body = if (contentLength == "0" || (contentLength == null && !hasTransferEncoding)) {
+        ""
+    } else {
+        try {
+            receiveText()
+        } catch (_: Exception) {
+            ""
+        }
+    }
+    attributes.put(pageBodyAttribute, body)
+    return body
+}
 
 /** Reads the page data the client sends along with a request (empty when there is none). */
 suspend fun ApplicationCall.pageData(): Map<String, JsonElement> {
     attributes.getOrNull(pageDataAttribute)?.let { return it }
-    val headers = request.headers
-    val contentLength = headers[HttpHeaders.ContentLength]
-    val hasTransferEncoding = headers[HttpHeaders.TransferEncoding] != null
-    val data = if (contentLength == "0" || (contentLength == null && !hasTransferEncoding)) {
+    val body = rawPageBody()
+    val data = if (body.isEmpty() || body == "{}") {
         emptyMap()
     } else {
-        try {
-            receive<Map<String, JsonElement>>()
-        } catch (_: Exception) {
-            emptyMap()
-        }
+        parsePageData(body)
     }
     attributes.put(pageDataAttribute, data)
     return data
+}
+
+private fun ApplicationCall.parsePageData(body: String): Map<String, JsonElement> {
+    val contentType = try {
+        request.headers[HttpHeaders.ContentType]?.let(ContentType::parse)
+    } catch (_: Exception) {
+        null
+    }
+    if (contentType == null || !contentType.match(ContentType.Application.Json)) return emptyMap()
+    return try {
+        pageJson.decodeFromString<Map<String, JsonElement>>(body)
+    } catch (_: Exception) {
+        emptyMap()
+    }
 }

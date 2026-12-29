@@ -1,8 +1,11 @@
 /*
  * Tiny keep-alive HTTP/1.1 load generator for scripts/bench-server.sh.
  *
- * Usage: bench-http HOST PORT METHOD PATH TOKEN SECONDS CONCURRENCY
+ * Usage: bench-http HOST PORT METHOD PATH TOKEN SECONDS CONCURRENCY [BUST]
  *   TOKEN "-" means no Authorization header.
+ *   BUST=1 sends a distinct body field {"_b":"<counter>"} on every request,
+ *   bypassing response/page caches so the render+serialize path is measured
+ *   instead of the cache-hit path.
  *
  * Prints one line:
  *   METHOD PATH: <req/s> req/s (<count> req, <errors> errors, <bytes> B/resp)
@@ -26,6 +29,7 @@
 
 static char *host, *port, *method, *path, *token;
 static int concurrency;
+static int bust = 0;
 static double seconds;
 static atomic_long total = 0, errors = 0, bytes_total = 0;
 
@@ -51,13 +55,13 @@ static int connect_socket(void) {
     return fd;
 }
 
-static char *build_request(size_t *len) {
-    const char *body = "{}";
+static char *build_request(size_t *len, char **digits_out) {
+    const char *body = bust ? "{\"_b\":\"0000000000\"}" : "{}";
     char auth[4096] = "";
     if (token) {
         snprintf(auth, sizeof(auth), "Authorization: Bearer %s\r\n", token);
     }
-    char buf[8192];
+    char buf[12288];
     int n = snprintf(
         buf, sizeof(buf),
         "%s %s HTTP/1.1\r\n"
@@ -74,6 +78,10 @@ static char *build_request(size_t *len) {
     if (!out) return NULL;
     memcpy(out, buf, (size_t)n);
     *len = (size_t)n;
+    if (digits_out) {
+        char *marker = bust ? strstr(out, "\"_b\":\"") : NULL;
+        *digits_out = marker ? marker + 6 : NULL;
+    }
     return out;
 }
 
@@ -132,7 +140,8 @@ static int read_response(int fd) {
 static void *worker(void *arg) {
     (void)arg;
     size_t req_len = 0;
-    char *req = build_request(&req_len);
+    char *digits = NULL;
+    char *req = build_request(&req_len, &digits);
     if (!req) {
         atomic_fetch_add(&errors, 1);
         return NULL;
@@ -144,7 +153,15 @@ static void *worker(void *arg) {
         free(req);
         return NULL;
     }
+    long sequence = 0;
     while (now_ms() < end) {
+        if (digits) {
+            long value = sequence++;
+            for (int i = 9; i >= 0; i--) {
+                digits[i] = (char)('0' + (int)(value % 10));
+                value /= 10;
+            }
+        }
         if (send(fd, req, req_len, MSG_NOSIGNAL) != (ssize_t)req_len) {
             atomic_fetch_add(&errors, 1);
             close(fd);
@@ -168,7 +185,7 @@ static void *worker(void *arg) {
 
 int main(int argc, char **argv) {
     if (argc < 7) {
-        fprintf(stderr, "usage: %s HOST PORT METHOD PATH TOKEN SECONDS [CONCURRENCY]\n", argv[0]);
+        fprintf(stderr, "usage: %s HOST PORT METHOD PATH TOKEN SECONDS [CONCURRENCY] [BUST]\n", argv[0]);
         return 2;
     }
     host = argv[1];
@@ -178,6 +195,7 @@ int main(int argc, char **argv) {
     token = strcmp(argv[5], "-") == 0 ? NULL : argv[5];
     seconds = atof(argv[6]);
     concurrency = argc > 7 ? atoi(argv[7]) : 50;
+    bust = argc > 8 && (strcmp(argv[8], "1") == 0 || strcmp(argv[8], "bust") == 0);
     if (concurrency < 1 || seconds <= 0) return 2;
 
     pthread_t *threads = malloc(sizeof(pthread_t) * (size_t)concurrency);

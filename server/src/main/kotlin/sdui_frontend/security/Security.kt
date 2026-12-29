@@ -88,6 +88,16 @@ internal val authenticatedUserKey = AttributeKey<AuthenticatedUser>("sdui.authen
 
 fun ApplicationCall.authenticatedUserOrNull(): AuthenticatedUser? = attributes.getOrNull(authenticatedUserKey)
 
+private val authorizationHeaderKey = AttributeKey<String>("sdui.authorizationHeader")
+
+/** The raw Authorization header, read from the CIO headers once per call. */
+fun ApplicationCall.authorizationHeader(): String? {
+    attributes.getOrNull(authorizationHeaderKey)?.let { return it }
+    val header = request.headers[HttpHeaders.Authorization] ?: return null
+    attributes.put(authorizationHeaderKey, header)
+    return header
+}
+
 /**
  * Verifies Bearer tokens and caches the parsed identity for the token lifetime.
  * Repeated requests with the same token take one map lookup by the raw header,
@@ -143,7 +153,7 @@ class JwtAuthenticator(
 
     /** Optional auth for content routes: no header stays anonymous, a bad header is challenged. */
     suspend fun authenticateOptional(call: ApplicationCall): Boolean {
-        val header = call.request.headers[HttpHeaders.Authorization] ?: return true
+        val header = call.authorizationHeader() ?: return true
         val user = authenticate(header)
         if (user == null) {
             call.challengeUnauthorized(realm)
@@ -155,7 +165,7 @@ class JwtAuthenticator(
 
     /** Required auth: responds 401 and returns null when no valid token is present. */
     suspend fun require(call: ApplicationCall): AuthenticatedUser? {
-        val header = call.request.headers[HttpHeaders.Authorization]
+        val header = call.authorizationHeader()
         val user = header?.let(::authenticate)
         if (user == null) {
             call.challengeUnauthorized(realm)

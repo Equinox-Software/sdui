@@ -17,7 +17,7 @@ import io.ktor.server.response.respond
 import io.ktor.util.AttributeKey
 import org.slf4j.event.Level
 import sdui_frontend.model.BackendError
-import java.util.UUID
+import java.util.concurrent.ThreadLocalRandom
 
 private val requestStart = AttributeKey<Long>("RequestStart")
 private val requestId = AttributeKey<String>("RequestId")
@@ -26,7 +26,7 @@ fun Application.configureMonitoring() {
     intercept(ApplicationCallPipeline.Setup) {
         val id = call.request.headers[HttpHeaders.XRequestId]
             ?.takeIf { it.length in 1..64 }
-            ?: UUID.randomUUID().toString()
+            ?: newRequestId()
         call.attributes.put(requestId, id)
         call.response.header(HttpHeaders.XRequestId, id)
         // Which of the load-balanced instances answered - handy when debugging.
@@ -68,6 +68,32 @@ fun Application.configureMonitoring() {
             )
         }
     }
+}
+
+private val REQUEST_ID_HEX = "0123456789abcdef".toCharArray()
+
+/** RFC 4122 version 4 UUID without the synchronized SecureRandom of UUID.randomUUID(). */
+internal fun newRequestId(): String {
+    val random = ThreadLocalRandom.current()
+    val msb = (random.nextLong() and 0xffffffffffff0fffuL.toLong()) or 0x0000000000004000L
+    val lsb = (random.nextLong() and 0x3fffffffffffffffuL.toLong()) or 0x8000000000000000uL.toLong()
+    val chars = CharArray(36)
+    var pos = 0
+    fun putDigits(value: Long, digits: Int) {
+        for (shift in (digits - 1) * 4 downTo 0 step 4) {
+            chars[pos++] = REQUEST_ID_HEX[((value ushr shift) and 0xF).toInt()]
+        }
+    }
+    putDigits(msb ushr 32, 8)
+    chars[pos++] = '-'
+    putDigits((msb ushr 16) and 0xFFFF, 4)
+    chars[pos++] = '-'
+    putDigits(msb and 0xFFFF, 4)
+    chars[pos++] = '-'
+    putDigits((lsb ushr 48) and 0xFFFF, 4)
+    chars[pos++] = '-'
+    putDigits(lsb and 0xFFFFffffffffL, 12)
+    return String(chars)
 }
 
 /** The id assigned to this call in the Setup intercept (also sent as X-Request-Id). */
