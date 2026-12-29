@@ -1,5 +1,6 @@
 package nyx.sdui.schema
 
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -50,6 +51,19 @@ class SduiSchemaValidatorTest {
             """{"id":"t","type":"TEXT","data":"x","style":{"width":0}}""",
         )
         assertTrue(badStyle.any { it.contains("width") }, badStyle.toString())
+    }
+
+    @Test
+    fun `already parsed elements validate without parsing again`() {
+        val valid = Json.parseToJsonElement("""{"id":"t","type":"TEXT","data":"hi"}""")
+        val invalid = Json.parseToJsonElement("""{"id":"t","type":"TEXT"}""")
+        assertEquals(emptyList(), SduiSchemaValidator.validatePage(valid))
+        assertTrue(SduiSchemaValidator.validatePage(invalid).isNotEmpty())
+
+        val theme = Json.parseToJsonElement(validTheme)
+        assertEquals(emptyList(), SduiSchemaValidator.validateTheme(theme))
+        val badTheme = Json.parseToJsonElement(validTheme.replace("standalone", "kiosk"))
+        assertTrue(SduiSchemaValidator.validateTheme(badTheme).isNotEmpty())
     }
 
     @Test

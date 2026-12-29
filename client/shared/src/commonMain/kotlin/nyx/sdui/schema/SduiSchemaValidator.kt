@@ -33,12 +33,22 @@ object SduiSchemaValidator {
     /** Reasons why [text] is not a valid SDUI theme; empty when it is. */
     fun themeErrors(text: String): List<String> = errors(themeSchema, text)
 
+    /** Validates an already parsed page element (the repository parses once). */
+    fun validatePage(element: JsonElement): List<String> = errors(pageSchema, element)
+
+    /** Validates an already parsed theme element. */
+    fun validateTheme(element: JsonElement): List<String> = errors(themeSchema, element)
+
     private fun errors(schema: JsonSchema, text: String): List<String> {
         val element: JsonElement = try {
             json.parseToJsonElement(text)
         } catch (error: Throwable) {
             return listOf("not valid JSON: ${error.message ?: "parse error"}")
         }
+        return errors(schema, element)
+    }
+
+    private fun errors(schema: JsonSchema, element: JsonElement): List<String> {
         val collected = mutableListOf<ValidationError>()
         schema.validate(element, collected::add)
         return collected.map { "${it.objectPath} ${it.message}" }.distinct().sorted()

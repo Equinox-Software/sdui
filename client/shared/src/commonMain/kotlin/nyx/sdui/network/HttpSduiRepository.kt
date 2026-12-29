@@ -15,6 +15,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.url
 import io.ktor.client.request.setBody
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
 import nyx.sdui.SduiVersion
 import nyx.sdui.VersionMismatchException
 import nyx.sdui.VersionMismatchPayload
@@ -113,22 +114,26 @@ class HttpSduiRepository(
      */
     private suspend fun HttpResponse.decodeSduiPage(): Component {
         val text = bodyAsText()
-        val errors = SduiSchemaValidator.pageErrors(text)
+        // Parse once and reuse the element for both schema validation and decoding.
+        val element = runCatching { sduiJson.parseToJsonElement(text) }.getOrElse { error ->
+            AppLog.log("Server page is not valid JSON: ${error.message}")
+            throw invalidPage()
+        }
+        val errors = SduiSchemaValidator.validatePage(element)
         if (errors.isNotEmpty()) {
             AppLog.log("Server page violates the SDUI JSON Schema: ${errors.joinToString("; ")}")
-            throw SduiRequestException(
-                message = "The server sent a page this app cannot display. Please make sure the app and server versions match.",
-                requestId = headers[HttpHeaders.XRequestId],
-            )
+            throw invalidPage()
         }
-        return runCatching { sduiJson.decodeFromString<Component>(text) }.getOrElse { error ->
+        return runCatching { sduiJson.decodeFromJsonElement(Component.serializer(), element) }.getOrElse { error ->
             AppLog.log("Could not decode the SDUI page: ${error.message}")
-            throw SduiRequestException(
-                message = "The server sent a page this app cannot display. Please make sure the app and server versions match.",
-                requestId = headers[HttpHeaders.XRequestId],
-            )
+            throw invalidPage()
         }
     }
+
+    private fun HttpResponse.invalidPage() = SduiRequestException(
+        message = "The server sent a page this app cannot display. Please make sure the app and server versions match.",
+        requestId = headers[HttpHeaders.XRequestId],
+    )
 
     override suspend fun download(route: String, data: Map<String, JsonElement>): DownloadedFile {
         val response = client.post("$baseUrl/${route.trimStart('/')}") {
@@ -178,12 +183,13 @@ class HttpSduiRepository(
             null
         } else {
             val text = response.bodyAsText()
-            val errors = SduiSchemaValidator.themeErrors(text)
-            if (errors.isNotEmpty()) {
+            val element = runCatching { sduiJson.parseToJsonElement(text) }.getOrNull()
+            val errors = element?.let(SduiSchemaValidator::validateTheme) ?: listOf("not valid JSON")
+            if (element == null || errors.isNotEmpty()) {
                 AppLog.log("Server theme violates the SDUI JSON Schema: ${errors.joinToString("; ")}")
                 null
             } else {
-                runCatching { sduiJson.decodeFromString<ServerTheme>(text) }
+                runCatching { sduiJson.decodeFromJsonElement(ServerTheme.serializer(), element) }
                     .onFailure { AppLog.log("Could not parse the server theme: ${it.message}") }
                     .getOrNull()
             }
