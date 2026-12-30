@@ -82,6 +82,8 @@ data class AuthenticatedUser(
     val roles: Set<String>,
     val licenses: Set<String>?,
     val expiresAtMillis: Long,
+    /** Stable cache-key form of the verified claims (independent of token spelling/expiry). */
+    val renderKey: String,
 )
 
 internal val authenticatedUserKey = AttributeKey<AuthenticatedUser>("sdui.authenticatedUser")
@@ -89,6 +91,10 @@ internal val authenticatedUserKey = AttributeKey<AuthenticatedUser>("sdui.authen
 fun ApplicationCall.authenticatedUserOrNull(): AuthenticatedUser? = attributes.getOrNull(authenticatedUserKey)
 
 private val authorizationHeaderKey = AttributeKey<String>("sdui.authorizationHeader")
+
+/** Cache-key identity: verified claims once authenticated, else the raw header. */
+internal fun ApplicationCall.renderAuthorizationKey(): String? =
+    authenticatedUserOrNull()?.renderKey ?: authorizationHeader()
 
 /** The raw Authorization header, read from the CIO headers once per call. */
 fun ApplicationCall.authorizationHeader(): String? {
@@ -139,7 +145,13 @@ class JwtAuthenticator(
         val username = decoded.getClaim("username")?.asString()?.takeIf { it.isNotBlank() } ?: return null
         val roles = decoded.claimStrings("roles") ?: setOf("user")
         val licenses = decoded.claimStrings("licenses")
-        val user = AuthenticatedUser(username, roles, licenses, expiresAt)
+        val renderKey = buildString {
+            append("I:")
+            append(username.length).append(':').append(username)
+            append('|').append(roles.sorted().joinToString(","))
+            append('|').append(licenses?.sorted()?.joinToString(",") ?: "~")
+        }
+        val user = AuthenticatedUser(username, roles, licenses, expiresAt, renderKey)
         val validUntil = expiresAt + JWT_LEEWAY_MILLIS
         if (validUntil > now) {
             if (identities.size >= maxEntries) {

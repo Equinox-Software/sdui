@@ -42,7 +42,12 @@ object AppCaches {
         "serviceapp" to AppCachePolicy(backendSeconds = 5, clientSeconds = 120),
         "contractapp" to AppCachePolicy(clientSeconds = 300),
         "infoapp" to AppCachePolicy(backendSeconds = 3, clientSeconds = 60),
-        // Everything without an app (index, notifications, demo pages).
+        "notificationsapp" to AppCachePolicy(),
+        "imagesapp" to AppCachePolicy(),
+        "capabilitiesapp" to AppCachePolicy(),
+        "galleryapp" to AppCachePolicy(),
+        "bapp" to AppCachePolicy(),
+        // Everything without an app (index, playground/demo pages).
         "default" to AppCachePolicy(),
     )
 

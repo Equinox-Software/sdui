@@ -36,13 +36,36 @@ enum class SduiSchemaDocument(val file: String) {
 
     fun resource(): InputStream? = SduiSchemaDocument::class.java.classLoader.getResourceAsStream("schema/$file")
 
+    private data class PageSignature(val length: Int, val sampleHash: Long)
+
+    private fun signatureOf(json: String): PageSignature {
+        val length = json.length
+        var hash = length.toLong() * -7046029254386353131L
+        if (length <= 32) {
+            for (i in 0 until length) hash = hash * 31 + json[i].code
+        } else {
+            val span = (length - 4).toLong()
+            // Sample eight 4-char chunks spread across the payload: cheap to
+            // compute and narrows the bucket; full String equality below keeps
+            // the check exact even on collisions.
+            for (chunk in 0..7) {
+                val pos = ((span * chunk) / 7).toInt()
+                hash = hash * 31 + json[pos].code
+                hash = hash * 31 + json[pos + 1].code
+                hash = hash * 31 + json[pos + 2].code
+                hash = hash * 31 + json[pos + 3].code
+            }
+        }
+        return PageSignature(length, hash)
+    }
+
     /**
-     * Valid page JSON strings whose schema check already passed. Dynamic pages
-     * repeat a lot across users and refreshes; a bounded cache keeps the hot
-     * path at a string lookup instead of a full schema walk. Invalid JSON is
-     * never cached.
+     * Validated page JSON indexed by a cheap sampled signature. The signature
+     * only selects a candidate; a hit is returned only when the full ``equals``
+     * check succeeds, so collisions degrade to a validation miss, never a
+     * false "valid". Invalid JSON is never cached.
      */
-    private val validPages = ConcurrentHashMap<String, Boolean>()
+    private val validPages = ConcurrentHashMap<PageSignature, String>()
 
     /** Validation messages for [json]; empty when it matches the schema. */
     fun validate(json: String): List<String> = validator.validate(json)
@@ -56,15 +79,18 @@ enum class SduiSchemaDocument(val file: String) {
      * payloads are cold paths.
      */
     fun validateCached(json: String): List<String> {
-        if (this == PAGE && validPages.containsKey(json)) return emptyList()
+        if (this != PAGE) return validate(json)
+        val signature = signatureOf(json)
+        if (validPages[signature] == json) return emptyList()
         val errors = validate(json)
-        if (errors.isEmpty() && this == PAGE) rememberValid(json)
+        if (errors.isEmpty()) rememberValid(signature, json)
         return errors
     }
 
-    private fun rememberValid(json: String) {
-        if (validPages.size >= MAX_VALIDATED_PAGES) validPages.clear()
-        validPages.putIfAbsent(json, true)
+    @Synchronized
+    private fun rememberValid(signature: PageSignature, json: String) {
+        if (validPages.size >= MAX_VALIDATED_PAGES && !validPages.containsKey(signature)) validPages.clear()
+        validPages[signature] = json
     }
 
     /** Fails with the schema file and every violation when [json] does not match. */
@@ -74,6 +100,7 @@ enum class SduiSchemaDocument(val file: String) {
         return json
     }
 
+    @Synchronized
     internal fun clearValidationCacheForTests() = validPages.clear()
     internal fun validationCacheSizeForTests(): Int = validPages.size
 

@@ -73,8 +73,7 @@ class PageCacheTest {
     @Test
     fun `page renderer caches identical requests and invalidates on backend changes`() = testApplication {
         val backend = MockBackendApi()
-        var nowSeconds = 1_000L
-        val renderer = PageRenderer(backend, maxEntries = 8, clockSeconds = { nowSeconds })
+        val renderer = PageRenderer(backend, maxEntries = 8)
         application {
             install(ContentNegotiation) { json() }
             routing {
@@ -92,22 +91,22 @@ class PageCacheTest {
         assertEquals(1, renderer.renderCountForTests())
         assertTrue(renderer.cacheSizeForTests() <= 8)
 
-        // A new time bucket renders once more.
-        nowSeconds++
+        // Clock-independent pages stay cached across wall-clock second boundaries.
+        Thread.sleep(1_050)
         assertEquals(first, client.post("/content/pos") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText())
-        assertEquals(2, renderer.renderCountForTests())
+        assertEquals(1, renderer.renderCountForTests())
 
         // A backend mutation bumps the revision and is visible immediately.
         backend.adjustStock("sofa-lennart", -1, "test")
         val changed = client.post("/content/pos") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText()
         assertNotEquals(first, changed)
-        assertEquals(3, renderer.renderCountForTests())
+        assertEquals(2, renderer.renderCountForTests())
         assertTrue(changed.contains("stock 5"), changed)
     }
 
     @Test
     fun `page renderer isolates language viewport identity and input`() = testApplication {
-        val renderer = PageRenderer(MockBackendApi(), clockSeconds = { 1_000L })
+        val renderer = PageRenderer(MockBackendApi())
         application {
             install(ContentNegotiation) { json() }
             routing {
@@ -161,7 +160,7 @@ class PageCacheTest {
     @Test
     fun `page renderer never caches a request that mutates the backend`() = testApplication {
         val backend = MockBackendApi()
-        val renderer = PageRenderer(backend, clockSeconds = { 1_000L })
+        val renderer = PageRenderer(backend)
         application {
             install(ContentNegotiation) { json() }
             routing {
@@ -187,7 +186,7 @@ class PageCacheTest {
         val fake = object : BackendApi by MockBackendApi() {
             override val stateRevision: Long get() = -1L
         }
-        val renderer = PageRenderer(fake, clockSeconds = { 1_000L })
+        val renderer = PageRenderer(fake)
         var builds = 0
         application {
             install(ContentNegotiation) { json() }
@@ -206,6 +205,113 @@ class PageCacheTest {
         }
         assertEquals(2, builds)
         assertEquals(0, renderer.cacheSizeForTests())
+    }
+
+    @Test
+    fun `page renderer keys content type and shares empty body spellings`() = testApplication {
+        val renderer = PageRenderer(MockBackendApi())
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/content/ct") {
+                    call.respondPageCached(renderer) {
+                        val name = call.pageData()["name"]?.let { (it as? JsonPrimitive)?.content }
+                        Text(name ?: "missing")
+                    }
+                }
+            }
+        }
+
+        suspend fun request(contentType: ContentType, body: String): String =
+            client.post("/content/ct") {
+                contentType(contentType)
+                setBody(body)
+            }.bodyAsText()
+
+        val json = request(ContentType.Application.Json, """{"name":"hello"}""")
+        val plain = request(ContentType.Text.Plain, """{"name":"hello"}""")
+        assertTrue(json.contains("hello"), json)
+        assertTrue(plain.contains("missing"), plain)
+        assertNotEquals(json, plain)
+        assertEquals(2, renderer.renderCountForTests())
+
+        // Same inputs hit; charset parameter still counts as JSON; no-body and "{}" share.
+        assertEquals(json, request(ContentType.parse("application/json; charset=UTF-8"), """{"name":"hello"}"""))
+        assertEquals(2, renderer.renderCountForTests())
+        val emptyNoBody = client.post("/content/ct") { contentType(ContentType.Application.Json) }.bodyAsText()
+        val emptyObject = request(ContentType.Application.Json, "{}")
+        assertEquals(emptyNoBody, emptyObject)
+        assertEquals(3, renderer.renderCountForTests())
+        assertEquals(emptyNoBody, client.post("/content/ct") { contentType(ContentType.Application.Json) }.bodyAsText())
+        assertEquals(3, renderer.renderCountForTests())
+    }
+
+    @Test
+    fun `page renderer caches by variant and bypasses large bodies with app scope`() = testApplication {
+        val backend = MockBackendApi()
+        val renderer = PageRenderer(backend)
+        var variant = "first"
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/content/index") {
+                    call.respondPageCached(renderer, variant = variant) {
+                        Text("variant $variant")
+                    }
+                }
+                post("/content/pos") {
+                    call.respondPageCached(renderer) {
+                        Text("scope " + (sdui_frontend.cache.currentApp() ?: "none"))
+                    }
+                }
+                post("/content/pos/direct") {
+                    call.withPageAppScope {
+                        call.respondPage(sdui_frontend.ui.dsl.Text("direct " + (sdui_frontend.cache.currentApp() ?: "none")))
+                    }
+                }
+            }
+        }
+
+        val first = client.post("/content/index") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText()
+        assertEquals(first, client.post("/content/index") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText())
+        assertEquals(1, renderer.renderCountForTests())
+        variant = "second"
+        val second = client.post("/content/index") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText()
+        assertNotEquals(first, second)
+        assertEquals(2, renderer.renderCountForTests())
+
+        // Bodies over the cache cap bypass the response cache but still run in the app scope.
+        val huge = """{"_b":"""" + "x".repeat(600) + """"}"""
+        val bypass = client.post("/content/pos") { contentType(ContentType.Application.Json); setBody(huge) }.bodyAsText()
+        assertTrue(bypass.contains("posapp"), bypass)
+        assertEquals(2, renderer.renderCountForTests())
+
+        val direct = client.post("/content/pos/direct") { contentType(ContentType.Application.Json); setBody("{}") }.bodyAsText()
+        assertTrue(direct.contains("direct posapp"), direct)
+    }
+
+    @Test
+    fun `page renderer stays bounded under unique-input churn`() = testApplication {
+        val renderer = PageRenderer(MockBackendApi(), maxEntries = 8)
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/content/churn") {
+                    call.respondPageCached(renderer) {
+                        Text("value " + (call.pageData()["n"]?.toString() ?: "none"))
+                    }
+                }
+            }
+        }
+
+        repeat(40) { index ->
+            val body = """{"n":$index}"""
+            val first = client.post("/content/churn") { contentType(ContentType.Application.Json); setBody(body) }.bodyAsText()
+            val second = client.post("/content/churn") { contentType(ContentType.Application.Json); setBody(body) }.bodyAsText()
+            assertEquals(first, second)
+            assertTrue(renderer.cacheSizeForTests() <= 8)
+        }
+        assertTrue(renderer.renderCountForTests() >= 40)
     }
 
     @Test

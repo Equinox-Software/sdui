@@ -73,6 +73,41 @@ class SduiSchemaTest {
     }
 
     @Test
+    fun `signature cache collision never turns invalid JSON into a hit`() {
+        val page = SduiSchemaDocument.PAGE
+        page.clearValidationCacheForTests()
+        val valid = """{"id":"p","type":"TEXT","data":"hello"}"""
+        assertEquals(emptyList(), page.validateCached(valid))
+        // Flip an unsampled character into broken JSON with the same length/sampled signature.
+        val chars = valid.toCharArray()
+        val n = chars.size
+        val sampled = (0..7).flatMap { chunk ->
+            val pos = (((n - 4).toLong() * chunk) / 7).toInt()
+            (pos until pos + 4).toList()
+        }.toSet()
+        val unsampled = (0 until n).first { it !in sampled }
+        chars[unsampled] = 'x'
+        val corrupted = String(chars)
+        assertTrue(page.validateCached(corrupted).isNotEmpty(), "corrupted JSON must not hit the cache")
+        // Invalid JSON was not remembered.
+        assertEquals(1, page.validationCacheSizeForTests())
+        page.clearValidationCacheForTests()
+    }
+
+    @Test
+    fun `validation cache stays bounded under unique valid pages`() {
+        val page = SduiSchemaDocument.PAGE
+        page.clearValidationCacheForTests()
+        repeat(SduiSchemaDocument.MAX_VALIDATED_PAGES + 25) { index ->
+            val valid = """{"id":"p$index","type":"TEXT","data":"hello"}"""
+            assertEquals(emptyList(), page.validateCached(valid))
+            assertTrue(page.validationCacheSizeForTests() <= SduiSchemaDocument.MAX_VALIDATED_PAGES)
+        }
+        assertTrue(page.validationCacheSizeForTests() > 0)
+        page.clearValidationCacheForTests()
+    }
+
+    @Test
     fun `malformed JSON is reported as one schema error instead of throwing`() {
         val errors = SduiSchemaDocument.PAGE.validate("""{"id":""")
         assertEquals(1, errors.size)

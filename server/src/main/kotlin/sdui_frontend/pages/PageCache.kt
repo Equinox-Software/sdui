@@ -3,7 +3,6 @@ package sdui_frontend.pages
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondBytes
@@ -21,7 +20,7 @@ import sdui_frontend.i18n.language
 import sdui_frontend.plugins.SduiVersion
 import sdui_frontend.plugins.pageJson
 import sdui_frontend.schema.SduiSchemaDocument
-import sdui_frontend.security.authorizationHeader
+import sdui_frontend.security.renderAuthorizationKey
 import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.viewport.ViewportBucket
 import java.util.concurrent.ConcurrentHashMap
@@ -34,13 +33,15 @@ import java.util.concurrent.atomic.AtomicLong
  * invalid page fails fast instead of reaching a client that cannot render it.
  */
 class CachedPage(component: AppComponent) {
-    val bytes: ByteArray = pageJson.encodeToString(AppComponent.serializer(), component).encodeToByteArray()
+    val bytes: ByteArray
 
     init {
-        val errors = SduiSchemaDocument.PAGE.validateCached(bytes.decodeToString())
+        val json = pageJson.encodeToString(AppComponent.serializer(), component)
+        val errors = SduiSchemaDocument.PAGE.validateCached(json)
         check(errors.isEmpty()) {
             "Page does not match schema/${SduiSchemaDocument.PAGE.file}: ${errors.joinToString("; ")}"
         }
+        bytes = json.encodeToByteArray()
     }
 }
 
@@ -66,6 +67,10 @@ suspend fun ApplicationCall.respondPage(page: AppComponent) {
 private fun ApplicationCall.pageApp(): String =
     AppCaches.appForModule(moduleForContentPath(request.path())) ?: "default"
 
+/** Runs a content-page build inside the per-app cache scope of the request path. */
+suspend fun <T> ApplicationCall.withPageAppScope(block: suspend () -> T): T =
+    withContext(AppScope(pageApp())) { block() }
+
 private fun ApplicationCall.preparePage(page: AppComponent, app: String = pageApp()) {
     val seconds = AppCaches.forApp(app).clientSeconds
     if (page.cacheSeconds == null && seconds > 0) page.cacheSeconds = seconds
@@ -74,27 +79,26 @@ private fun ApplicationCall.preparePage(page: AppComponent, app: String = pageAp
 /**
  * Renders dynamic content pages through a bounded response cache of validated
  * UTF-8 JSON bytes. A key covers everything a page can depend on: route, page
- * input, language, viewport, caller identity, a one-second time bucket for
- * clock-derived content, and the backend's [BackendApi.stateRevision]. Any
- * backend mutation bumps the revision and makes all older entries unreachable;
- * requests that mutate the backend during rendering are never stored. Backends
- * without revisions (external HTTP backends) bypass the cache.
+ * input (raw body + whether its Content-Type is JSON), language, viewport,
+ * caller identity, an explicit per-route variant for clock-derived content
+ * (for example index uptime), and the backend's [BackendApi.stateRevision].
+ * Any backend mutation bumps the revision and makes all older entries
+ * unreachable; requests that mutate the backend during rendering are never
+ * stored. Backends without revisions (external HTTP backends) bypass the cache.
  */
 class PageRenderer(
     private val backend: BackendApi,
     private val maxEntries: Int = 256,
-    private val clockSeconds: () -> Long = { System.currentTimeMillis() / 1000 },
 ) {
     private data class RenderKey(
         val path: String,
-        val method: String,
         val body: String,
+        val jsonBody: Boolean,
         val language: Language,
         val viewport: ViewportBucket,
         val authorization: String?,
         val variant: String?,
         val revision: Long,
-        val second: Long,
     )
 
     private val cache = ConcurrentHashMap<RenderKey, ByteArray>()
@@ -107,19 +111,18 @@ class PageRenderer(
         val revision = backend.stateRevision
         val body = call.rawPageBody()
         if (revision < 0 || body.length > MAX_CACHEABLE_INPUT_CHARS) {
-            call.respondPage(build())
+            call.respondPage(call.withPageAppScope { build() })
             return
         }
         val key = RenderKey(
             path = call.request.path(),
-            method = call.request.httpMethod.value,
-            body = body,
+            body = if (body == "{}") "" else body,
+            jsonBody = isJsonContentType(call.request.headers[HttpHeaders.ContentType]),
             language = call.language(),
             viewport = ViewportBucket.fromHeaderValue(call.request.headers[SduiVersion.VIEWPORT_HEADER]),
-            authorization = call.authorizationHeader(),
+            authorization = call.renderAuthorizationKey(),
             variant = variant,
             revision = revision,
-            second = clockSeconds(),
         )
         cache[key]?.let { bytes ->
             call.respondBytes(bytes, ContentType.Application.Json)
@@ -127,7 +130,7 @@ class PageRenderer(
         }
         renders.incrementAndGet()
         val app = call.pageApp()
-        val page = withContext(AppScope(app)) { build() }
+        val page = call.withPageAppScope { build() }
         call.preparePage(page, app)
         val json = pageJson.encodeToString(AppComponent.serializer(), page)
         SduiSchemaDocument.PAGE.requireValid(json)
@@ -196,13 +199,17 @@ suspend fun ApplicationCall.pageData(): Map<String, JsonElement> {
     return data
 }
 
-private fun ApplicationCall.parsePageData(body: String): Map<String, JsonElement> {
+internal fun isJsonContentType(header: String?): Boolean {
     val contentType = try {
-        request.headers[HttpHeaders.ContentType]?.let(ContentType::parse)
+        header?.let(ContentType::parse)
     } catch (_: Exception) {
         null
     }
-    if (contentType == null || !contentType.match(ContentType.Application.Json)) return emptyMap()
+    return contentType != null && contentType.match(ContentType.Application.Json)
+}
+
+private fun ApplicationCall.parsePageData(body: String): Map<String, JsonElement> {
+    if (!isJsonContentType(request.headers[HttpHeaders.ContentType])) return emptyMap()
     return try {
         pageJson.decodeFromString<Map<String, JsonElement>>(body)
     } catch (_: Exception) {

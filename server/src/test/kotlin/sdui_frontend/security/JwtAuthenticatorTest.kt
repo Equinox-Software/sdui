@@ -56,6 +56,27 @@ class JwtAuthenticatorTest {
     }
 
     @Test
+    fun `render identity key ignores token spelling and expiry`() {
+        val now = System.currentTimeMillis()
+        val authenticator = JwtAuthenticator(testAuthConfig(), clock = { now })
+        fun token(exp: Long, spaces: String = "") = JWT.create()
+            .withIssuer(TEST_ISSUER)
+            .withAudience(TEST_AUDIENCE)
+            .withKeyId(TEST_KEY_ID)
+            .withClaim("username", "ana")
+            .withClaim("roles", listOf("admin", "pos"))
+            .withClaim("licenses", listOf("pos", "warehouse"))
+            .withExpiresAt(Date(now + exp))
+            .sign(Algorithm.RSA256(TestKeys.publicKey, TestKeys.privateKey))
+
+        val first = assertNotNull(authenticator.authenticate("Bearer ${token(60_000)}"))
+        val second = assertNotNull(authenticator.authenticate("Bearer   ${token(120_000)}"))
+        assertEquals(first.renderKey, second.renderKey)
+        assertTrue(first.renderKey.startsWith("I:3:ana|"), first.renderKey)
+        assertTrue("Bearer" !in first.renderKey)
+    }
+
+    @Test
     fun `expired tokens within the leeway stop authenticating after the leeway`() {
         val authenticator = JwtAuthenticator(testAuthConfig())
         val almostExpired = JWT.create()

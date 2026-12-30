@@ -99,6 +99,7 @@ import sdui_frontend.pages.PageRenderer
 import sdui_frontend.pages.respondCached
 import sdui_frontend.pages.respondPage
 import sdui_frontend.pages.respondPageCached
+import sdui_frontend.pages.withPageAppScope
 import sdui_frontend.pages.revenueView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -339,12 +340,14 @@ fun Application.configureRouting(
                 }
             }
             getOrPost("notifications/clear") {
-                call.respondPage(
-                    notificationsView(
-                        call.messages(),
-                        notificationsViewModel.uiState(PageInput.of("clear" to "1"), call.pageContext()),
-                    ),
-                )
+                call.withPageAppScope {
+                    call.respondPage(
+                        notificationsView(
+                            call.messages(),
+                            notificationsViewModel.uiState(PageInput.of("clear" to "1"), call.pageContext()),
+                        ),
+                    )
+                }
             }
 
             getOrPost("info") {
@@ -421,7 +424,9 @@ fun Application.configureRouting(
                 }
 
                 getOrPost("time") {
-                    call.respondPage(timeClockView(call.messages(), timeClockViewModel.uiState(call.pageInput(), call.pageContext())))
+                    call.withPageAppScope {
+                        call.respondPage(timeClockView(call.messages(), timeClockViewModel.uiState(call.pageInput(), call.pageContext())))
+                    }
                 }
             }
 
