@@ -12,6 +12,52 @@ confidence intervals, and use subagents for analysis.
 
 ---
 
+## 0. Research method and inspiration
+
+This document follows the deep-research and retrospective patterns used by the
+local research workflow (`~/.config/opencode/skills` and `research-notes`),
+rather than only listing anecdotes:
+
+| Source | Pattern borrowed | How it is applied here |
+| --- | --- | --- |
+| `research-notes/skills/verification-research/SKILL.md` | State a claim precisely, collect evidence for/against, assign an explicit disposition (`proven`, `probable`, `unproven`, `disproven`, `blocked`) | Section 10 separates measured results from code-reading conjectures |
+| `research-notes/skills/broaden-research/SKILL.md` | Cast a wide net, label confidence, record every tried query/source and its negative result | Section 11 records reverted, empty, unsafe and blocked experiments |
+| `evidence-negative-log` skill pattern | Never turn a negative result into a positive claim; record exact experiment/evidence/reason | Section 11 uses a performance-experiment ledger instead of a search log |
+| `research-notes/painpoints.md` (especially §17.1–§17.5) | Dated run updates, “what caused friction”, “ideas to fix in detail”, measurement and visibility lessons | Sections 12–15 and the detailed §1–§9 retrospective |
+| `research-daher/painpoints.md` | Summary table with IDs/severity/consequences; per-problem what happened/impact/fix ideas/acceptance criteria; P0/P1/P2 improvement plan | Section 0.1 summary table, Section 14 structured backlog, Section 15 prioritised plan |
+| `deep-research` skill | Decompose into independent angles, run research in parallel, preserve evidence, synthesise without promoting guesses | Two frozen-scope audit subagents for remaining server and client/benchmark gaps, on top of the four earlier analysis subagents (§6) |
+
+The document distinguishes **measured facts** (A/B tables, JFR sample counts,
+test outputs), **code-level observations** (file/line references),
+**hypotheses**, and **open decisions**. A code-reading estimate is never
+treated as proof of a performance win.
+
+## 0.1 Pain-point summary
+
+| ID | Pain point | Severity | Main consequence | Status |
+| --- | --- | --- | --- | --- |
+| PP-01 | Shared-host CPU noise | High | CV 10–50%; small effects unresolved | mitigated, still open |
+| PP-02 | JIT warmup / long-lived baseline asymmetry | High | false `index 0.90×`; delivery ramp across rounds | mitigated (fresh both + 3 s warmup) |
+| PP-03 | JFR profiling distortion and stack attribution | Medium | absolute throughput shifted 2×; ancestor frames misleading | mitigated (leaf aggregation) |
+| PP-04 | A/B runner defects (no cache-buster, query bust, missing statistics) | High | render path invisible; partial metrics | fixed `--bust`; barrier/latency/cold-cache open |
+| PP-05 | Baseline/temp artifact loss and build-info hash drift | Medium | lost baseline copy; risk of comparing wrong dist | mitigated by local dist snapshots; wrapper outside repo |
+| PP-06 | `Messages` hotspot estimate and attribute-caching regression | Medium | wasted pass; `0.98×` resolved slower on POS | attr cache reverted; immutable map kept |
+| PP-07 | `MockBackendApi` lock, POS N+1 reads, revision audit | Medium | 36 mutators to classify; early returns still bump | implemented and tested |
+| PP-08 | Response-cache key completeness and invalidation | High | time/identity/mutation/external-backend correctness traps | implemented and tested; eviction open |
+| PP-09 | Schema validation cache full-string hash | High | 25% of unique-page JFR samples | open |
+| PP-10 | `pageData()` content-type behavior and body parsing | Medium | non-JSON body can produce 500; direct parse A/B neutral | raw-body key kept; tests added |
+| PP-11 | Ktor JWT regex + per-request Jackson payload parse | High | ~17% of cache-hit samples; `Single` blocked simple caching | custom `JwtAuthenticator`, tests pass |
+| PP-12 | SSE route `intercept` receiver-resolution bug | High | no-token SSE returned 200; test hung 60 s | fixed with typed `Route` variable |
+| PP-13 | Ktor framework/header/path/logging costs | High | remaining cache-hit top stack shares, no single hotspot | partially addressed; open |
+| PP-14 | Wire payload defaults (`children:[]`, payloads) | Medium | large snapshot bloat; protocol-compatibility risk | not attempted; needs decision |
+| PP-15 | Client-side optimisation opportunities unmeasured | Medium | no client throughput/latency evidence | open; suggestions only |
+| PP-16 | Subagent failures, stale output and overconfident estimates | Medium | NUL dispatch failure, stale line numbers, wrong locale/wire ideas | mitigated by frozen-scope audits; §6 |
+| PP-17 | Stale `docs/performance.md` and reproducibility gaps | Medium | old baseline numbers and inaccurate cold-cache claim | open |
+| PP-18 | Test/compile/build iteration friction | Low–Medium | wrong test expectations, imports, 60 s hung test, `__pycache__` | mostly fixed |
+| PP-19 | Background shell/tool loss (`Shell.NotFoundError`) | Medium | final raw-body A/B run produced no results | state-check protocol; evidence gap open |
+
+---
+
 ## 1. Environment and benchmarking pain points
 
 ### 1.1 Shared-host noise dominated small effects
@@ -1146,3 +1192,863 @@ Stored outside the repo under `~/.cache/sdui-bench/results/` during the work:
   subshell; outer `timeout` exit code `124` after 60 s.
 - `Shell.NotFoundError` — background rawbody2 benchmark shell lost before
   results were written.
+
+---
+
+## 10. Evidence and verification ledger
+
+Following the `verification-research` skill pattern, each substantial claim is
+recorded with its evidence for/against and an explicit disposition. A
+“proven” claim here means it was demonstrated on this host/build pair, not
+that it is a universal constant.
+
+| ID | Claim / question | Evidence for | Evidence against / limits | Disposition |
+| --- | --- | --- | --- | --- |
+| C-01 | Backend lock contention + POS N+1 reads were a major cap | Lock/batch A/B: POS `6,079 → 17,814` (**2.93×**), inventory `9,399 → 21,602` (**2.27×**); unique-page baseline vs micro1 POS **9.00×** | First lock/batch run had JIT/noise; baseline was long-lived | **proven** on tested host/builds |
+| C-02 | Validated-page response cache is a major win | Cache vs lock/batch: POS **2.95×** `[2.80,3.10]`, inventory **2.24×** `[1.74,2.90]`, index **1.94×** `[1.62,2.32]`, delivery **1.42×** `[1.24,1.63]` | Delivery/index CVs were high (13–53%); clear-all eviction untested under churn | **proven** for warm repeated pages |
+| C-03 | Caching parsed JWT identities reduces request cost | Auth vs pagecache: index **1.14×** `[1.08,1.21]`, inventory **1.12×** `[1.05,1.20]`; pre-rewrite JFR showed ~17% of samples in auth header/payload parsing | POS `1.06×` and delivery `1.25×` had CIs crossing 1; no clean isolated profile after rewrite | **probable** (resolved on two endpoints) |
+| C-04 | `Messages` synchronized `Properties` was a 10–30% hotspot | Subagent A code analysis: synchronized `Hashtable` reads + duplicate language parse | A/B `messages2`: POS `1.02×` `[0.99,1.05]`, inventory `1.02×` `[0.98,1.07]`, index `0.96×` `[0.86,1.08]`; smallest effect | **disproven as large effect**; immutable map kept as clean/possibly small win |
+| C-05 | Memoizing language/messages/caller modules in call attributes helps | Was recommended to avoid duplicate parsing | POS `0.98×` **resolved slower** `[0.97,0.99]` (6,461 → 6,329 req/s) | **disproven / reverted** |
+| C-06 | Direct `pageData()` parse (`receiveText` + `decodeFromString`) helps | Subagent D recommended raw/fast body handling; JFR showed pageData ~4.8% | A/B `0.97×–1.06×`; focused POS `0.98×` `[0.92,1.04]`; content-type/JSON semantics complexity | **disproven as measured win / reverted**; later raw-body key approach is a different design |
+| C-07 | Raw-body cache key + AppScope scope move help cache-hit path | `pageData` 4.8% of cache-hit profile stacks; AppScope/withContext removed from hits; logic reduces per-hit JSON parse and coroutine context switch | `ab-rawbody` run had 24–51% CV (`pos 0.67× [0.26,1.73]`, index `1.27× [0.85,1.92]`); `rawbody2` run lost to `Shell.NotFoundError` | **unproven by A/B**; code/tests pass |
+| C-08 | `toEuro()` integer formatter preserves formatting | Unit parity across 16 locales (incl. `ar_EG`, `fa_IR`, `hi_IN`, `ROOT`), `Int.MIN/MAX`, 500 random ints; fallback for exotic numbering/sign | A/B `opt1` unique path unresolved; gain likely small relative serialization | **proven correct**; perf **unproven** |
+| C-09 | `JsonPrimitive` produces identical wire JSON | `ProtocolSnapshotTest`, `SduiDslTest`, `ViewModelTest` pass | A/B `opt1` unresolved; `CPage` list/map branches still use `encodeToJsonElement` | **proven equivalent**; perf **unproven** |
+| C-10 | Schema validation cache hashes full 23 KB JSON on unique page misses | JFR unique POS: `utf16hashCode` 370/1,478 = 25.03%, stack through `validateCached → containsKey`; standalone `ConcurrentHashMap.get` ~1.3 µs | Only hits the cache lookup, not schema walk; response-cache hits skip validation entirely | **proven** (hotspot) |
+| C-11 | Ktor JWT path had high per-request overhead | Pre-rewrite JFR: `parseAuthorizationHeader` 11.6% of samples (6.2% `Single` regex), `parsePayload` 5.2%, `PayloadDeserializer` 3.8%, `callerModules`/claims ~1% | Profile was from cache-hit POS/index mix; host noise affects absolute numbers not leaf ratios | **proven** for that profile |
+| C-12 | Shared-host noise and JIT warmup cause false A/B conclusions | Delivery round ramp 8k→42k; long-lived baseline vs restarted candidate index `0.90×`; load spikes to 41/30; CVs up to 52.8% | Some runs at low load had 2–7% CV and resolved results | **proven** |
+| C-13 | Removing query string from render key is safe | Audit: no content handler reads `call.request.queryParameters` (only SSE warehouse endpoint, not cached) | Future route could read query; key must then include it again | **proven for current routes**, latent risk |
+| C-14 | Moving `AppScope` into cache-miss builds is safe | Audited direct-`respondPage` content handlers (`notifications/clear`, `inhouse/time`, `contract/pdf`, `revenue/export`) — none call `CachedBackendApi` reference reads; full server tests pass | Future handler using cached reference reads outside `PageRenderer` would bypass read cache | **probable**, needs guard/documentation |
+| C-15 | Omitting default JSON fields would reduce payload/render work | Snapshot counts: 113 empty children in gallery, 63 in index, 26 capabilities, 23 images; schema optional for most types; client models default null/empty | Wire contract snapshots change; older deployed clients not verified across platforms; no throughput measurement | **unproven / blocked on protocol decision** |
+| C-16 | Client-side low-risk suggestions improve performance | Code inspection: `Regex(pattern)` per validation call; `PageValue.fromJson` parses double twice; `prettyPrint=true` for outgoing request JSON | No client benchmark/run; some changes could affect tests/request snapshots | **unproven**; audit-only |
+| C-17 | Full server test suite passes on final code | `gradlew test --no-daemon` → `BUILD SUCCESSFUL in 13s` at final batch | Some tests include timing (`Thread.sleep(1.2s)` expiry test); host load can affect timeouts | **proven** on last run |
+
+---
+
+## 11. Negative-evidence and experiment log
+
+Following the `broaden-research` and `evidence-negative-log` patterns, this is
+the “tried but empty / blocked / disproven / rejected” ledger. It prevents
+repeating dead ends and keeps negative results from turning into positive
+claims.
+
+| # | Date (UTC) | Experiment / lead | Hypothesis | Result | Evidence / reason | Disposition |
+| ---: | --- | --- | --- | --- | --- | --- |
+| N-01 | 2026-12-29 | Cache language/messages/callerModules in call attributes | Avoid duplicate parse/lookup | Negative | POS `0.98×` `[0.97,0.99]`; extra attribute puts/gets cost more | Reverted |
+| N-02 | 2026-12-29 | Direct `pageData()` parse with `receiveText` + content-type check | Cut Ktor receive overhead | Neutral/negative | A/B `0.97×–1.06×`; focused POS `0.98×` `[0.92,1.04]` | Reverted in favor of raw-body key |
+| N-03 | 2026-12-29 | First `--bust` implementation (unique query string) | Bypass response cache | Invalid mechanism | Content handlers ignore query; query later removed from key | Replaced with body-field bust |
+| N-04 | 2026-12-29 | Custom cache of `HttpAuthHeader.Single` via Ktor `authHeader {}` | Avoid per-request token68 regex | Blocked | `Single` is final; Ktor `getBlob` checks `instanceof HttpAuthHeader.Single` | Replaced Ktor auth on content/SSE |
+| N-05 | 2026-12-29 | Fake-clock JWT expiry unit tests | Test cache expiry without waiting | Invalid approach | Auth0 `JWTVerifier` uses real system clock while `CachedJwtVerifier` clock injectable; tokens near 1970 expired | Real time + near-expired token + 1.2 s sleep |
+| N-06 | 2026-12-29 | `intercept(ApplicationCallPipeline.Call)` inside `route("events")` block | Guard SSE routes without Ktor auth | Invalid Kotlin resolution | Compiled to outer `Application.intercept`; SSE returned 200 without token; test hung 60 s | Fixed via `events` Route variable + extension import |
+| N-07 | 2026-12-29 | Subagent estimate: `Messages` gives 10–30% | Prioritise Messages first | Not supported | `messages2` A/B ~1.02× unresolved | Kept only cleaner implementation |
+| N-08 | 2026-12-29 | `encodeDefaults = false` / nullable `children` | Shrink wire JSON and serialization | Blocked / deferred | Changes public protocol snapshots and client-visible JSON; older clients unverified | Not attempted; owner decision |
+| N-09 | 2026-12-29 | Cheap fingerprint/CRC for validation cache without full equality | Avoid 25% hash cost | Unsafe if collision possible; exact compare still scans | String equality/hash both scan ~23 KB; collision safety required | Deferred |
+| N-10 | 2026-12-29 | `bench-server.sh --no-warmup` as cold-cache mode | Measure cold cache | Misleading | JVM/JIT/process start still warm; only script warmup skipped | Docs claim still stale (§17) |
+| N-11 | 2026-12-29 | 30×0.4 s `rawbody2` A/B run | Reduce host-drift variance | Blocked | Background shell failed with `Shell.NotFoundError`; no results file | Evidence gap; rerun on quiet host |
+| N-12 | 2026-12-29 | Subagent C schema-validation analysis | Additional schema optimization ideas | Blocked | `Prompt text cannot contain a NUL (U+0000) character` at dispatch | Never ran; no output |
+| N-13 | 2026-12-29 | JFR absolute throughput as benchmark | Compare before/after | Invalid | JFR cut POS ~17.8k → ~9.5k req/s (lockbatch) and ~44k → ~23.4k unique | JFR used only for leaf ratios |
+| N-14 | 2026-12-29 | Reuse one long-lived baseline server across candidate A/B runs | Save startup time | Invalid methodology | Index showed false `0.90×`; delivery/inventory ramped across rounds | Replaced by fresh-both `run-ab.sh` |
+| N-15 | 2026-12-29 | Temp-directory baseline copy | Reuse baseline build | Lost | `/tmp/opencode/sdui-build-A` disappeared between turns; jar hash differed after rebuild | Persistent cache dists + `git archive` |
+| N-16 | 2026-12-29 | `pkill -f sdui_frontend` / pattern kill loops | Clean up servers | Harmful | Matched the tool shell's own command line; SIGTERM exit 143 twice | Pidfiles + `/proc/<pid>/cmdline` checks |
+| N-17 | 2026-12-29 | `PID=$(start ...)` with `trap cleanup EXIT` | Capture server pid | Hung | Command-substitution subshell inherited EXIT trap; cleanup `wait` blocked | Direct launch + `read -r` from pidfile |
+| N-18 | 2026-12-29 | Subagent D suggestion: locale-independent `toEuro` | Avoid locale dependency | Rejected | Existing output used default locale (`"41.00 €"` vs German comma), tests expect default locale behavior | Locale-aware fast path + exotic fallback |
+| N-19 | 2026-12-29 | Probe `/content/e` with missing/`text/plain` Content-Type | Check body parsing | Unexpected old behavior | `pageData` → emptyMap → `Text("")` → schema regex `\S` fails → 500 | Preserved content-type gating |
+| N-20 | 2026-12-30 | First `painpoints.md` version | Satisfy documentation request | Incomplete depth/structure | Lacked summary IDs, evidence dispositions, acceptance criteria, prioritised plan, negative log | Rewritten/expanded with deep-research structure |
+
+---
+
+## 12. Experiment and run timeline
+
+Times are approximate UTC from server logs and commit metadata; benchmark
+artifacts were kept local under `~/.cache/sdui-bench/results/` and are not in
+the repo.
+
+| Date / time | Commit / state | Activity | Outcome |
+| --- | --- | --- | --- |
+| 2026-12-29 ~02:00 | `2fd8888` baseline pushed | Earlier schema/perf/docs work completed | Baseline for this round; prior docs table `79cb23b → 2fd8888` |
+| 2026-12-29 ~04:55–05:00 | working tree | Immutable `Messages`, `Accept-Language` parser, initial A/B runner | `ab-messages`; first run noisy; attribute caching variant later reverted |
+| 2026-12-29 ~05:00–05:15 | working tree | Backend `ReentrantLock` + POS inventory batch + `stateRevision` cs; `Messages` cleanup | `ab-lockbatch`: POS 2.93×, inventory 2.27×, delivery 2.01×; index false `0.90×` |
+| 2026-12-29 ~05:20–05:50 | working tree | Response cache `PageRenderer`, tests; auth identity cache, tests | `ab-pagecache`: POS 2.95×, inventory 2.24×, index 1.94× |
+| 2026-12-29 06:16 | `ed9f958` pushed | First large perf batch | Full server tests passed (336 tests at one check) |
+| 2026-12-29 ~06:20+ | `ed9f958` vs `pagecache-dist` | Clean auth A/B (fresh both, 3 s warmup, 8×1.5 s) | index 1.14× resolved, inventory 1.12× resolved, POS/delivery unresolved |
+| 2026-12-29 ~12:00 | working tree | `pageData` direct parse A/B | Neutral/negative; reverted |
+| 2026-12-29 ~12:30 | working tree | `toEuro`, `JsonPrimitive`, query key removal; `--bust` benchmark mode | `ab-unique-baseline-micro1` baseline vs micro1 1.66–9×; opt1 A/B unresolved/noisy |
+| 2026-12-29 ~13:00 | working tree | JFR unique-page profile | Found schema cache full-string hash 25.03% of samples |
+| 2026-12-29 ~13:05 | working tree | Cache-hit JFR profile (auth cached) | Remaining framework/header/pageData/logging costs distributed |
+| 2026-12-29 ~13:10 | working tree | Raw-body cache key + AppScope move; `--bust` body-field change | `ab-rawbody` noisy/unresolved; full tests pass |
+| 2026-12-29 13:21 | `rawbody2-dist` built | 30-rep × 0.4 s raw-body A/B attempted in background | `Shell.NotFoundError`; no `ab-rawbody2.*` files/processes |
+| 2026-12-29 13:27 | `49fcb40` pushed | Render-path + benchmark batch | Full server tests passed in 13 s |
+| 2026-12-30 00:18 | `69cdc9b` pushed | `painpoints.md` created | Detailed retrospective v1 |
+| 2026-12-30 (current) | `69cdc9b` + worktree edits | Deep-research structure, evidence ledger, negative log, timeline, backlog; frozen-scope audits launched for server risks and client/benchmark/docs gaps | Expanded document; audit results appended when complete |
+
+---
+
+## 13. Implemented fixes and what they map to
+
+### 13.1 Commit `ed9f958` — cache + backend + auth
+
+- Immutable `Messages` map + `lazy` bundles + allocation-light
+  `Accept-Language` parser (`i18n/Messages.kt`); tests in `MessagesTest`
+  (all bundled messages parity, Accept-Language edge cases, concurrent
+  lookups).
+- `MockBackendApi`: `ReentrantLock`, `stateRevision`, 36 `write = true`
+  mutators; `PosViewModel` single `inventoryItems()` batch with first-wins
+  map; tests in `MockBackendFlowsTest` and `ViewModelTest`.
+- `PageRenderer` bounded response cache (256 entries) of validated UTF-8
+  JSON bytes keyed by route/method/body/language/viewport/identity variant/
+  backend revision/1 s time bucket; mutation-during-render guard; external
+  backend bypass; tests in `PageCacheTest`.
+- `JwtAuthenticator` identity cache keyed by raw Authorization header until
+  `exp + 3 s`; direct Bearer parser; challenges; SSE route auth; tests in
+  `JwtAuthenticatorTest`, `SecurityE2ETest`, `ModuleLicenseE2ETest`,
+  `RolesE2ETest`.
+- `scripts/bench-ab.py` paired A/B runner added (stdlib, t-CI, paired log
+  ratio, preflight, JSONL/markdown).
+
+### 13.2 Commit `49fcb40` — render path + benchmark mode
+
+- Fast locale-aware `Int.toEuro()` with ThreadLocal cache and fallback;
+  `EuroFormatTest` across 16 locales and edge/random values.
+- `JsonPrimitive` in `TopLevelWidget` and primitive `CPage` branches;
+  protocol/schema tests pass.
+- Raw request body memoized once per call (`rawPageBody`) and used as render
+  key; JSON parse deferred to `pageData()` on misses, preserving content-type
+  gating and malformed/non-object behavior; `PageCacheTest` extended.
+- `AppScope` moved into cache-miss `withContext`; content handlers audited.
+- Authorization header cached per call; request ID generated with
+  `ThreadLocalRandom` manual UUID v4 formatter; `RequestIdTest` format,
+  version/variant, concurrency uniqueness.
+- `scripts/bench-http.c` / `bench-ab.py` `BUST=1` body-field cache-busting
+  mode (`{"_b":"0000000000"}` with patched digits), markdown/JSONL metadata.
+- Full server tests passed in 13 s before commit.
+
+### 13.3 Commit `69cdc9b` — retrospective v1
+
+- Added `painpoints.md` with environment, implementation, subagent and
+  evidence sections.
+
+### 13.4 What would have reduced the pain most
+
+1. **A reusable fresh-both-servers A/B script committed in the repo** with
+   longer warmup defaults, quiet-host checks (`loadavg`/CPU busy) and
+   per-round raw samples. `run-ab.sh` lived outside the repo and was lost
+   when the temp directory vanished.
+2. **A CPU-time microbenchmark for render-path changes** (separate from
+   noisy wall-clock throughput) so `toEuro`/`JsonPrimitive`/raw-body changes
+   could be evaluated even when host noise made throughput CIs unreadable.
+3. **Earlier JFR leaf profiling of cache-hit vs unique path** before micro
+   optimizations; it would have pointed directly at the 25% validation-cache
+   hash and 17% auth overhead instead of spending a pass on `Messages`.
+4. **Freezing the tree and giving subagents the commit hash + known
+   evidence** — the busy-tree audit mixed done/stale/rejected items.
+5. **A test-first proof of content-type behavior** (`/content/e`
+   non-JSON body) before attempting the direct-parse pageData optimization,
+   and showing the old response-status matrix in the prompt.
+
+---
+
+## 14. Structured pain-point backlog (deep-research style)
+
+Each entry mirrors the `research-daher/painpoints.md` pattern: what happened,
+evidence, impact, concrete fix ideas, acceptance criteria and status. The
+existing sections above contain the full narrative; this section is the
+actionable index.
+
+### PP-01. Shared-host CPU noise makes small effects unmeasurable
+
+**What happened.** Load average ranged from ~3 to ~41 during the work, with
+background services and parallel sessions consuming CPU. Several A/B runs
+produced CVs of 10–51%; a raw-body comparison had POS `0.67×` with CI
+`[0.26, 1.73]`, and a unique-page comparison had index `0.84×` with CV 35%.
+
+**Evidence.** Sections 1.1, 2.2; raw JSONL samples in local `ab-*.jsonl`.
+
+**Impact.** Small optimisations (`toEuro`, `JsonPrimitive`, request IDs,
+auth-header cache, raw-body key) could not be resolved by throughput A/B even
+when their code logic was sound; time was spent rerunning noisy comparisons.
+
+**Ideas to fix in detail.**
+1. Add a host-noise preflight to the benchmark runner that prints loadavg and
+   CPU busy, and optionally aborts/warns above a configured threshold.
+2. Use finer paired interleaving (short samples, many reps) and record raw
+   per-round values; report medians and paired log-ratio CIs.
+3. Run both server and load client under a fixed CPU affinity/CPU set
+   consistently for A and B, and document that absolute numbers are not
+   comparable to unpinned runs.
+4. Add CPU-time microbenchmarks (single-thread render/write work) so changes
+   below throughput noise can still be evaluated; validate with JFR.
+5. Keep a dedicated quiet measurement slot/machine for final numbers.
+
+**Acceptance criteria.** A benchmark run reports host load and CV; results
+above a CV threshold are flagged/retried; paired raw samples are retained;
+small render-path changes have a CPU-time check independent of host jitter.
+
+**Status.** Partially mitigated (paired runner, raw JSONL); noise preflight
+and CPU-time render benchmark open.
+
+### PP-02. JIT warmup and long-lived baseline bias
+
+**What happened.** A long-lived baseline accumulated JIT state across runs
+while each candidate was freshly restarted. The delivery endpoint ramped from
+8k to 42k req/s across measured rounds, producing a false index regression
+`0.90×` and wide CIs.
+
+**Evidence.** Section 1.2 ramp table; `ab-lockbatch` raw samples.
+
+**Impact.** Misleading A/B conclusions; misleading early decision to keep
+revisiting index and delivery.
+
+**Ideas to fix in detail.**
+1. Always start both A and B servers fresh per comparison and warm both for
+   the same time per endpoint (currently 3 s in external helper).
+2. Add an automatic plateau check: inspect per-round throughput and extend
+   warmup (or mark the run unstable) if the last rounds still trend upward.
+3. Include server start time and a warmup summary in JSONL/markdown output.
+4. Keep JVM flags identical between A and B; avoid letting one build run
+   unrelated endpoints first unless both do.
+5. Commit the fresh-server helper in the repo so the method is reproducible.
+
+**Acceptance criteria.** Both builds start fresh; per-round values show no
+significant monotonic ramp; the helper is in the repository; reports include
+warmup duration and per-round samples.
+
+**Status.** Mitigated ad hoc; helper outside repo and plateau detection not
+implemented.
+
+### PP-03. JFR profile distortion and misleading ancestor attribution
+
+**What happened.** JFR lowered throughput roughly by half; sample stacks put
+kernel/plugin ancestors high in percentages, and an NPE-check intrinsic
+appeared as a hot leaf due to safepoint attribution.
+
+**Evidence.** Section 1.3–1.4; unique-page profile 23.4k vs ~44k req/s;
+hit-path profile ancestor shares.
+
+**Impact.** Early profiles overemphasised broad plugin names and could not be
+used for absolute throughput comparisons.
+
+**Ideas to fix in detail.**
+1. Never compare absolute throughput from profiled runs; use JFR only for
+   relative leaf-method ranking.
+2. Keep/script the stack aggregator that reports leaf methods and caller
+   contexts separately.
+3. Profile both warm cache-hit and cache-busting workloads, and record build
+   commit + flags with the profile.
+4. Cross-check a profile hotspot with a local microbenchmark (as done for
+   `String.hashCode` vs `Arrays.equals`/`String.equals`).
+
+**Acceptance criteria.** A repeatable analysis script outputs leaf and caller
+tables; every optimisation from a profile has a corresponding microbench or
+A/B check.
+
+**Status.** Manual aggregation used; script not committed.
+
+### PP-04. A/B benchmark runner limitations
+
+**What happened.** The runner initially measured only warm repeated pages; it
+had no way to traverse the render path. The first cache-buster used a query
+parameter that content pages ignore. It lacks barrier synchronisation,
+latency histograms/percentiles, memory/allocation metrics, and a true
+cold-cache mode; `bench-server.sh --no-warmup` is not truly cold.
+
+**Evidence.** Sections 2.1, 2.5, 3.3; `scripts/bench-ab.py`,
+`scripts/bench-http.c`.
+
+**Impact.** Render optimisations were invisible in early A/B; unique-page
+profiles were dominated by a cache hash that was not the intended target;
+docs overstate cold-cache coverage.
+
+**Ideas to fix in detail.**
+1. Keep body-field cache busting (`BUST=1` body `{"_b":"<digits>"}`), and add
+   documented modes: repeated identical, ignored-field unique, and
+   state-changing/input-changing requests.
+2. Add a start barrier (pthread condition/barrier or atomic release) and
+   per-worker latency histogram (p50/p95/p99) to `bench-http.c`.
+3. Record median and trimmed statistics alongside mean/SD/CV; make
+   `bench-ab.py` testable with unit tests for t-interpolation and paired
+   ratio.
+4. Separate JIT-cold, validation-cache-cold and response-cache-cold regimes;
+   rename/document `--no-warmup` accurately or add explicit cache-cold mode.
+5. Verify response body equality/hash, not just byte length, in preflight.
+6. Add optional server start/stop with pidfiles and port checks to the repo
+   script.
+
+**Acceptance criteria.** Runner produces repeatable raw samples for both
+cache-hit and cache-miss workloads; latency percentiles and barrier exist;
+statistical functions have tests; no doc claims true cold-cache coverage
+without a matching mode.
+
+**Status.** `--bust` implemented; other items open.
+
+### PP-05. Baseline artifacts, temp directory loss and build-info hash drift
+
+**What happened.** The temp baseline distribution vanished; rebuilding from
+`git archive 2fd8888` produced a different jar hash because
+`build-info.properties` embeds `builtAt`. Multiple dist snapshots were needed
+for stepwise A/B.
+
+**Evidence.** Section 1.5; jar hash `63541a011eae0c68` vs
+`e98077fdd9f780a7`; preflight index size warning 13812 vs 13811.
+
+**Impact.** Risk of comparing wrong binaries; time spent rebuilding and
+tracking snapshots.
+
+**Ideas to fix in detail.**
+1. Put a `scripts/build-baseline.sh` in the repo that uses `git archive`/
+   worktree into a persistent cache directory and verifies the target commit.
+2. Hash the class files or source commit rather than the jar containing a
+   timestamp; print both in benchmark metadata.
+3. Keep A/B dist snapshots with labels in a stable cache directory; clean up
+   only explicitly.
+4. Include commit SHA/build-info in preflight metadata and treat build-info
+   size differences as known-informational.
+
+**Acceptance criteria.** One command builds a named baseline; benchmark
+metadata records commit/class hash; no dependency on `/tmp` survival;
+preflight can distinguish expected uptime/build-info size differences.
+
+**Status.** Mitigated manually with cached dists; script not in repo.
+
+### PP-06. `Messages` false-positive hotspot and attribute-cache regression
+
+**What happened.** Static analysis estimated 10–30% gain from removing
+synchronized `Properties`; measured gain was ~1.02× unresolved, and caching
+messages in call attributes made POS `0.98×` resolved slower.
+
+**Evidence.** Sections 3.1, 10 C-04/C-05, 11 N-01; `MessagesTest`.
+
+**Impact.** A pass was spent on a small hotspot while lock contention was
+dominant; added attribute complexity had to be reverted.
+
+**Ideas to fix in detail.**
+1. Keep immutable map + fast header parser (clean, tested).
+2. Do not add per-call attribute caching for cheap pure lookups; measure
+   attribute overhead if needed.
+3. If profiling shows message formatting later, add an early brace check and
+   pre-parsed immutable templates; test all bundled messages with
+   `MessageFormat` parity.
+4. Profile before choosing the next target; require a profile leaf or
+   microbench before a high-priority ranking.
+
+**Acceptance criteria.** Existing message/locale parity and concurrent tests
+pass; any new formatting cache has benchmark evidence; no per-request
+attribute churn without A/B support.
+
+**Status.** Immutable map kept; template pre-splitting optional; no further
+work justified yet.
+
+### PP-07. `MockBackendApi` lock, POS N+1 reads and revision audit
+
+**What happened.** A single coroutine `Mutex` guarded all reads and writes;
+POS made 15+ locked inventory lookups per render. Replacing with
+`ReentrantLock` and adding a global `stateRevision` required auditing 36
+mutating methods; early returns/exceptions also bump revision by design.
+
+**Evidence.** Sections 3.2, 13.1; `MockBackendFlowsTest` all-mutator revision
+test; A/B lock/batch gains.
+
+**Impact.** High complexity in invalidation invariant; a missed mutator could
+serve stale cached pages; `locked(write=true)` semantics need discipline.
+
+**Ideas to fix in detail.**
+1. Consider read snapshots/`ReentrantReadWriteLock` only if a future profile
+   shows read contention; keep mutation serialization and revision bump
+   atomic.
+2. Hoist `DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'")` to a constant
+   in `notify`/`timestamp`; avoid recreating per mutation.
+3. Make `locked(write=true)` hard to misuse: separate `read`/`write` helpers
+   or enforce via test/reflection that every mutator bumps revision.
+4. Keep the all-mutators test; add a missing-mutator check if methods are
+   added later.
+
+**Acceptance criteria.** All mutators bump revision; concurrent stress test
+passes; no stale page after every mutation type; formatter not rebuilt per
+write.
+
+**Status.** Core implemented/tested; read-lock/formatter/helper refinement
+open.
+
+### PP-08. Response-cache key and lifecycle correctness
+
+**What happened.** The renderer cache needed to cover route, method, body,
+language, viewport, caller identity, backend revision and time bucket; index
+uptime has fractional-second alignment; time-clock page left uncached;
+mutating builds must not be stored; external backends bypass cache; query
+removed from key after route audit; clear-all eviction at 256.
+
+**Evidence.** Sections 3.3, 13.1; `PageCacheTest` mutation/dimension tests;
+`ab-pagecache` gains; raw-body key change in commit `49fcb40`.
+
+**Impact.** Any missed dimension is a cross-user/authorization leak or stale
+page; any over-strict dimension reduces hit rate.
+
+**Ideas to fix in detail.**
+1. Document and test the set of time-dependent routes centrally; add a route
+   audit/checklist for new `respondPageCached` handlers.
+2. Add tests for >maxEntries churn and consider a two-generation/bucketed
+   eviction instead of full `clear()`; keep max entries bounded and
+   configurable.
+3. Add hit/miss/eviction counters (internal metrics) without exposing data.
+4. Add an explicit E2E test matrix: GET vs POST, language, viewport, token,
+   query, body variants, backend mutation, time bucket rollover, external
+   backend -1.
+5. Confirm `method` is safe to keep or remove for GET/POST sharing; keep if
+   any handler could differ.
+6. Guard future query-reading handlers by documenting the key invariant.
+
+**Acceptance criteria.** All key dimensions tested; mutation-during-render
+never cached; bounded memory under churn; cache hit/miss observable; no
+stale response in E2E mutation tests.
+
+**Status.** Core key + tests done; eviction/metrics/cross-route test matrix
+partially open.
+
+### PP-09. Schema validation cache full-JSON hash
+
+**What happened.** On unique-body cache misses, `validateCached` hashes the
+newly allocated 23 KB page JSON via `ConcurrentHashMap.containsKey`, taking
+25.03% of unique-page JFR samples (370/1,478) with ~1.3–2 µs per map lookup.
+
+**Evidence.** Sections 3.4, 10 C-10; microbench: fresh `String.hashCode`
+~1.6–2.0 µs, `Arrays.equals` ~0.31 µs, warmed `String.equals` ~0.30 µs.
+
+**Impact.** The single largest identified unique-page CPU hotspot; response
+cache masks it on warm repeated pages, but unique/mutating states pay it on
+every build (plus schema walk on actual miss).
+
+**Ideas to fix in detail.**
+1. Replace the full-string map key with a cheap non-unique signature (length
+   + sampled characters from several positions) mapping to a stored validated
+   string; hit only when `stored == json` full equality succeeds. A collision
+   causes a safe validation miss, never a false valid result. This avoids
+   full-string hashing while preserving exactness; collisions only affect
+   performance.
+2. Alternatively compare pre-encoded UTF-8 bytes with `Arrays.equals`
+   (~0.31 µs vs 2 µs hash) using a cheap length/sample bucket, storing bytes
+   (the same response bytes the renderer already needs).
+3. Ensure invalid JSON is never stored; bound bucket/entry memory; keep
+   clear-all or test a lock-free rotation.
+4. Add tests: invalid JSON, collision bucket exactness, >128 entries,
+   concurrent validateCached, parity with uncached validate.
+5. Measure unique-page + normal hit profiles after change; document exactness
+   proof.
+
+**Acceptance criteria.** Unique-page profile no longer shows `utf16hashCode`
+as top cost; collision tests prove invalid/different strings never hit;
+cache bounded; full test suite passes; A/B unique-page shows improved mean
+with CI or CPU-time microbench proves it.
+
+**Status.** Open; signature/bytes idea identified from microbench evidence.
+
+### PP-10. `pageData()` content-type and body handling
+
+**What happened.** Old `receive<Map<String, JsonElement>>()` ignores bodies
+with missing/`text/plain` Content-Type, returning emptyMap; `/content/e`
+with such body then builds `Text("")` and fails schema regex `\S` (500).
+Direct `receiveText` parse A/B was neutral; raw body key optimization later
+deferred JSON parsing until cache miss.
+
+**Evidence.** Sections 3.5, 10 C-06/C-07, 11 N-02/N-19; `PageCacheTest`
+no-body/`{}`/malformed/non-object/non-JSON content type tests.
+
+**Impact.** Changing content-type behavior would alter status codes/error
+semantics; per-hit body parse wasted CPU on cache hits.
+
+**Ideas to fix in detail.**
+1. Keep content-type gating and empty/malformed fallback identical; add a
+   table-driven test for content types, charsets, whitespace, `{}`, `null`,
+   arrays, malformed JSON, chunked/no-CL.
+2. Keep raw body in call attribute and parse lazily; verify body cap behavior
+   for >512 chars and signature-sized payloads.
+3. Consider caching parsed `PageInput` alongside raw body on a miss for
+   repeated `call.pageInput()` calls (if profiling shows need).
+4. Add regression test that `/content/e` with non-JSON body still returns the
+   same status as old behavior (document if intentional 500 is undesirable;
+   separate product decision).
+
+**Acceptance criteria.** Body/content-type matrix tests pass; cache hits do
+not invoke serializer lookup/parse; no double body read; large bodies bypass
+cache safely.
+
+**Status.** Raw-body key + tests implemented; direct parse reverted; no
+perf-resolved A/B yet.
+
+### PP-11. Ktor JWT overhead and auth semantics
+
+**What happened.** Ktor's default JWT path ran a token68 regex per request
+and re-parsed payload with Jackson on every request (~17% samples), even with
+RSA verify cached. `HttpAuthHeader.Single` is final and `getBlob` uses
+`instanceof`, blocking a custom header cache. Replaced with
+`JwtAuthenticator` identity cache + direct Bearer parser + direct challenge
+header; SSE/`/hello` migrated.
+
+**Evidence.** Sections 4.1–4.4, 10 C-03/C-11; auth matrix table; JWT tests;
+A/B auth resolved on index/inventory.
+
+**Impact.** Security-sensitive rewrite; must preserve optional-auth
+challenge on any present invalid header, no-expiry rejection, blank username
+rejection, claims defaults, license gate and 401 `WWW-Authenticate`.
+
+**Ideas to fix in detail.**
+1. Keep edge tests for auth matrix and malformed claims; add concurrency test
+   for identities (exists) and cache bound/expiry tests (exists).
+2. Avoid caching invalid tokens (security) and keep expiry leeway exact.
+3. Make `CachedJwtVerifier`/`JwtAuthenticator` clocks testable together, or
+   use a small verifier interface to remove the 1.2 s sleep test.
+4. Check whether `Authorization` header cache can be combined with identity
+   lookup hash or request context without regressing attribute overhead.
+
+**Acceptance criteria.** All auth E2E/invariant tests pass; no regex/Jackson
+payload parse on identity-cache hits; cache bounded/expires; challenge
+header/status matches old behavior.
+
+**Status.** Implemented/tested; further micro-tuning optional.
+
+### PP-12. SSE route interceptor receiver resolution
+
+**What happened.** `intercept(ApplicationCallPipeline.Call)` inside
+`route("events") { ... }` bound to outer `Application.intercept` instead of
+`Route.intercept`; SSE routes served 200 without token and the security test
+hung for 60 s.
+
+**Evidence.** Section 4.3; decompiled `RoutingKt` call to
+`Application.intercept`; fixed with typed `events = route("events") {}` and
+`import io.ktor.server.routing.intercept`.
+
+**Impact.** Security test hang blocked the test suite; potential auth bypass
+if not caught.
+
+**Ideas to fix in detail.**
+1. Add a regression test for valid SSE token too (or at least both SSE paths
+   no/invalid token + status/header assertion).
+2. Prefer explicit route-level pipeline helpers with typed `Route` variables
+   in routing code; check compiled calls when adding interceptors.
+3. Keep the SSE auth route outside generic cached routes and document it.
+
+**Acceptance criteria.** No-token/invalid-token SSE → 401 with challenge and
+never hangs; valid token establishes stream; no unreviewed `Application`
+intercept for route-local checks.
+
+**Status.** Fixed; valid-token SSE test still a desirable addition.
+
+### PP-13. Remaining Ktor/framework/header/path/logging overhead
+
+**What happened.** Cache-hit profile after auth cache still spends CPU across
+`guarded` (17% sample stacks), CallLogging (16.7%), MDC (13.9%), HttpParser
+(11.8%), CharArrayBuilder (7.6%), Logback (6.9%), pageData (4.8%), routing
+resolve (4.8%), auth header/Authenticator (8%), DefaultHeaders (3.1%),
+response write (1.2%).
+
+**Evidence.** Section 4.6; `hit-pos2.jfr` leaf table.
+
+**Impact.** No single 20% hotspot remains; many small framework allocations
+and repeated lookups cap cache-hit throughput near 44–60k req/s.
+
+**Ideas to fix in detail.**
+1. Add a request-scoped lightweight metadata object (path, module/app,
+   method, parsed language, viewport) computed once and reused by guard,
+   PageRenderer, CallLogging; avoid per-request attribute churn for rarely
+   reused values (measure before keeping).
+2. Precompute non-module content paths / cache `moduleForContentPath` where
+   safe; avoid duplicate `pageApp()`/policy work.
+3. Make access logging configurable (e.g., environment-driven level or
+   async logger settings) while preserving default log format; measure default
+   vs configured behavior separately.
+4. Evaluate Ktor `DefaultHeaders`/`CORS`/compression early-exit costs and
+   header access counts; avoid behavior changes without tests.
+5. Use `leaf` JFR profiles and CPU-time microbench before every change.
+
+**Acceptance criteria.** Each micro-optimisation has a measured CPU-time or
+quiet-host A/B delta; observable headers/log format/permissions unchanged by
+default; header/body path tests pass.
+
+**Status.** Partly addressed (auth header, body cache, AppScope); rest open.
+
+### PP-14. Wire payload default-field omission
+
+**What happened.** Subagent D proposed `encodeDefaults=false`/nullable
+`children` to drop `"children":[]`, `"payload":{}`, `"parameters":{}`.
+Snapshots show 113 empty children in gallery, 63 in index, 26 capabilities,
+23 images; schema generally allows omission and client models default empty.
+
+**Evidence.** Section 3.9, 10 C-15; snapshot counts.
+
+**Impact.** Could shrink payload/render validation/serialization and network
+bytes, but changes public protocol snapshots and risks older clients.
+
+**Ideas to fix in detail.**
+1. Write a protocol compatibility note and decide whether omitted defaults are
+   allowed for all supported client versions/platforms.
+2. Prototype in a branch; regenerate snapshots; run server/client tests
+   including Android/iOS/wasm decode tests and compare payload sizes/CPU.
+3. If accepted, bump protocol docs/schema notes and add explicit tests for
+   missing defaults decoding as empty/null.
+4. Otherwise keep explicit defaults and document why.
+
+**Acceptance criteria.** Cross-platform client tests pass with omitted
+defaults; schema validation passes; snapshot diff reviewed; performance
+A/B shows benefit; owner approves protocol change.
+
+**Status.** Blocked on product/protocol decision.
+
+### PP-15. Client-side performance opportunities
+
+**What happened.** Almost all measurements were server-side. Client code has
+obvious low-risk candidates from inspection:
+`Validation.kt:27` compiles `Regex(pattern)` on every `errorFor` call;
+`PageValue.kt:69` calls `doubleOrNull` then parses `content.toDouble()` again;
+`ComponentRenderer.kt:958,1357` uses `Json.decodeFromJsonElement<String>`
+even for known string data; `NetworkClient.kt:21` sets `prettyPrint = true`
+for outgoing JSON. None was benchmarked on JVM/Android/iOS/wasm or changed.
+
+**Evidence.** Section 6.4; code line references above.
+
+**Impact.** Possible per-frame/keystroke/request savings left on table; no
+evidence to prioritise client work yet.
+
+**Ideas to fix in detail.**
+1. Add a small JVM client microbenchmark/test harness for validation, JSON
+   decode, page value conversion and request serialization.
+2. Memoize compiled regexes in a bounded cache (or compile at model parse
+   time) preserving invalid-pattern behavior; add `ValidationTest`.
+3. Replace double parse with one `toDoubleOrNull()`; add tests for
+   numeric/boolean/string/JsonNull/Raw.
+4. Use existing `component.stringData()` instead of JSON serializer in
+   `ComponentRenderer`; run component tests.
+5. Decide whether outgoing prettyPrint=false is compatible with request
+   snapshots/tests; reduce bytes/serialization if so.
+6. Benchmark on Android/wasm/iOS where feasible; keep changes low risk.
+
+**Acceptance criteria.** Client tests pass on all platform targets; microbench
+shows measurable improvement or zero regression; request-body snapshots
+updated intentionally.
+
+**Status.** Open; unverified suggestions.
+
+### PP-16. Subagent failure modes and review protocol
+
+**What happened.** One subagent never started due to a NUL character in the
+prompt; subagent D inspected a concurrently edited tree and produced stale
+line numbers/overlapping recommendations; impact estimates from subagent A
+were overconfident; subagent D suggested risky protocol/locale changes.
+
+**Evidence.** Section 6; sessions `ses_d40751111ffenjBQrTMYmpdFJB`,
+`ses_d4075110bffdvbUwEEiNYoZytG`, `ses_d4075110bffeUKuagiSCaL0s43`,
+`ses_d3e4c4805ffegxGWSTg2LvdsPL`, plus current frozen-scope audits.
+
+**Impact.** Wasted analysis passes, stale references, risk of adopting unsafe
+recommendations without tests.
+
+**Ideas to fix in detail.**
+1. Subagent brief must include exact commit/ref, working-tree state, known
+   measurements/negative results, and explicit "separate facts from
+   hypotheses; include file:line; list risks/acceptance criteria".
+2. Sanitize prompts: reject/replace NUL/control characters before dispatch;
+   provide a fallback plain-text brief if schema snippets contain them.
+3. Freeze the working tree (or tell agents it is dirty and to treat line
+   numbers as approximate) during read-only audits; avoid inspecting while
+   editing same files.
+4. Use independent verification: code-reading suggestions are not accepted
+   without tests/A-B/microbench; protocol/locale changes require explicit
+   compatibility review.
+5. Split tasks into mutually exclusive scopes; don't ask one agent to cover
+   everything.
+
+**Acceptance criteria.** Every subagent report includes commit/assumptions;
+no NUL failures; recommendations classified as proven/probable/unproven;
+reviewer tests any accepted suggestion before commit.
+
+**Status.** Process mitigations documented; frozen-scope audits in progress.
+
+### PP-17. Stale performance documentation and reproducibility gap
+
+**What happened.** `docs/performance.md` still describes `79cb23b → 2fd8888`
+results and per-request rebuild/validation behavior that `ed9f958` changed;
+it says `--no-warmup` measures cold caches, which is misleading; new
+`bench-ab.py --bust` mode and fresh-both-server methodology are undocumented
+there. `README.md` benchmark references may also be stale.
+
+**Evidence.** Section 7; `docs/performance.md:8-20, 154, 173-183`;
+`README.md:186-187`; timeline commit `49fcb40`.
+
+**Impact.** Users cannot reproduce current gains or understand cache
+invalidation, warmup requirements, or unique-page trade-offs.
+
+**Ideas to fix in detail.**
+1. Update `docs/performance.md` with new A/B tables (`2fd8888` vs `ed9f958`/
+   `49fcb40`), paired mean/SD/CI and methodology (fresh both, warmup,
+   `--bust` body field, host-noise caveats).
+2. Document response cache key/invalidation, JWT identity cache, raw-body
+   parsing, AppScope scope, request ID/UUID, `toEuro` locale behavior.
+3. Correct `--no-warmup` wording: distinguish JIT-warm/cache-warm; explain
+   what can actually be measured.
+4. Link `painpoints.md` as retrospective and update tuning guide with cache
+   sizes/eviction trade-offs.
+5. Add example commands using a committed fresh-server A/B helper.
+
+**Acceptance criteria.** Docs commands reproduce reported results on a quiet
+host; numbers match local artifacts; no false cold-cache claim; README/docs
+cross-links consistent.
+
+**Status.** Open.
+
+### PP-18. Test/compile/build iteration friction
+
+**What happened.** Compile errors from `ContentType.match` import, Kotlin
+signed hex range, missing/duplicate test imports; wrong test expectations
+(stock 7 vs 8, message pattern, render counts); an SSE test hung 60 s; pycache
+generated untracked; Gradle test filter output unexpectedly included another
+test class.
+
+**Evidence.** Sections 5.5, 9.5; tests `PageCacheTest`, `MessagesTest`,
+`RequestIdTest`, `JwtAuthenticatorTest`.
+
+**Impact.** Extra edit/test cycles; one full test run 1m13s instead of ~13–33s
+due to timeout.
+
+**Ideas to fix in detail.**
+1. Add `.gitignore` entries for `__pycache__/` and temporary benchmark files
+   if generated inside repo.
+2. Keep JWT expiry test fast/clock-injectable (or isolate with clear timeout).
+3. Compile/test incrementally: `compileKotlin`, targeted tests, then full
+   suite; check `git status` for generated files.
+4. When writing tests, derive expected values from the same pattern/input
+   rather than hard-coding unverified strings; run focused test immediately.
+5. Verify import/member APIs with compiler errors early; use explicit types
+   in tricky Kotlin routing interceptors.
+
+**Acceptance criteria.** No untracked generated files before commit; tests
+deterministic/fast; full suite passes within timeout; no hung network/SSE
+test.
+
+**Status.** Mostly resolved by practice; `.gitignore` optional.
+
+### PP-19. Background shell/tool loss
+
+**What happened.** Final rawbody2 A/B background shell errored
+`Shell.NotFoundError`; dist was built but no results were written; similar
+temp artifacts disappeared between turns.
+
+**Evidence.** Section 5.4; `~/.cache/sdui-bench/rawbody2-dist` exists
+13:21; no `ab-rawbody2.*`.
+
+**Impact.** Missing clean A/B evidence for rendered-path batch; required
+manual state check and careful reporting of unresolved status.
+
+**Ideas to fix in detail.**
+1. Before ending/retrying a backgrounded job, check git status, dist
+   timestamps, result files, and running processes/PIDs.
+2. Run long benchmarks writing results to a stable cache path (outside shared
+   temp) and capture exit code/status file; prefer a committed script that
+   can be rerun.
+3. Split build and benchmark into separate short foreground steps when
+   possible; keep background jobs time-bounded and resumable.
+4. Record failed/missing results in negative log (done here).
+
+**Acceptance criteria.** Every completed benchmark has markdown+JSONL+exit
+status; failed jobs leave a detectable marker; no duplicate server processes
+after loss.
+
+**Status.** Mitigated by state-check protocol; evidence gap remains until
+rerun on quiet host.
+
+---
+
+## 15. Suggested next improvements (priority order)
+
+### P0 — highest payoff / lowest risk
+
+1. **Update `docs/performance.md` and README with current reproducible
+   measurements** (PP-17). Include fresh-both-servers warmup method, `--bust`
+   unique-page results, cache/JWT/backend changes, and correct cold-cache
+   wording.
+2. **Commit a reproducible fresh-server A/B helper and improve
+   `scripts/bench-ab.py`** (PP-02/04/05): pidfiles, fresh server start/stop,
+   host-load/CV warnings, raw round logs, plateau check, barrier/latency
+   options, unit tests for statistics.
+3. **Run one clean, quiet-host A/B of `49fcb40` vs `2fd8888`** across all
+   endpoints (repeated + `--bust`) and save results; use CPU-time microbench
+   for render-path deltas if throughput noise remains (PP-01/19).
+
+### P1 — high value
+
+4. **Optimize schema validation cache lookup without losing exactness**
+   (PP-09): sampled-signature bucket + full `String`/`byte[]` equality (or
+   `Arrays.equals` on response bytes) with collision/eviction/concurrency
+   tests and unique-page profile/A-B verification. This is the largest proven
+   remaining CPU hotspot.
+5. **Cache-request metadata and reduce framework overhead** (PP-13): path/
+   module/language/viewport once per request, precomputed app cache lookup,
+   optional access-log level config; measure leaf CPU and A/B.
+6. **Response-cache lifecycle hardening** (PP-08): churn test >256 entries,
+   hit/miss metrics, bounded eviction improvement, route audit/time-dependent
+   route documentation.
+7. **Client quick wins with tests/benchmarks** (PP-15): regex cache,
+   `PageValue` single parse, `ComponentRenderer` string data,
+   `prettyPrint=false` decision; measure on JVM/Android/wasm.
+
+### P2 — quality/process
+
+8. **Decide wire default omission project** (PP-14): protocol compatibility
+   review + cross-platform tests + optional prototype; only then update
+   snapshots.
+9. **Harden auth test clock and SSE valid-token regression** (PP-11/12):
+   remove 1.2 s sleep if verifier clock injectable; add valid SSE test.
+10. **Make `MockBackendApi` maintenance safer** (PP-07): hoist
+    `DateTimeFormatter`, consider read/write lock only if profiled; enforce
+    mutation revision test when adding methods.
+11. **Add `__pycache__`/benchmark temp hygiene** (PP-18) and keep the
+    subagent brief template (PP-16) in docs/tooling.
+12. **Keep this negative-evidence ledger current** when trying new
+    optimizations: record experiment, result, evidence, disposition.
+
+---
+
+## 16. Open decisions / anchor-blocked questions
+
+These are not code problems that can be resolved by more local testing alone;
+they need an owner/product decision:
+
+1. **Protocol payload defaults** (PP-14): Are older deployed clients across
+   all platforms guaranteed to accept omitted `children`, `payload`,
+   `parameters`? If not verified, keep explicit defaults.
+2. **Observability trade-off** (PP-13): Is changing/configuring access log
+   level/MDC acceptable for deployments? Default must stay compatible unless
+   explicitly configured.
+3. **Runtime schema validation policy** (PP-09/docs): Must every new page
+   state always be schema-validated, or can a deployment opt into a
+   trusted-page/fast-validation mode? The current contract keeps validation;
+   a signature-cache optimization should preserve exact validation semantics.
+4. **Client target priority** (PP-15): Which platform (JVM, Android, iOS,
+   wasmJs) matters most for client latency/CPU? Need target device/profile for
+   meaningful benchmarks.
+5. **Benchmark target regime**: Is the primary production regime loopback
+   HTTP/1.1 no-compression cache hits, real gzip/TLS browser/native clients,
+   or unique mutating traffic? The cache made repeated-page throughput much
+   higher; priorities differ by workload.
+6. **Documentation publication**: This pain-point retrospective lives in the
+   repository; confirm whether it should remain public alongside product docs
+   or move to private notes.
+
+---
+
+## 17. Deep-research process lessons for future runs
+
+- Start with **claims → evidence → disposition**, not conclusions; keep
+  `proven` (measured with CI), `probable`, `unproven`, `disproven`, `blocked`
+  explicit.
+- Broaden first, then verify: list many candidate optimizations and negative
+  results; do not promote guesses to facts. Use frozen-scope subagents in
+  parallel for independent angles; give them commit SHA, known evidence, and
+  require file:line citations and acceptance criteria.
+- Freeze or clearly label a dirty worktree for read-only agents; avoid
+  concurrent edits to inspected files.
+- Measure the workload you care about: warm hits and unique/miss paths have
+  completely different hot lists; add cache-busting modes and retain both.
+- Restart both A/B builds fresh, warm both equally, record per-round raw data,
+  and treat high-CV/unresolved results honestly rather than declaring wins.
+- Record negative evidence in the same place as successes; it prevents a
+  future run from re-trying query cache-busters, attribute memoization,
+  direct `pageData` parsing, fake-clock JWT tests or Ktor `Single` caching.
+- Keep reproducible scripts and artifacts out of shared temp dirs; commit
+  measurement helpers (or clearly document them) so the next run does not
+  repeat lost-baseline/tooling pain.
