@@ -2052,3 +2052,43 @@ they need an owner/product decision:
 - Keep reproducible scripts and artifacts out of shared temp dirs; commit
   measurement helpers (or clearly document them) so the next run does not
   repeat lost-baseline/tooling pain.
+
+---
+
+## 18. Status addendum after `21cc2b7` and follow-up fixes
+
+The earlier sections are a historical retrospective; several items were fixed
+after they were written:
+
+- **Fixed in `21cc2b7`:** response-cache Content-Type wrong-hit gap (S1),
+  one-second universal time bucket removed (S2), schema validation cache now
+  uses sampled signatures + exact `String.equals` (S3), structured
+  `RenderIdentity`/claim-based page cache identity and collision-free
+  serialization (S4), `AppScope` on bypass builds and scoped direct handlers
+  (`notifications/clear`, `inhouse/time`), `notificationsapp`/`imagesapp`/
+  `capabilitiesapp`/`galleryapp`/`bapp` app policies (S5), two-generation
+  bounded response cache (S6), cached-identity/auth-header/request-ID and
+  raw-body key work, deterministic `bench-http.c`/`bench-ab.py` fixes (global
+  16-digit BUST counters with base offsets, NUL termination, start barriers,
+  timeouts, latency percentiles, host load/CV warnings, managed fresh
+  servers, preflight in bust mode, medians/metadata) and benchmark unit tests.
+- **Follow-up implementation in this batch:** `RenderIdentity` sealed type
+  removes delimiter collisions; `InfoCenterViewModel` batches
+  `contactSummaries`; `WarehouseViewModel` reads `warehouseNames()` once;
+  `MockBackendApi` hoists the UTC formatter; `BackendReadCache` uses structured
+  keys and TTL-after-load; `CapabilityRequest.resultKey` is non-null and
+  defaults like the DSL; client fixes compile validation regex lazily, make
+  outgoing JSON compact, use `stringData()` in EditText/SignaturePad, remember
+  ImageRequest/QR parsing, single-parse `PageValue.fromJson` and one-pass
+  `PageDataStore.snapshot`; docs/performance.md, README, server, architecture,
+  scaling and development docs were corrected; deterministic
+  `scripts/check-bench.sh`, `scripts/check.sh`, `scripts/build_baseline.py`
+  and Python/bench-http tests added; `__pycache__/` ignored.
+- **Still open or needing decision/measurement:** quiet-host A/B of current
+  HEAD (post-`21cc2b7` + follow-up) vs `2fd8888` for both warm and `--bust`
+  workloads; client benchmark harness; wire-default omission
+  (`@EncodeDefault(NEVER)`) remains a protocol decision; request metadata
+  parameter-passing (`ContentRequestMeta`/`PageContext` into cached builds) is
+  designed but not yet applied; precompressed responses, access-log/MDC
+  configurability, safe single-flight, and backend snapshot/RW-lock changes
+  remain benchmark-gated future work.

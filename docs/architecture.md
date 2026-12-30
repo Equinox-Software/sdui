@@ -30,7 +30,7 @@ deployment points `BACKEND_HOST` at `backend/`.
                          │   → View (DSL)     │  module license gate
                          │   → AppComponent   │
                          │   → JSON Schema    │  static CachedPage / dynamic
-                         │   → JSON response  │  respondPage (bounded cache)
+                         │   → JSON response  │  PageRenderer response cache
                          └─────────┬──────────┘
                                    │ BACKEND_HOST (HTTP + SSE), or
                                    │ MockBackendApi + CachedBackendApi
@@ -48,10 +48,13 @@ deployment points `BACKEND_HOST` at `backend/`.
    assigns/forwards `X-Request-Id`, adds `X-SDUI-Instance`, logs method/path/
    status/duration through an async logger, optionally creates a Zipkin span,
    and rejects clients below `SduiVersion.MIN_CLIENT_API` with `426`.
-3. **Authentication** (`security/Security.kt`): the optional Ktor JWT challenge
-   verifies the token against the local RSA public key. Successful
-   verifications are cached in `CachedJwtVerifier` until the token's expiry
-   (plus the 3 s leeway), so repeated requests skip the RSA verify.
+3. **Authentication** (`security/Security.kt`): `JwtAuthenticator` parses the
+   Bearer header without regex, verifies via `CachedJwtVerifier` (local RSA
+   public key, cached until `exp + 3s`) and caches parsed claims by raw header
+   until expiry (max 512); invalid or no-expiry tokens get `401` with
+   `WWW-Authenticate` and are never cached. A structured `RenderIdentity`
+   (username, roles, licenses, or raw header for unguarded routes) feeds the
+   response cache key.
 4. **License gate** (`plugins/Routing.kt` → `pages/Apps.kt`): the content path
    is mapped to its licensed module (sub-routes belong to the parent module,
    percent-encoded segments are decoded first); callers without the license in
@@ -67,11 +70,17 @@ deployment points `BACKEND_HOST` at `backend/`.
    - Static/localized pages are built once as `CachedPage` (`PageCache.kt`),
      pre-serialized to UTF-8 JSON bytes and validated against the page schema
      when built; requests only write those bytes.
-   - Dynamic pages go through `respondPage`: apply the app's client cache TTL
-     when the page has no `cacheSeconds` of its own, encode with `pageJson`,
-     validate against `schema/sdui-page.schema.json` (valid JSON strings are
-     remembered in a bounded 128-entry cache, so repeated page states cost a
-     lookup), then respond.
+   - Dynamic pages go through `PageRenderer`/`respondPageCached`: a bounded
+     two-generation response cache (256 entries) keyed by path, raw body +
+     JSON content-type, language, viewport, structured identity, route
+     variant and backend `stateRevision` returns stored validated UTF-8 bytes
+     on hits. On misses the build runs inside `AppScope`; `preparePage` applies
+     the app client TTL when the page has no `cacheSeconds`; `pageJson`
+     serializes; `SduiSchemaDocument.PAGE` validates (128-entry sampled
+     signature + exact string equality cache, invalid never cached); mutations
+     during render are not stored. External backends and bodies >512 chars
+     bypass the cache. Direct `respondPage` routes (mutations/time/PDF/demo)
+     use `withPageAppScope` where cached reference reads are needed.
 8. **Client decode** (`network/HttpSduiRepository.kt`): reads the body once,
    parses the JSON element once, validates it against the embedded page schema
    (`schema/SduiSchemaValidator.kt`), then decodes the same element into
@@ -94,8 +103,8 @@ deployment points `BACKEND_HOST` at `backend/`.
 | `Application.kt` | Ktor module wiring: serialization, monitoring, tracing, compression, CORS, security, routing. |
 | `config/` | `ServerDependencies` (backend client/host, auth, theme, backend API) and `Instance` id. |
 | `plugins/` | `Serialization` (`pageJson`), `Monitoring` (request id, headers, logging, error envelope), `Routing` (controllers, SSE, downloads), `Versioning`, `Tracing`, `ServerInfo`. |
-| `security/` | `AuthConfig`/`AuthService` (login, JWT minting), Ktor JWT auth, `CachedJwtVerifier`, rate limiting, JWKS helpers. |
-| `pages/` | Views (`xxxView`/`xxxPage`) written in the SDUI DSL, `Apps.kt` (apps/modules/roles/route lookup), `PageCache.kt` (`CachedPage`, `LocalizedPage`, `respondPage`, `pageData`), PageCache, PDF generation. |
+| `security/` | `AuthConfig`/`AuthService` (login, JWT minting), `JwtAuthenticator` (identity cache/challenge), `CachedJwtVerifier`, `RenderIdentity`, rate limiting, JWKS helpers. |
+| `pages/` | Views (`xxxView`/`xxxPage`) written in the SDUI DSL, `Apps.kt` (apps/modules/roles/route lookup), `PageCache.kt` (`CachedPage`, `LocalizedPage`, `PageRenderer`/`respondPageCached`, `withPageAppScope`, raw body/pageData), PDF generation. |
 | `viewmodel/` | One `PageViewModel` per page (`PosViewModel`, `DeliveryViewModel`, ...) turning `PageInput` into immutable `UiState`; `mvvm/` holds `PageInput`, `PageContext`, `PageViewModel`. |
 | `backend/` | `BackendApi` interface, `MockBackendApi` (in-memory demo), `HttpBackendApi` (Ktor client), `CachedBackendApi` (reference-data cache decorator). |
 | `cache/` | `AppCaches` (per-app backend/client TTL policies from env), `AppScope` (coroutine app scope), `BackendReadCache` (TTL read-through cache keyed by app+method+args). |
@@ -169,8 +178,10 @@ deployment points `BACKEND_HOST` at `backend/`.
 | Layer | What | Key / lifetime |
 | --- | --- | --- |
 | Server static pages | `CachedPage`/`LocalizedPage` bytes | built once per route/language; validated once |
-| Server schema validation | Valid page JSON strings | bounded 128 entries; only valid JSON cached |
-| Server JWT verification | `CachedJwtVerifier` | per token until `exp + 3s`; bounded 512 entries |
+| Server dynamic responses | `PageRenderer` validated UTF-8 bytes | key: path, raw body + JSON flag, language, viewport, structured identity, variant, backend revision; 256 entries in two 128-entry generations; no time bucket; bypass external backends/>512-char bodies |
+| Server schema validation | Validated page JSON signature -> exact string | bounded 128 entries; sampled signature selects candidate, exact `String.equals` hit; invalid never cached |
+| Server JWT verification + identity | `CachedJwtVerifier` + `JwtAuthenticator` | decoded signature until `exp + 3s` (512); parsed claims by raw header until `exp + 3s` (512); invalid/no-expiry never cached |
+| Server auth header/request body | call attributes | Authorization header read once per call; raw body read once; parsed page data memoized per call |
 | Server backend reads | `BackendReadCache` reference data only | per app + method + args; TTL `AppCaches` (`SDUI_CACHE_<APP>_BACKEND_SECONDS`) |
 | Server messages | `Messages` property bundles | once per language |
 | Server client TTL | `cacheSeconds` in page JSON | page override, else app policy (`SDUI_CACHE_<APP>_CLIENT_SECONDS`) |

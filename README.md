@@ -84,7 +84,7 @@ Connect, and with the "auto connect" checkbox the app skips the dialog on the ne
 The URL can also be scanned from a QR code.
 
 After signing in, the index page shows only the apps allowed for the user's roles. The demo users
-(all with `password = username`) are `admin` (everything), `shop`, `warehouse` and `user`.
+(all with `password = username`) are `admin` (everything), `pos`, `delivery`, `inhouse`, `warehouse` and `user`.
 The settings button at the bottom shows the signed-in user, lets you switch the content language
 (English/German), export the app logs and log out.
 
@@ -125,7 +125,7 @@ client validate against the same files; details and the per-layer checks are in
 [docs/schema.md](docs/schema.md). The schemas are also served at
 `GET /schema/<file>` (`application/schema+json`).
 
-- **Pages**: the server answers `GET content/{route}` with an `AppComponent` tree
+- **Pages**: the server answers `GET`/`POST /content/{route}` with an `AppComponent` tree
   (`id`, `type`, `data`, `children`, `action`, `style`), validated on the server
   before caching/sending and on the client before rendering.
 - **Actions**: a component action can `navigate` to another route, `click` a server action,
@@ -165,26 +165,22 @@ client validate against the same files; details and the per-layer checks are in
   one Zipkin span per request (B3 headers honoured, sampled-out upstream stays sampled out,
   `SDUI_SERVICE_NAME` overrides the service name). Unset means zero tracing overhead.
 
-Measured on this host (50 keep-alive connections, 3 s per endpoint, Ktor CIO
-on JDK 21, loopback, no TLS or compression; see
-[docs/performance.md](docs/performance.md) for method, before/after numbers and
-tuning):
+Performance work is measured with paired A/B runs, means/SD/median/95% CIs and
+paired log-ratio speedups. See [docs/performance.md](docs/performance.md) for
+the historical before/after table, the current optimization summary, exact
+benchmark methodology (fresh managed servers, warm repeated vs `--bust`
+render-path workloads, host-load/CV warnings), tuning bounds and remaining
+reruns. The deterministic A/B workflow uses:
 
-| endpoint | workload | req/s |
-|---|---|---:|
-| `GET /version` | tiny API | 92,035 |
-| `GET /theme` | 511 B theme JSON | 87,349 |
-| `POST /content/a` | static cached page, no JWT | 84,777 |
-| `POST /content/a` | static cached page + JWT | 74,313 |
-| `POST /content/d` | 9.8 KB static page + JWT | 64,026 |
-| `POST /content/gallery` | 24.5 KB static page + JWT | 50,508 |
-| `POST /content/index` | dynamic page + JWT | 28,680 |
-| `POST /content/pos` | dynamic page + JWT | 5,071 |
-| `POST /content/delivery` | dynamic page + JWT | 13,053 |
-| `POST /content/inventory` | dynamic page + JWT | 9,426 |
+```sh
+python3 scripts/build_baseline.py --ref 2fd8888 --label baseline
+scripts/check-bench.sh
+python3 scripts/bench-ab.py --a-dist ~/.cache/sdui-bench/baseline-dist \
+  --b-dist server/build/install/sdui_frontend --warmup 3 --reps 8 --seconds 1.5
+```
 
-Reproduce with `scripts/bench-server.sh` (builds the server, compiles the tiny
-`scripts/bench-http.c` client and runs the table above).
+`scripts/bench-server.sh` remains a quick single-build smoke benchmark, not a
+reproducer for historical paired tables.
 
 ## Documentation
 

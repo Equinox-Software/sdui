@@ -558,6 +558,17 @@ class MockBackendFlowsTest {
         }
     }
 
+    @Test
+    fun `batch contact summaries match single lookups including unknown and duplicate ids`() = runBlocking {
+        val api = MockBackendApi()
+        val ids = listOf("C-1", "C-3", "missing", "C-1", "C-5")
+        assertEquals(ids.map { api.contactSummary(it) }, api.contactSummaries(ids))
+        api.recordPayment("INV-2402")
+        api.recordAgreement("Familie Berger")
+        assertEquals(ids.map { api.contactSummary(it) }, api.contactSummaries(ids))
+        assertEquals(emptyList(), api.contactSummaries(emptyList()))
+    }
+
     // --- Notifications & streams ---
 
     @Test

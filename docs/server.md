@@ -54,7 +54,8 @@ The app id is the module name plus `app` (`pos` → `posapp`).
 | `revenueapp`, `customersapp`, `inventoryapp`, `productionapp`, `purchasingapp`, `serviceapp` | 5 s | 120 s |
 | `contractapp` | 0 s | 300 s |
 | `infoapp` | 3 s | 60 s |
-| `default` (index, notifications, playground) | 0 s | 0 s |
+| `notificationsapp`, `imagesapp`, `capabilitiesapp`, `galleryapp`, `bapp` | 0 s | 0 s |
+| `default` (index/playground/demo) | 0 s | 0 s |
 
 `CachedBackendApi` only caches reference data (`products`, `suppliers`,
 `employees`, `boxTypes`, `shippingProviders`). Cart, stock, orders, tickets,
@@ -84,10 +85,13 @@ backend.
   `X-Request-Id`, `Cache-Control`, `Last-Event-ID`, `X-Requested-With`; exposes
   `X-Request-Id`; any host (Bearer auth, no cookies).
 - **Compression**: gzip priority 1.0, deflate 0.5, minimum 1024 bytes.
-- **Caching**: static pages are pre-serialized bytes; dynamic pages get the
-  app's client TTL when they do not declare `cacheSeconds`. Dynamic page JSON
-  is validated against the page schema before sending (bounded cache of valid
-  JSON strings, 128 entries).
+- **Caching**: static pages are pre-serialized bytes; dynamic pages are served
+  through a bounded response cache of validated bytes (256 entries, two
+  generations; key covers path, normalized raw body + JSON content-type,
+  language, viewport, structured caller identity, route variant and backend
+  stateRevision; skip on external backends or bodies >512 chars). Cache misses
+  validate against the page schema and get the app's client TTL when they do
+  not declare `cacheSeconds`.
 
 ## Endpoints
 
@@ -124,7 +128,7 @@ JSON object body. `Content-Length` above 2 MB is rejected with `413`.
 
 | Route | Module | Roles (`appsFor`) | Notes |
 | --- | --- | --- | --- |
-| `index` | — | any authenticated/role set | Homescreen: tiles filtered by roles + licenses, runtime info (`refreshSeconds`/`cacheSeconds` from app policy). |
+| `index` | — | any authenticated/role set | Homescreen: tiles filtered by roles + licenses, runtime info; response cache variant is current uptime text. |
 | `pos`, `pos/product`, `pos/cart`, `pos/checkout`, `pos/order` | `pos` | `admin`, `pos` | Point of sale, cart, discount, checkout. |
 | `revenue`, `revenue/invoice`, `revenue/export` | `revenue` | `admin`, `pos` | Invoices and CSV export. |
 | `customers`, `customers/detail` | `customers` | `admin`, `pos`, `delivery`, `inhouse` | CRM list/detail, notes, select mode. |
@@ -197,19 +201,32 @@ Version mismatch (`X-SDUI-Client-Version: 2`):
 
 - **Static pages** (`CachedPage`, `LocalizedPage`) serialize once and validate
   once when built. Request handling only writes the precomputed byte array.
-- **Dynamic pages** (`respondPage`) encode with `pageJson`
-  (`encodeDefaults = true`, `explicitNulls = false`, unknown keys ignored),
-  validate against `schema/sdui-page.schema.json`, and respond. Valid JSON
-  strings are remembered in `SduiSchemaDocument.PAGE`'s bounded 128-entry cache
-  so repeated page states skip the schema walk; invalid JSON is never cached.
-- **JWT verification cache** (`CachedJwtVerifier`): successful verifications of
-  a token are reused until the token's `exp` plus the 3 s leeway (max 512
-  entries, expired entries evicted). Invalid tokens always hit the RSA
-  verifier and are never cached.
-- **Backend read cache** (`BackendReadCache`): keyed by
-  `app|method|args`, only active inside a content request (`AppScope`), TTL
-  from `AppCaches`; `clear()` is available in tests, and there is no explicit
-  invalidation because only immutable reference data is cached.
+- **Dynamic pages** (`PageRenderer`/`respondPageCached`) cache validated UTF-8
+  bytes in two 128-entry generations (max 256): a hit writes bytes without
+  rebuilding the view model, calling the backend, serializing or validating.
+  Key: path, raw body normalized (`""`/`{}` share) + JSON Content-Type flag,
+  language, viewport, structured verified claims identity or raw header,
+  explicit route variant (index uptime), backend `stateRevision`. Any mutation
+  bumps revision; a build that mutates during rendering is not stored;
+  external backends (`stateRevision = -1`) and bodies >512 chars bypass the
+  cache. `preparePage` applies app client TTL when the page has no
+  `cacheSeconds`.
+- **Validation cache**: on cache misses `pageJson` (`encodeDefaults = true`,
+  `explicitNulls = false`, unknown keys ignored) is validated against
+  `schema/sdui-page.schema.json`. `SduiSchemaDocument.PAGE` indexes up to 128
+  validated JSON strings by a cheap sampled signature and requires exact
+  `String.equals`; collisions become misses, invalid JSON is never cached.
+- **JWT verification and identity caches**: `JwtAuthenticator` parses the Bearer
+  header without regex and caches parsed `AuthenticatedUser` claims by raw
+  `Authorization` header until `exp + 3s` (max 512; invalid/no-expiry tokens
+  never cached); `CachedJwtVerifier` caches the decoded signature check (max
+  512, expiry+3s leeway). Response cache identity uses structured
+  `(username, roles, licenses)` rather than raw token text.
+- **Backend read cache** (`BackendReadCache`): structured key
+  `(app, method, args)` (no delimiter collisions), only active inside a
+  content request (`AppScope`) on cache-miss builds or scoped direct handlers
+  (`notifications/clear`, `inhouse/time`), TTL from `AppCaches` starting after
+  the load completes; only immutable reference data is cached.
 - **Schema serving**: `GET /schema/<file>` returns any of the 12 bundled schema
   documents (`sdui-page.schema.json`, `sdui-theme.schema.json`, API payload
   schemas) with `application/schema+json`; unknown names return a normal JSON

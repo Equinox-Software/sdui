@@ -2,6 +2,10 @@ package sdui_frontend.cache
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import sdui_frontend.cache.AppCachePolicy
+import sdui_frontend.cache.AppCaches
+import sdui_frontend.cache.BackendReadCache
+import sdui_frontend.cache.AppScope
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,6 +41,43 @@ class BackendReadCacheTest {
         withContext(AppScope("posapp")) { assertEquals(1, read()) }
         withContext(AppScope("deliveryapp")) { assertEquals(2, read()) }
         withContext(AppScope("posapp")) { assertEquals(1, read()) }
+    }
+
+    @Test
+    fun `argument keys are structured and cannot collide`() = runBlocking {
+        AppCaches.configure(mapOf("posapp" to AppCachePolicy(backendSeconds = 5)))
+        withContext(AppScope("posapp")) {
+            assertEquals(1, cache.cached("m", listOf("a|b")) { 1 })
+            assertEquals(2, cache.cached("m", listOf("a", "b")) { 2 })
+            assertEquals(3, cache.cached("m", listOf(null)) { 3 })
+            assertEquals(4, cache.cached("m", listOf("null")) { 4 })
+            assertEquals(1, cache.cached("m", listOf("a|b")) { 99 })
+        }
+    }
+
+    @Test
+    fun `ttl starts after a slow load finishes`() = runBlocking {
+        AppCaches.configure(mapOf("posapp" to AppCachePolicy(backendSeconds = 5)))
+        now = 1_000
+        withContext(AppScope("posapp")) {
+            var loadCount = 0
+            assertEquals(42, cache.cached("slow") {
+                now += 4_000
+                loadCount++
+                42
+            })
+            assertEquals(42, cache.cached("slow") {
+                loadCount++
+                99
+            })
+            assertEquals(1, loadCount)
+            now = 1_000 + 4_000 + 5_001
+            assertEquals(99, cache.cached("slow") {
+                loadCount++
+                99
+            })
+            assertEquals(2, loadCount)
+        }
     }
 
     @Test

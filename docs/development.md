@@ -12,6 +12,8 @@ wrapper and version catalog (`gradle/libs.versions.toml`).
 - Optional: [apksim](https://github.com/aglose/apksim) for headless Android
   instrumented tests, and `python3`/Podman for the agy-sandbox contribution in
   the software-factory repo (not part of sdui).
+- Benchmark tooling needs `python3` (stdlib only), `cc` (or `$CC`), `curl` and
+  `git`.
 
 ## Build and test commands
 
@@ -26,6 +28,19 @@ cd server && ./gradlew test
 cd client
 ANDROID_HOME=$HOME/.local/android-sdk ./gradlew :shared:desktopTest :app:testDebugUnitTest --no-daemon
 ANDROID_HOME=$HOME/.local/android-sdk ./gradlew :app:assembleDebug --no-daemon
+
+# deterministic benchmark tooling tests (no JVM/network needed)
+scripts/check-bench.sh
+
+# full deterministic dispatcher (scripts + server + backend + client if SDK found)
+scripts/check.sh --scripts-only
+scripts/check.sh --all
+scripts/check.sh --all --require-client
+
+# named baseline build + paired fresh-server A/B benchmark (see docs/performance.md)
+python3 scripts/build_baseline.py --ref 2fd8888 --label baseline
+python3 scripts/bench-ab.py --a-dist ~/.cache/sdui-bench/baseline-dist \
+  --b-dist server/build/install/sdui_frontend --warmup 3 --reps 8 --seconds 1.5
 
 # other client targets
 cd client

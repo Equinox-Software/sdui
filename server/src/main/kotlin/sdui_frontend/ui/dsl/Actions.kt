@@ -104,7 +104,7 @@ fun CAction.bottomSheet(
 fun CAction.requestCapability(
     capability: Capability,
     parameters: Map<String, String> = emptyMap(),
-    resultKey: String? = "capability-${capability.name.lowercase()}",
+    resultKey: String = "capability-${capability.name.lowercase()}",
 ) {
     request = CapabilityRequest(
         id = capability.name.lowercase(),

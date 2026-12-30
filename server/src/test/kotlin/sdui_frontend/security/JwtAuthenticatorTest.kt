@@ -13,6 +13,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -56,10 +57,10 @@ class JwtAuthenticatorTest {
     }
 
     @Test
-    fun `render identity key ignores token spelling and expiry`() {
+    fun `render identity ignores token spelling and expiry but distinguishes claims`() {
         val now = System.currentTimeMillis()
         val authenticator = JwtAuthenticator(testAuthConfig(), clock = { now })
-        fun token(exp: Long, spaces: String = "") = JWT.create()
+        fun token(exp: Long) = JWT.create()
             .withIssuer(TEST_ISSUER)
             .withAudience(TEST_AUDIENCE)
             .withKeyId(TEST_KEY_ID)
@@ -71,9 +72,21 @@ class JwtAuthenticatorTest {
 
         val first = assertNotNull(authenticator.authenticate("Bearer ${token(60_000)}"))
         val second = assertNotNull(authenticator.authenticate("Bearer   ${token(120_000)}"))
-        assertEquals(first.renderKey, second.renderKey)
-        assertTrue(first.renderKey.startsWith("I:3:ana|"), first.renderKey)
-        assertTrue("Bearer" !in first.renderKey)
+        assertEquals(first.renderIdentity(), second.renderIdentity())
+        assertTrue(first.renderIdentity() is RenderIdentity.Verified)
+        // Structured identity has no delimiter-joining collisions.
+        assertNotEquals(
+            RenderIdentity.Verified("ana", setOf("a,b"), emptySet()),
+            RenderIdentity.Verified("ana", setOf("a", "b"), emptySet()),
+        )
+        assertNotEquals(
+            RenderIdentity.Verified("ana", setOf("admin"), setOf("~")),
+            RenderIdentity.Verified("ana", setOf("admin"), null),
+        )
+        assertTrue(
+            RenderIdentity.RawHeader("I:ana|admin|pos") !=
+                RenderIdentity.Verified("ana", setOf("admin"), setOf("pos")),
+        )
     }
 
     @Test

@@ -20,11 +20,13 @@ import sdui_frontend.i18n.language
 import sdui_frontend.plugins.SduiVersion
 import sdui_frontend.plugins.pageJson
 import sdui_frontend.schema.SduiSchemaDocument
-import sdui_frontend.security.renderAuthorizationKey
+import sdui_frontend.security.RenderIdentity
+import sdui_frontend.security.renderIdentity
 import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.viewport.ViewportBucket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * A page that is built once and then served pre-serialized. The JSON is kept
@@ -96,15 +98,42 @@ class PageRenderer(
         val jsonBody: Boolean,
         val language: Language,
         val viewport: ViewportBucket,
-        val authorization: String?,
+        val identity: RenderIdentity?,
         val variant: String?,
         val revision: Long,
     )
 
-    private val cache = ConcurrentHashMap<RenderKey, ByteArray>()
+    private class Generation(
+        val active: ConcurrentHashMap<RenderKey, ByteArray>,
+        val previous: ConcurrentHashMap<RenderKey, ByteArray>?,
+    )
+
+    private val generationCapacity = maxOf(1, maxEntries / 2)
+    private val cacheState = AtomicReference(Generation(ConcurrentHashMap(generationCapacity), null))
+    private val writeLock = Any()
     private val renders = AtomicLong()
 
-    internal fun cacheSizeForTests(): Int = cache.size
+    private fun lookup(key: RenderKey): ByteArray? {
+        val generation = cacheState.get()
+        return generation.active[key] ?: generation.previous?.get(key)
+    }
+
+    private fun store(key: RenderKey, bytes: ByteArray) {
+        synchronized(writeLock) {
+            val current = cacheState.get()
+            if (current.active.containsKey(key) || current.previous?.containsKey(key) == true) return
+            if (current.active.size >= generationCapacity) {
+                val previous = if (maxEntries >= 2) current.active else null
+                cacheState.set(Generation(ConcurrentHashMap(generationCapacity), previous))
+            }
+            cacheState.get().active.putIfAbsent(key, bytes)
+        }
+    }
+
+    internal fun cacheSizeForTests(): Int {
+        val generation = cacheState.get()
+        return generation.active.size + (generation.previous?.size ?: 0)
+    }
     internal fun renderCountForTests(): Long = renders.get()
 
     suspend fun respond(call: ApplicationCall, variant: String? = null, build: suspend () -> AppComponent) {
@@ -120,11 +149,11 @@ class PageRenderer(
             jsonBody = isJsonContentType(call.request.headers[HttpHeaders.ContentType]),
             language = call.language(),
             viewport = ViewportBucket.fromHeaderValue(call.request.headers[SduiVersion.VIEWPORT_HEADER]),
-            authorization = call.renderAuthorizationKey(),
+            identity = call.renderIdentity(),
             variant = variant,
             revision = revision,
         )
-        cache[key]?.let { bytes ->
+        lookup(key)?.let { bytes ->
             call.respondBytes(bytes, ContentType.Application.Json)
             return
         }
@@ -136,8 +165,7 @@ class PageRenderer(
         SduiSchemaDocument.PAGE.requireValid(json)
         val bytes = json.encodeToByteArray()
         if (backend.stateRevision == revision) {
-            if (cache.size >= maxEntries) cache.clear()
-            cache.putIfAbsent(key, bytes)
+            store(key, bytes)
         }
         call.respondBytes(bytes, ContentType.Application.Json)
     }

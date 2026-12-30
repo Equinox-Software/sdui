@@ -21,7 +21,7 @@ class InfoCenterViewModel(private val api: BackendApi) : PageViewModel<InfoCente
         val query = input.stringOrBlank("info-query")
         val customers = if (query == null) api.customers() else api.searchCustomers(query)
         return InfoCenterUiState(
-            customers = customers.map { api.contactSummary(it.id) }
+            customers = api.contactSummaries(customers.map { it.id })
                 .sortedByDescending { it.openTotalCents },
             query = query,
         )

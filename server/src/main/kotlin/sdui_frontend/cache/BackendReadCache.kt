@@ -15,8 +15,9 @@ class BackendReadCache(
 ) {
 
     private data class Entry(val value: Any, val expiresAtMillis: Long)
+    private data class CacheKey(val app: String, val method: String, val args: List<Any?>)
 
-    private val entries = ConcurrentHashMap<String, Entry>()
+    private val entries = ConcurrentHashMap<CacheKey, Entry>()
 
     /**
      * Returns the cached value for (app, [method], [args]) or loads and stores it.
@@ -27,17 +28,14 @@ class BackendReadCache(
         val policy = AppCaches.forApp(app)
         if (policy.backendSeconds <= 0) return load()
 
-        val key = buildString {
-            append(app).append('|').append(method)
-            args.forEach { append('|').append(it) }
-        }
+        val key = CacheKey(app, method, args)
         val now = clock()
         entries[key]?.takeIf { it.expiresAtMillis > now }?.let { hit ->
             @Suppress("UNCHECKED_CAST")
             return hit.value as T
         }
         val value = load()
-        entries[key] = Entry(value as Any, now + policy.backendSeconds * 1000L)
+        entries[key] = Entry(value as Any, clock() + policy.backendSeconds * 1000L)
         return value
     }
 

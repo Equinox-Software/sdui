@@ -35,6 +35,7 @@ import random
 import re
 import shutil
 import signal
+import socket
 import statistics
 import subprocess
 import sys
@@ -77,6 +78,8 @@ T_TABLE = {
 
 
 def t_critical(df: int) -> float:
+    if df < 1:
+        raise ValueError(f"t_critical needs df >= 1, got {df}")
     if df in T_TABLE:
         return T_TABLE[df]
     if df > 120:
@@ -127,6 +130,18 @@ def git_revision() -> tuple[str, bool]:
         return "unknown", False
 
 
+def read_build_meta(dist: str | None) -> dict | None:
+    if not dist:
+        return None
+    path = Path(dist).expanduser() / "baseline-metadata.json"
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text())
+    except Exception:
+        return None
+
+
 def parse_base(url: str) -> tuple[str, int]:
     match = re.match(r"^(https?)://([^/:]+)(?::(\d+))?", url)
     if not match:
@@ -156,8 +171,20 @@ class ManagedServer:
         binary = self.dist / "bin" / "sdui_frontend"
         if not binary.exists():
             raise SystemExit(f"server distribution not found: {binary}")
+        try:
+            with socket.create_connection(("127.0.0.1", self.port), timeout=0.2):
+                raise SystemExit(
+                    f"port {self.port} is already in use; stop the existing server before starting {self.label}"
+                )
+        except OSError:
+            pass
+        instance = f"sdui-ab-{self.label.lower()}-{os.getpid()}-{time.time_ns()}"
         env = os.environ.copy()
+        for key in list(env):
+            if key in {"BACKEND_HOST", "THEME_FILE", "INSTANCE_ID", "PORT"} or key.startswith(("SDUI_", "JWT_", "AUTH_")):
+                env.pop(key, None)
         env["PORT"] = str(self.port)
+        env["INSTANCE_ID"] = instance
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self._log_handle = open(self.log_path, "wb")
         self.process = subprocess.Popen(
@@ -178,7 +205,14 @@ class ManagedServer:
             try:
                 with urllib.request.urlopen(self.url + "/health", timeout=1) as response:
                     if response.status == 200:
+                        health = json.loads(response.read().decode())
+                        if health.get("instance") != instance:
+                            raise SystemExit(
+                                f"port {self.port} answered by another instance {health.get('instance')!r}, expected {instance!r}"
+                            )
                         return self.url
+            except SystemExit:
+                raise
             except Exception:
                 time.sleep(0.1)
         self.stop()
@@ -238,6 +272,12 @@ def login(base: str) -> str:
     raise AssertionError("unreachable")
 
 
+def preflight_body(method: str, bust: bool) -> bytes | None:
+    if method != "POST":
+        return None
+    return b'{"_b":"preflight"}' if bust else b"{}"
+
+
 def preflight(base: str, method: str, path: str, token: str | None, bust: bool = False) -> tuple[int, int]:
     headers = {
         "Content-Type": "application/json",
@@ -246,39 +286,21 @@ def preflight(base: str, method: str, path: str, token: str | None, bust: bool =
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    if method == "POST":
-        data = b'{"_b":"0000000001"}' if bust else b"{}"
-    else:
-        data = None
+    data = preflight_body(method, bust)
     req = urllib.request.Request(base.rstrip("/") + path, data=data, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        body = resp.read()
-        return resp.status, len(body)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            body = resp.read()
+            return resp.status, len(body)
+    except urllib.error.HTTPError as error:
+        return error.code, 0
 
 
-def bench_once(
-    client: Path,
-    host: str,
-    port: int,
-    method: str,
-    path: str,
-    token: str | None,
-    seconds: float,
-    concurrency: int,
-    bust: bool = False,
-) -> tuple[float, int, float, dict[str, float | None]]:
-    token_arg = token if token is not None else "-"
-    result = run_cmd(
-        [str(client), host, str(port), method, path, token_arg, str(seconds), str(concurrency), "1" if bust else "0"],
-        timeout=seconds + 40,
-    )
-    if result.returncode != 0:
-        raise SystemExit(f"bench-http failed ({result.returncode}): {result.stderr.strip()}")
-    line = result.stdout.strip()
+def parse_bench_output(line: str) -> tuple[float, int, float, dict[str, float | None]]:
     match = re.search(r":\s*([0-9.]+)\s+req/s.*?([0-9]+) errors, ([0-9.]+) B/resp", line)
     if not match:
-        raise SystemExit(f"cannot parse bench-http output: {line!r}")
-    latency = {"p50_us": None, "p95_us": None, "p99_us": None, "mean_us": None}
+        raise ValueError(f"cannot parse bench-http output: {line!r}")
+    latency: dict[str, float | None] = {"p50_us": None, "p95_us": None, "p99_us": None, "mean_us": None}
     latency_match = re.search(
         r"p50=([0-9.]+)us p95=([0-9.]+)us p99=([0-9.]+)us max=[0-9.]+us mean=([0-9.]+)us", line
     )
@@ -292,7 +314,52 @@ def bench_once(
     return float(match.group(1)), int(match.group(2)), float(match.group(3)), latency
 
 
+class SequenceCounter:
+    """Deterministic, non-overlapping 16-digit body counters across bench-http runs."""
+
+    STRIDE = 10_000_000_000_000
+
+    def __init__(self, start: int = 1) -> None:
+        self.value = start
+
+    def next(self) -> int:
+        current = self.value
+        self.value = (self.value + self.STRIDE) % 10_000_000_000_000_000
+        return current
+
+
+def bench_once(
+    client: Path,
+    host: str,
+    port: int,
+    method: str,
+    path: str,
+    token: str | None,
+    seconds: float,
+    concurrency: int,
+    bust: bool = False,
+    sequence_base: int = 0,
+) -> tuple[float, int, float, dict[str, float | None]]:
+    token_arg = token if token is not None else "-"
+    result = run_cmd(
+        [
+            str(client), host, str(port), method, path, token_arg, str(seconds), str(concurrency),
+            "1" if bust else "0", str(sequence_base),
+        ],
+        timeout=seconds + 40,
+    )
+    if result.returncode != 0:
+        raise SystemExit(f"bench-http failed ({result.returncode}): {result.stderr.strip()}")
+    line = result.stdout.strip()
+    try:
+        return parse_bench_output(line)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+
+
 def summarize(values: list[float]) -> tuple[float, float, float, float]:
+    if not values:
+        raise ValueError("summarize needs at least one value")
     mean = statistics.fmean(values)
     sd = statistics.stdev(values) if len(values) > 1 else 0.0
     half = t_critical(max(1, len(values) - 1)) * sd / math.sqrt(len(values)) if len(values) > 1 else 0.0
@@ -300,6 +367,8 @@ def summarize(values: list[float]) -> tuple[float, float, float, float]:
 
 
 def paired_ratio(a_values: list[float], b_values: list[float]) -> tuple[float, float, float]:
+    if len(a_values) != len(b_values):
+        raise ValueError(f"paired_ratio needs equal lengths, got {len(a_values)} and {len(b_values)}")
     ratios = [math.log(b / a) for a, b in zip(a_values, b_values) if a > 0 and b > 0]
     if not ratios:
         return float("nan"), float("nan"), float("nan")
@@ -309,6 +378,12 @@ def paired_ratio(a_values: list[float], b_values: list[float]) -> tuple[float, f
     sd = statistics.stdev(ratios)
     half = t_critical(len(ratios) - 1) * sd / math.sqrt(len(ratios))
     return geo, math.exp(statistics.fmean(ratios) - half), math.exp(statistics.fmean(ratios) + half)
+
+
+def is_resolved(lo: float, hi: float) -> bool:
+    if not (math.isfinite(lo) and math.isfinite(hi)):
+        return False
+    return not (lo <= 1.0 <= hi)
 
 
 def main() -> int:
@@ -323,7 +398,7 @@ def main() -> int:
     parser.add_argument("--label-b", default="B")
     parser.add_argument("--reps", type=int, default=8, help="paired rounds per endpoint (default 8)")
     parser.add_argument("--seconds", type=float, default=2.0, help="measured seconds per sample (default 2)")
-    parser.add_argument("--warmup", type=float, default=1.0, help="warm-up seconds per build/endpoint (default 1)")
+    parser.add_argument("--warmup", type=float, default=3.0, help="warm-up seconds per build/endpoint (default 3)")
     parser.add_argument("--concurrency", type=int, default=50)
     parser.add_argument("--seed", type=int, default=20261229)
     parser.add_argument("--only", default="", help="comma-separated endpoint names (substring match)")
@@ -339,6 +414,12 @@ def main() -> int:
 
     if args.reps < 2:
         raise SystemExit("--reps must be at least 2 to estimate variance")
+    if args.seconds <= 0 or args.warmup < 0 or args.concurrency < 1:
+        raise SystemExit("--seconds and --concurrency must be positive; --warmup must be >= 0")
+    if not (1 <= args.a_port <= 65535 and 1 <= args.b_port <= 65535):
+        raise SystemExit("--a-port and --b-port must be in 1..65535")
+    if args.a_dist and args.a_port == args.b_port:
+        raise SystemExit("--a-port and --b-port must differ when starting managed servers")
     if args.reps < 5 and not args.allow_low_reps:
         raise SystemExit("--reps below 5 is too noisy for conclusions; pass --allow-low-reps for smoke tests")
     if bool(args.a_dist) != bool(args.b_dist):
@@ -403,6 +484,7 @@ def main() -> int:
 
         samples: list[Sample] = []
         preflight_info: dict[str, dict] = {}
+        sequence = SequenceCounter()
         for name, kind, method, path, auth in endpoints:
             if args.bust and name in STATIC_ENDPOINTS:
                 print(f"NOTE {name}: static endpoint ignores --bust body", file=sys.stderr)
@@ -424,9 +506,9 @@ def main() -> int:
                 order = ["A", "B"] if rng.random() < 0.5 else ["B", "A"]
                 for which in order:
                     if which == "A":
-                        bench_once(client, *parse_base(a_url), method, path, token_a if auth == "jwt" else None, args.warmup, args.concurrency, args.bust)
+                        bench_once(client, *parse_base(a_url), method, path, token_a if auth == "jwt" else None, args.warmup, args.concurrency, args.bust, sequence.next())
                     else:
-                        bench_once(client, *parse_base(b_url), method, path, token_b if auth == "jwt" else None, args.warmup, args.concurrency, args.bust)
+                        bench_once(client, *parse_base(b_url), method, path, token_b if auth == "jwt" else None, args.warmup, args.concurrency, args.bust, sequence.next())
 
             a_host, a_port = parse_base(a_url)
             b_host, b_port = parse_base(b_url)
@@ -439,13 +521,13 @@ def main() -> int:
                     if which == "A":
                         rate, errors, bytes_per, latency = bench_once(
                             client, a_host, a_port, method, path, token_a if auth == "jwt" else None,
-                            args.seconds, args.concurrency, args.bust,
+                            args.seconds, args.concurrency, args.bust, sequence.next(),
                         )
                         a_values.append(rate)
                     else:
                         rate, errors, bytes_per, latency = bench_once(
                             client, b_host, b_port, method, path, token_b if auth == "jwt" else None,
-                            args.seconds, args.concurrency, args.bust,
+                            args.seconds, args.concurrency, args.bust, sequence.next(),
                         )
                         b_values.append(rate)
                     samples.append(
@@ -479,7 +561,7 @@ def main() -> int:
             a_mean, a_sd, a_lo, a_hi = summarize(a_values)
             b_mean, b_sd, b_lo, b_hi = summarize(b_values)
             ratio, r_lo, r_hi = paired_ratio(a_values, b_values)
-            resolved = "yes" if not (r_lo <= 1.0 <= r_hi) else "no"
+            resolved = "yes" if is_resolved(r_lo, r_hi) else "no"
             a_cv = a_sd / a_mean if a_mean else 0.0
             b_cv = b_sd / b_mean if b_mean else 0.0
             noisy = max(a_cv, b_cv) * 100.0 > args.cv_warn
@@ -512,6 +594,8 @@ def main() -> int:
 
         load_after = read_loadavg()
         commit, dirty = git_revision()
+        a_build = read_build_meta(args.a_dist)
+        b_build = read_build_meta(args.b_dist)
         noisy_rows = [r["endpoint"] for r in rows if r["noisy"]]
         multiplicity_note = (
             f"Per-endpoint 95% CIs are exploratory over {len(rows)} endpoints "
@@ -537,7 +621,10 @@ def main() -> int:
             "nproc": nproc,
             "load_before": load_before,
             "load_after": load_after,
-            "log_dir": str(log_dir),
+            "log_dir": str(log_dir) if args.log_dir else None,
+            "endpoints": [e[0] for e in endpoints],
+            "a_build": a_build,
+            "b_build": b_build,
             "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         }
 

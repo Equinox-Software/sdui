@@ -155,6 +155,8 @@ interface BackendApi {
     suspend fun agreements(): List<Agreement>
     suspend fun recordAgreement(signer: String): Agreement
     suspend fun contactSummary(customerId: String): ContactSummary
+    suspend fun contactSummaries(customerIds: List<String>): List<ContactSummary> =
+        customerIds.map { contactSummary(it) }
 
     // Packaging & shipping
     suspend fun boxTypes(): List<BoxType>

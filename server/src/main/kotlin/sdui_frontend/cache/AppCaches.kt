@@ -51,6 +51,7 @@ object AppCaches {
         "default" to AppCachePolicy(),
     )
 
+    @Volatile
     private var policies: Map<String, AppCachePolicy> = fromEnvironment()
 
     /** App id of a module name: "pos" -> "posapp"; null stays null. */

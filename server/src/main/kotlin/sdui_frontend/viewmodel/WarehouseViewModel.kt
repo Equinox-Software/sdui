@@ -28,7 +28,8 @@ data class WarehouseUiState(
 class WarehouseViewModel(private val api: BackendApi) : PageViewModel<WarehouseUiState> {
 
     override suspend fun uiState(input: PageInput, context: PageContext): WarehouseUiState {
-        val warehouse = input.stringOrNull("warehouse") ?: api.warehouseNames().first()
+        val warehouses = api.warehouseNames()
+        val warehouse = input.stringOrNull("warehouse") ?: warehouses.first()
         val username = context.username ?: "demo"
         if (input.has("create")) api.createPicking(warehouse)
         input.stringOrNull("claim")?.let { api.claimPicking(it, username) }
@@ -39,7 +40,7 @@ class WarehouseViewModel(private val api: BackendApi) : PageViewModel<WarehouseU
         val orders = api.pickingOrders(warehouse)
         return WarehouseUiState(
             warehouse = warehouse,
-            warehouses = api.warehouseNames(),
+            warehouses = warehouses,
             orders = orders,
             stock = api.stock(),
             pallets = api.pallets(),

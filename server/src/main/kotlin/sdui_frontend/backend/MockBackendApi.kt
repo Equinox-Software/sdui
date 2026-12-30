@@ -269,8 +269,7 @@ class MockBackendApi : BackendApi {
             id = "N-${++notificationCounter + 1}",
             title = title,
             body = body,
-            createdAt = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)
-                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'")),
+            createdAt = java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC).format(UTC_MINUTE_FORMATTER),
         )
         notificationList += notification
         // Bounded inbox: repeated actions must not grow the list (and every
@@ -781,7 +780,7 @@ class MockBackendApi : BackendApi {
     private val regularShiftMinutes = 8 * 60
 
     private fun timestamp(): String =
-        java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'"))
+        java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC).format(UTC_MINUTE_FORMATTER)
 
     private fun openShiftIndex(employeeId: String): Int =
         shiftHistory.indexOfLast { it.employeeId == employeeId && it.status != ShiftStatus.CLOSED }
@@ -893,14 +892,33 @@ class MockBackendApi : BackendApi {
 
     // --- Contracts info / packaging & shipping ---
 
-    override suspend fun contactSummary(customerId: String): ContactSummary = locked {
-        val customer = customerList.firstOrNull { it.id == customerId }
-            ?: return@locked ContactSummary(customerId, "Unknown", emptyList(), 0, emptyList(), emptyList())
-        val openInvoices = invoiceList.filter { it.customerId == customerId && it.status != InvoiceStatus.PAID }
-        val openTotal = openInvoices.sumOf { it.totalCents }
-        val deliveries = deliveryList.filter { it.customer == customer.name }
-        val agreements = agreementList.filter { it.signer == customer.name }.map { it.id }
-        ContactSummary(customerId, customer.name, openInvoices.map { it.id }, openTotal, deliveries.map { it.id }, agreements)
+    override suspend fun contactSummary(customerId: String): ContactSummary =
+        locked { contactSummariesLocked(listOf(customerId)).single() }
+
+    override suspend fun contactSummaries(customerIds: List<String>): List<ContactSummary> =
+        locked { contactSummariesLocked(customerIds) }
+
+    private fun contactSummariesLocked(customerIds: List<String>): List<ContactSummary> {
+        if (customerIds.isEmpty()) return emptyList()
+        val customersById = customerList.associateBy { it.id }
+        val openInvoices = invoiceList
+            .filter { it.status != InvoiceStatus.PAID }
+            .groupBy { it.customerId }
+        val deliveries = deliveryList.groupBy { it.customer }
+        val agreements = agreementList.groupBy { it.signer }
+        return customerIds.map { id ->
+            val customer = customersById[id]
+                ?: return@map ContactSummary(id, "Unknown", emptyList(), 0, emptyList(), emptyList())
+            val open = openInvoices[id].orEmpty()
+            ContactSummary(
+                id,
+                customer.name,
+                open.map { it.id },
+                open.sumOf { it.totalCents },
+                deliveries[customer.name].orEmpty().map { it.id },
+                agreements[customer.name].orEmpty().map { it.id },
+            )
+        }
     }
 
     private val shipmentList = mutableListOf<Shipment>()
@@ -985,3 +1003,6 @@ class MockBackendApi : BackendApi {
 
 /** Oldest notifications are dropped beyond this - keeps the demo inbox bounded. */
 private const val MAX_NOTIFICATIONS = 100
+
+private val UTC_MINUTE_FORMATTER: java.time.format.DateTimeFormatter =
+    java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'")

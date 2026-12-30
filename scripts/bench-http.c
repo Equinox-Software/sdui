@@ -2,15 +2,17 @@
  * Tiny keep-alive HTTP/1.1 load generator for scripts/bench-server.sh and
  * scripts/bench-ab.py.
  *
- * Usage: bench-http HOST PORT METHOD PATH TOKEN SECONDS CONCURRENCY [BUST]
+ * Usage: bench-http HOST PORT METHOD PATH TOKEN SECONDS [CONCURRENCY] [BUST] [BASE]
  *   TOKEN "-" means no Authorization header.
  *   BUST=1 sends a distinct body field {"_b":"<counter>"} on every request
- *   (globally unique across all workers), bypassing response/page caches so
- *   the render+serialize path is measured instead of the cache-hit path.
+ *   (globally unique across all workers when BASE is supplied), bypassing
+ *   response/page caches so the render+serialize path is measured instead of
+ *   the cache-hit path. BASE (optional, default 0) offsets the 16-digit body
+ *   counter so separate invocations never reuse the same body values.
  *
  * Prints one line:
  *   METHOD PATH: <req/s> req/s (<count> req, <errors> errors, <bytes> B/resp)
- *   p50=<us>us p95=<us>us p99=<us>us max=<us>us
+ *   p50=<us>us p95=<us>us p99=<us>us max=<us>us mean=<us>us
  *
  * Workers connect first, synchronize at a barrier, and only then start the
  * measurement window; each response latency is recorded for percentiles.
@@ -40,6 +42,7 @@ static int concurrency;
 static int bust = 0;
 static double seconds;
 static atomic_long total = 0, errors = 0, bytes_total = 0, request_seq = 0;
+static const long long BUST_MODULUS = 10000000000000000LL;
 static pthread_barrier_t ready_barrier, go_barrier;
 static long long start_ns, end_ns;
 
@@ -97,7 +100,7 @@ static int connect_socket(void) {
 }
 
 static char *build_request(size_t *len, char **digits_out) {
-    const char *body = bust ? "{\"_b\":\"0000000000\"}" : "{}";
+    const char *body = bust ? "{\"_b\":\"0000000000000000\"}" : "{}";
     char auth[4096] = "";
     if (token) {
         snprintf(auth, sizeof(auth), "Authorization: Bearer %s\r\n", token);
@@ -224,8 +227,8 @@ static void *worker(void *arg) {
 
     while (req && fd >= 0 && now_ns() < end_ns) {
         if (digits) {
-            long value = (long)(atomic_fetch_add(&request_seq, 1) % 10000000000L);
-            for (int i = 9; i >= 0; i--) {
+            long long value = (long long)atomic_fetch_add(&request_seq, 1) % BUST_MODULUS;
+            for (int i = 15; i >= 0; i--) {
                 digits[i] = (char)('0' + (int)(value % 10));
                 value /= 10;
             }
@@ -261,7 +264,7 @@ static int compare_u64(const void *a, const void *b) {
 
 int main(int argc, char **argv) {
     if (argc < 7) {
-        fprintf(stderr, "usage: %s HOST PORT METHOD PATH TOKEN SECONDS [CONCURRENCY] [BUST]\n", argv[0]);
+        fprintf(stderr, "usage: %s HOST PORT METHOD PATH TOKEN SECONDS [CONCURRENCY] [BUST] [BASE]\n", argv[0]);
         return 2;
     }
     host = argv[1];
@@ -272,6 +275,11 @@ int main(int argc, char **argv) {
     seconds = atof(argv[6]);
     concurrency = argc > 7 ? atoi(argv[7]) : 50;
     bust = argc > 8 && (strcmp(argv[8], "1") == 0 || strcmp(argv[8], "bust") == 0);
+    if (argc > 9) {
+        long long base = strtoll(argv[9], NULL, 10);
+        if (base < 0) base = 0;
+        atomic_store(&request_seq, base % BUST_MODULUS);
+    }
     if (concurrency < 1 || seconds <= 0) return 2;
 
     if (pthread_barrier_init(&ready_barrier, NULL, (unsigned)concurrency + 1) != 0 ||

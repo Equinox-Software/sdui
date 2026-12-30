@@ -15,6 +15,7 @@ import sdui_frontend.i18n.Messages
 import sdui_frontend.mvvm.PageContext
 import sdui_frontend.mvvm.PageInput
 import sdui_frontend.pages.posView
+import sdui_frontend.domain.ContactSummary
 import sdui_frontend.pages.revenueView
 import sdui_frontend.plugins.ServerInfo
 import sdui_frontend.plugins.pageJson
@@ -31,6 +32,44 @@ class ViewModelTest {
 
     private val messages: Messages = Messages.forLanguage(Language.EN)
     private fun context(username: String? = null) = PageContext(messages, username = username)
+
+    @Test
+    fun `InfoCenterViewModel batches contact summaries`() = runBlocking {
+        val api = MockBackendApi()
+        var singles = 0
+        var batches = 0
+        val counting = object : BackendApi by api {
+            override suspend fun contactSummary(customerId: String): ContactSummary {
+                singles++
+                return api.contactSummary(customerId)
+            }
+
+            override suspend fun contactSummaries(customerIds: List<String>): List<ContactSummary> {
+                batches++
+                return api.contactSummaries(customerIds)
+            }
+        }
+        val state = InfoCenterViewModel(counting).uiState(PageInput.Empty, context())
+        assertTrue(state.customers.isNotEmpty())
+        assertEquals(0, singles)
+        assertEquals(1, batches)
+        assertEquals(api.contactSummaries(api.customers().map { it.id }).sortedByDescending { it.openTotalCents }, state.customers)
+    }
+
+    @Test
+    fun `WarehouseViewModel reads warehouse names once`() = runBlocking {
+        val api = MockBackendApi()
+        var nameCalls = 0
+        val counting = object : BackendApi by api {
+            override suspend fun warehouseNames(): List<String> {
+                nameCalls++
+                return api.warehouseNames()
+            }
+        }
+        val state = WarehouseViewModel(counting).uiState(PageInput.Empty, context())
+        assertEquals(1, nameCalls)
+        assertEquals(state.warehouse, state.warehouses.first())
+    }
 
     // --- POS stack ---
 

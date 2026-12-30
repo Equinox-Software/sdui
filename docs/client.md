@@ -88,7 +88,9 @@ Flow:
   contract violation logs details and throws `SduiRequestException` with the
   calm message "The server sent a page this app cannot display..." and the
   request id. Themes use the same parse-once path with the embedded theme
-  schema (invalid themes are ignored like a missing theme).
+  schema (invalid themes are ignored like a missing theme). Outgoing JSON is
+  compact (`sduiJson.prettyPrint` is off) while decoding remains lenient and
+  ignores unknown keys.
 - **Error mapping** (`ensureOk`): `426` becomes `VersionMismatchException`
   (server/client API versions + message), other non-2xx become
   `SduiRequestException` (message from `BackendError`, request id from header

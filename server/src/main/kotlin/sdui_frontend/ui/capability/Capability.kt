@@ -24,7 +24,7 @@ data class CapabilityRequest(
     val id: String,
     val capability: Capability,
     val parameters: Map<String, String> = emptyMap(),
-    val resultKey: String? = null,
+    val resultKey: String = "capability-${capability.name.lowercase()}",
 )
 
 /** Component data for a page that offers capability requests to the user. */

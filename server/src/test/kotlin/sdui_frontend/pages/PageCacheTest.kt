@@ -18,6 +18,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import sdui_frontend.backend.BackendApi
+import sdui_frontend.security.authenticatedUserOrNull
 import sdui_frontend.backend.MockBackendApi
 import sdui_frontend.i18n.Language
 import sdui_frontend.i18n.language
@@ -312,6 +313,84 @@ class PageCacheTest {
             assertTrue(renderer.cacheSizeForTests() <= 8)
         }
         assertTrue(renderer.renderCountForTests() >= 40)
+    }
+
+    @Test
+    fun `page renderer retains hot entries across one generation rotation`() = testApplication {
+        val renderer = PageRenderer(MockBackendApi(), maxEntries = 4)
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/content/retain") {
+                    call.respondPageCached(renderer) {
+                        Text("value " + (call.pageData()["n"]?.toString() ?: "none"))
+                    }
+                }
+            }
+        }
+
+        suspend fun get(n: Int): String = client.post("/content/retain") {
+            contentType(ContentType.Application.Json)
+            setBody("""{"n":$n}""")
+        }.bodyAsText()
+
+        val v0 = get(0)
+        get(1)
+        assertEquals(v0, get(0))
+        assertEquals(2, renderer.renderCountForTests())
+        get(2) // rotates generation 0 -> previous
+        assertEquals(v0, get(0)) // still served from previous generation
+        assertEquals(3, renderer.renderCountForTests())
+        get(3)
+        get(4) // rotates again, dropping the old previous generation
+        assertEquals(v0, get(0)) // now a miss
+        assertEquals(6, renderer.renderCountForTests())
+        assertTrue(renderer.cacheSizeForTests() <= 4)
+    }
+
+    @Test
+    fun `page renderer cache key uses structured auth identity`() = testApplication {
+        val renderer = PageRenderer(MockBackendApi())
+        application {
+            install(ContentNegotiation) { json() }
+            routing {
+                post("/content/identity") {
+                    val header = call.request.headers["Authorization"]
+                    if (header != null) {
+                        val roles = when (header) {
+                            "roles-ab" -> setOf("a,b")
+                            "roles-a-b" -> setOf("a", "b")
+                            else -> setOf("same")
+                        }
+                        call.attributes.put(
+                            sdui_frontend.security.authenticatedUserKey,
+                            sdui_frontend.security.AuthenticatedUser("ana", roles, emptySet(), Long.MAX_VALUE),
+                        )
+                    }
+                    call.respondPageCached(renderer) {
+                        Text("roles=" + (call.authenticatedUserOrNull()?.roles?.toString() ?: "anon"))
+                    }
+                }
+            }
+        }
+
+        suspend fun get(header: String?): String = client.post("/content/identity") {
+            contentType(ContentType.Application.Json)
+            setBody("{}")
+            if (header != null) header("Authorization", header)
+        }.bodyAsText()
+
+        val anon = get(null)
+        val ab = get("roles-ab")
+        val aB = get("roles-a-b")
+        assertEquals(anon, get(null))
+        assertNotEquals(ab, aB)
+        assertEquals(3, renderer.renderCountForTests())
+        // Different raw headers with the same verified claims share the cached page.
+        val sameFirst = get("same-1")
+        assertNotEquals(ab, sameFirst)
+        assertEquals(sameFirst, get("same-2"))
+        assertEquals(4, renderer.renderCountForTests())
     }
 
     @Test
