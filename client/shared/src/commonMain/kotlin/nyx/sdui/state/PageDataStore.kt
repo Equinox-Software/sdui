@@ -34,8 +34,14 @@ class PageDataStore {
     fun entries(): Map<String, PageValue> = values.toMap()
 
     /** The request body for [keys] (all keys when null), already typed as JSON. */
-    fun snapshot(keys: Set<String>? = null): Map<String, JsonElement> =
-        values.filterKeys { keys == null || it in keys }.mapValues { it.value.toJson() }
+    fun snapshot(keys: Set<String>? = null): Map<String, JsonElement> {
+        val current = values
+        return buildMap {
+            current.forEach { (key, value) ->
+                if (keys == null || key in keys) put(key, value.toJson())
+            }
+        }
+    }
 
     fun clear() {
         values.clear()

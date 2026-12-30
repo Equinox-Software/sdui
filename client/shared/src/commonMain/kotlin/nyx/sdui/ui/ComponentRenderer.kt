@@ -54,7 +54,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import nyx.sdui.components.base.CAction
 import nyx.sdui.components.base.CStyle
@@ -468,7 +468,7 @@ private fun IslandComponent(component: Component, actions: ComponentActions, mod
 @Composable
 private fun TableComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
     val data = remember(component.data) {
-        component.data?.let { runCatching { Json.decodeFromJsonElement<TableData>(it) }.getOrNull() }
+        component.data?.let { runCatching { sduiJson.decodeFromJsonElement<TableData>(it) }.getOrNull() }
     } ?: return
     if (data.columns.isEmpty()) return
 
@@ -955,8 +955,7 @@ private fun Component.renderChildren(actions: ComponentActions) {
 
 @Composable
 private fun EditTextComponent(component: Component, actions: ComponentActions, modifier: Modifier) {
-    val defaultValue = component.data?.let { Json.decodeFromJsonElement<String>(it) }.orEmpty()
-    var text by rememberSaveable(component.id) { mutableStateOf(actions.pageValue(component.id) ?: defaultValue) }
+    var text by rememberSaveable(component.id) { mutableStateOf(actions.pageValue(component.id) ?: component.stringData()) }
     var touched by rememberSaveable(component.id) { mutableStateOf(false) }
     // Untouched prefilled fields must still be carried on submit (e.g. the
     // customer edit form); empty defaults need no report - absent reads as "".
@@ -973,7 +972,10 @@ private fun EditTextComponent(component: Component, actions: ComponentActions, m
             touched = true
         }
     }
-    val error = if (touched) component.validation?.errorFor(text) else null
+    val validation = component.validation
+    val error = remember(touched, text, validation) {
+        if (touched) validation?.errorFor(text) else null
+    }
     val errorText = error
     // A field can offer scanning itself: the server attaches a BARCODE_SCANNER
     // request (resultKey = field id), so the scan fills this field via page data.
@@ -1233,8 +1235,8 @@ private fun BadgeComponent(component: Component, modifier: Modifier) {
 
 @Composable
 private fun QrCodeComponent(component: Component, modifier: Modifier) {
-    val rows = component.stringData().split("/")
-    val columns = rows.maxOfOrNull { it.length } ?: 0
+    val rows = remember(component.data) { component.stringData().split("/") }
+    val columns = remember(rows) { rows.maxOfOrNull { it.length } ?: 0 }
     if (rows.isEmpty() || columns == 0) return
     val size = component.style?.width?.takeIf { it > 0 } ?: 200
 
@@ -1354,7 +1356,7 @@ private fun SignaturePad(component: Component, actions: ComponentActions, modifi
     }
 
     Column(modifier.applyStyle(component.style)) {
-        component.data?.let { Text(Json.decodeFromJsonElement<String>(it)) }
+        component.data?.takeUnless { it is JsonNull }?.let { Text(component.stringData()) }
         Canvas(
             Modifier
                 .testTag(component.id)
@@ -1405,11 +1407,15 @@ private fun SignaturePad(component: Component, actions: ComponentActions, modifi
 @Composable
 private fun ImageComponent(component: Component, modifier: Modifier) {
     val context = LocalPlatformContext.current
-    SubcomposeAsyncImage(
-        model = ImageRequest.Builder(context)
-            .data(component.stringData())
+    val url = component.stringData()
+    val model = remember(context, url) {
+        ImageRequest.Builder(context)
+            .data(url)
             .crossfade(true)
-            .build(),
+            .build()
+    }
+    SubcomposeAsyncImage(
+        model = model,
         loading = {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 ExpressiveLoadingIndicator(Modifier.size(40.dp))

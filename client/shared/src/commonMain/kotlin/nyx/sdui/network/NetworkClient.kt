@@ -18,7 +18,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 
 val sduiJson = Json {
-    prettyPrint = true
     isLenient = true
     ignoreUnknownKeys = true
 }

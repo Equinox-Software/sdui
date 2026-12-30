@@ -41,6 +41,13 @@ internal fun ImageViewerComponent(component: Component, modifier: Modifier) {
     var pan by remember(component.id) { mutableStateOf(Offset.Zero) }
     var viewport by remember(component.id) { mutableStateOf(IntSize.Zero) }
     val context = LocalPlatformContext.current
+    val url = component.stringData()
+    val model = remember(context, url) {
+        ImageRequest.Builder(context)
+            .data(url)
+            .crossfade(true)
+            .build()
+    }
 
     // The server may size the viewer; otherwise it gets a sensible default.
     val sized = if (component.style?.height == null) modifier.height(240.dp) else modifier
@@ -66,10 +73,7 @@ internal fun ImageViewerComponent(component: Component, modifier: Modifier) {
             },
     ) {
         SubcomposeAsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(component.stringData())
-                .crossfade(true)
-                .build(),
+            model = model,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             loading = {

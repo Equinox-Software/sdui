@@ -40,7 +40,9 @@ class PageDataStoreTest {
     fun `fromJson distinguishes strings from numbers and booleans`() {
         assertEquals(PageValue.Text("42"), PageValue.fromJson(JsonPrimitive("42")))
         assertEquals(PageValue.Number(42.0), PageValue.fromJson(JsonPrimitive(42)))
+        assertEquals(PageValue.Number(2.5), PageValue.fromJson(JsonPrimitive(2.5)))
         assertEquals(PageValue.Flag(true), PageValue.fromJson(JsonPrimitive(true)))
+        assertEquals(PageValue.Flag(false), PageValue.fromJson(JsonPrimitive(false)))
         assertEquals(PageValue.Text(""), PageValue.fromJson(JsonNull))
         assertEquals(PageValue.Raw(JsonArray(emptyList())), PageValue.fromJson(JsonArray(emptyList())))
     }

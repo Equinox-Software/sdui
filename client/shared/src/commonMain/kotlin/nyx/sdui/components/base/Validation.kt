@@ -14,7 +14,9 @@ data class Validation(
     val max: Double? = null,
     /** Shown instead of the built-in message when a rule fails. */
     val message: String? = null,
-)
+) {
+    internal val compiledPattern: Regex? by lazy { pattern?.let(::Regex) }
+}
 
 /**
  * The validation failure for [value], or null when it passes. Empty optional
@@ -24,7 +26,7 @@ fun Validation.errorFor(value: String): String? {
     if (value.isBlank()) return if (required) message ?: "Required" else null
     minLength?.let { if (value.length < it) return message ?: "At least $it characters" }
     maxLength?.let { if (value.length > it) return message ?: "At most $it characters" }
-    pattern?.let { if (!Regex(it).matches(value)) return message ?: "Invalid format" }
+    pattern?.let { if (!compiledPattern!!.matches(value)) return message ?: "Invalid format" }
     if (min != null || max != null) {
         val number = value.toDoubleOrNull() ?: return message ?: "Not a number"
         min?.let { if (number < it) return message ?: "Must be at least $it" }

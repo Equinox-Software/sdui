@@ -142,6 +142,33 @@ class ComponentRendererTest {
     }
 
     @Test
+    fun `edit text renders a prefilled value`() {
+        val actions = RecordingActions()
+        compose.setContent {
+            ComponentRenderer(
+                Component(id = "prefilled", type = ComponentType.EDIT_TEXT, data = JsonPrimitive("Ada")),
+                actions,
+            )
+        }
+        compose.onNodeWithText("Ada").assertIsDisplayed()
+    }
+
+    @Test
+    fun `edit text tolerates null data`() {
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "empty",
+                    type = ComponentType.EDIT_TEXT,
+                    data = kotlinx.serialization.json.JsonNull,
+                ),
+                RecordingActions(),
+            )
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
     fun `edit text mirrors values written from outside like a scan result`() {
         val data = androidx.compose.runtime.mutableStateMapOf<String, Any>()
         val actions = object : ComponentActions {
@@ -485,10 +512,26 @@ class ComponentRendererTest {
 
         val (id, json) = pageData!!
         assertEquals("signature", id)
+        assertTrue('\n' !in json, json)
         val data = kotlinx.serialization.json.Json.decodeFromString<nyx.sdui.components.base.SignatureData>(json)
         assertTrue(data.strokes.isNotEmpty())
         assertTrue(data.strokes.first().size > 1)
         assertTrue(data.strokes.first().all { it.x in 0f..1f && it.y in 0f..1f })
+    }
+
+    @Test
+    fun `signature pad renders its label data safely`() {
+        compose.setContent {
+            ComponentRenderer(
+                Component(
+                    id = "signature-label",
+                    type = ComponentType.SIGNATURE,
+                    data = JsonPrimitive("Sign here"),
+                ),
+                RecordingActions(),
+            )
+        }
+        compose.onNodeWithText("Sign here").assertIsDisplayed()
     }
 
     @Test

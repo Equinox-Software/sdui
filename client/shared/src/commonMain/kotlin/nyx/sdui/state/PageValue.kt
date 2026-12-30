@@ -65,9 +65,9 @@ sealed interface PageValue {
             is JsonNull -> Text("")
             is JsonPrimitive -> when {
                 element.isString -> Text(element.content)
-                element.content == "true" || element.content == "false" -> Flag(element.content == "true")
-                element.doubleOrNull != null -> Number(element.content.toDouble())
-                else -> Text(element.content)
+                element.content == "true" -> Flag(true)
+                element.content == "false" -> Flag(false)
+                else -> element.doubleOrNull?.let(::Number) ?: Text(element.content)
             }
 
             else -> Raw(element)

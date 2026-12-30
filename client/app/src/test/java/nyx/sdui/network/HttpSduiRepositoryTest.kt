@@ -92,6 +92,8 @@ class HttpSduiRepositoryTest {
         )
 
         assertEquals("page", component.id)
+        assertTrue(sentBody!!.isNotBlank())
+        assertTrue('\n' !in sentBody!!, sentBody)
         val body = Json.parseToJsonElement(sentBody!!).jsonObject
         assertEquals("value", body.getValue("field").jsonPrimitive.content)
         assertEquals(3, body.getValue("count").jsonPrimitive.content.toInt())

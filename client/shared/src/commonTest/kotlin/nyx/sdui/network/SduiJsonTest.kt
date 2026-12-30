@@ -27,6 +27,13 @@ class SduiJsonTest {
     }
 
     @Test
+    fun `outgoing json is compact`() {
+        val encoded = sduiJson.encodeToString(Payload("abc", 7))
+        assertEquals("""{"id":"abc","count":7}""", encoded)
+        assertEquals(-1, encoded.indexOf('\n'))
+    }
+
+    @Test
     fun `encoding and decoding round trips`() {
         val payload = Payload("abc", 7)
         assertEquals(payload, sduiJson.decodeFromString(sduiJson.encodeToString(payload)))

@@ -2,7 +2,9 @@ package nyx.sdui.components.base
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class ValidationTest {
 
@@ -27,6 +29,24 @@ class ValidationTest {
         val validation = Validation(pattern = "\\d+")
         assertEquals("Invalid format", validation.errorFor("12a"))
         assertNull(validation.errorFor("123"))
+    }
+
+    @Test
+    fun patternRegexIsCompiledOncePerValidation() {
+        val validation = Validation(pattern = "\\d+")
+        assertNull(validation.errorFor("123"))
+        val first = validation.compiledPattern
+        assertSame(first, validation.compiledPattern)
+        assertEquals("Invalid format", validation.errorFor("12a"))
+    }
+
+    @Test
+    fun invalidPatternOnlyFailsWhenPatternCheckRuns() {
+        val optional = Validation(pattern = "[")
+        assertNull(optional.errorFor(""))
+        val minLengthFirst = Validation(minLength = 5, pattern = "[")
+        assertEquals("At least 5 characters", minLengthFirst.errorFor("a"))
+        assertFails { Validation(pattern = "[").errorFor("a") }
     }
 
     @Test
