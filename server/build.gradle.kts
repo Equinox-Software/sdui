@@ -40,6 +40,8 @@ val generateBuildInfo = tasks.register("generateBuildInfo") {
 
 sourceSets {
     main {
+        kotlin.srcDir("../tabris/src/jvm/kotlin")
+        resources.srcDir("../tabris/resources")
         resources.srcDir(generateBuildInfo)
     }
 }
@@ -95,9 +97,13 @@ tasks.register<JavaExec>("swtPipeline") {
 }
 
 tasks.processResources {
-    // The protocol schemas live at the repository root (schema/) so the
-    // client and backend share the same files; bundle them in the server JAR.
+    // The protocol schemas live at the repository root (schema/) and the
+    // Tabris schema in tabris/schema/ so server and client share the exact
+    // files; bundle both under schema/ in the server JAR.
     from(rootProject.layout.projectDirectory.dir("../schema")) {
+        into("schema")
+    }
+    from(rootProject.layout.projectDirectory.dir("../tabris/schema")) {
         into("schema")
     }
 }

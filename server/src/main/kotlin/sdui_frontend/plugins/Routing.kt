@@ -293,11 +293,13 @@ fun Application.configureRouting(
             call.respond(theme)
         }
         get("/schema/{name}") {
-            val document = SduiSchemaDocument.fromFile(call.parameters["name"].orEmpty())
-            if (document == null) {
-                call.respond(HttpStatusCode.NotFound, BackendError(HttpStatusCode.NotFound, "Unknown schema."))
-            } else {
-                call.respondText(document.text, ContentType.parse("application/schema+json"))
+            val name = call.parameters["name"].orEmpty()
+            val document = SduiSchemaDocument.fromFile(name)
+            when {
+                document != null -> call.respondText(document.text, ContentType.parse("application/schema+json"))
+                name == nyx.tabris.schema.TabrisSchemaValidator.file ->
+                    call.respondText(nyx.tabris.schema.TabrisSchemaValidator.schemaText, ContentType.parse("application/schema+json"))
+                else -> call.respond(HttpStatusCode.NotFound, BackendError(HttpStatusCode.NotFound, "Unknown schema."))
             }
         }
         get<Profile> {

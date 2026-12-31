@@ -50,6 +50,7 @@ abstract class GenerateSduiSchemas : DefaultTask() {
         val files = sources.files
         val page = files.first { it.name == "sdui-page.schema.json" }.readText()
         val theme = files.first { it.name == "sdui-theme.schema.json" }.readText()
+        val tabrisUi = files.first { it.name == "tabris-ui.schema.json" }.readText()
         val target = outputDir.get().file("nyx/sdui/schema/SduiSchemas.kt").asFile
         target.parentFile.mkdirs()
         target.writeText(
@@ -69,13 +70,33 @@ abstract class GenerateSduiSchemas : DefaultTask() {
                 appendLine("}")
             }
         )
+        val tabrisTarget = outputDir.get().file("nyx/tabris/schema/TabrisSchemas.kt").asFile
+        tabrisTarget.parentFile.mkdirs()
+        tabrisTarget.writeText(
+            buildString {
+                appendLine("package nyx.tabris.schema")
+                appendLine()
+                appendLine("// Generated from tabris/schema/tabris-ui.schema.json by :shared:generateSduiSchemas.")
+                appendLine("// Do not edit; change tabris/schema/tabris-ui.schema.json instead.")
+                appendLine("internal object TabrisSchemas {")
+                appendLine("    val ui: String = listOf(")
+                tabrisUi.trim().lines().forEach { appendLine("        ${quote(it)},") }
+                appendLine("    ).joinToString(\"\\n\")")
+                appendLine("}")
+            }
+        )
     }
 }
 
 val schemaDir = layout.projectDirectory.dir("../../schema")
+val tabrisSchemaDir = layout.projectDirectory.dir("../../tabris/schema")
 val generatedSchemaDir = layout.buildDirectory.dir("generated/sdui/commonMain/kotlin")
 val generateSduiSchemas = tasks.register<GenerateSduiSchemas>("generateSduiSchemas") {
-    sources.from(schemaDir.file("sdui-page.schema.json"), schemaDir.file("sdui-theme.schema.json"))
+    sources.from(
+        schemaDir.file("sdui-page.schema.json"),
+        schemaDir.file("sdui-theme.schema.json"),
+        tabrisSchemaDir.file("tabris-ui.schema.json"),
+    )
     outputDir.set(generatedSchemaDir)
 }
 
@@ -111,6 +132,7 @@ kotlin {
     sourceSets {
         val commonMain = getByName("commonMain") {
             kotlin.srcDir(generatedSchemaDir)
+            kotlin.srcDir("../../tabris/src/commonMain/kotlin")
         }
         commonMain.dependencies {
             implementation(libs.json.schema.validator)

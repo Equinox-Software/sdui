@@ -20,6 +20,7 @@ canonical `$id` under
 | `sdui-user-profile.schema.json` | backend profile responses | backend tests |
 | `sdui-notification.schema.json` | `notification` SSE event data | schema tests |
 | `sdui-warehouse-event.schema.json` | `warehouse` SSE event data | schema tests |
+| `tabris-ui.schema.json` (`tabris/schema/`) | Tabris/SWT backend UI page/node tree | server pipeline (`SwtPipeline.convertJson`, served at `/schema/tabris-ui.schema.json`), shared client `TabrisSchemaValidator` (Android/desktop/iOS/web), tests |
 
 ## Page schema
 

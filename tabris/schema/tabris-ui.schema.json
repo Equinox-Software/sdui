@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Equinox-Software/sdui/main/tabris/schema/tabris-ui.schema.json",
+  "title": "Tabris/SWT backend UI definition",
+  "description": "JSON Schema Draft 2020-12 for a Tabris/SWT backend UI page tree (tabris-ui) accepted by the Tabris pipeline before it is compiled to native SDUI. A document is either a SwtNode tree or a SwtPage with a root node. Unknown properties are rejected so typos fail before rendering.",
+  "$comment": "Validated on the JVM server (networknt, Draft 2020-12) and on Android/desktop/web via the shared Kotlin client validator (json-schema-validator, SchemaType.DRAFT_2020_12).",
+  "oneOf": [
+    { "$ref": "#/$defs/SwtPage" },
+    { "$ref": "#/$defs/SwtNode" }
+  ],
+  "$defs": {
+    "nonNegativeInt": { "type": "integer", "minimum": 0 },
+    "positiveInt": { "type": "integer", "minimum": 1 },
+    "nullableString": { "type": ["string", "null"] },
+    "nullableInt": { "type": ["integer", "null"] },
+    "nullableNumber": { "type": ["number", "null"] },
+    "SwtKind": {
+      "type": "string",
+      "enum": [
+        "COMPOSITE",
+        "SHELL",
+        "GROUP",
+        "SCROLLED",
+        "LABEL",
+        "CLABEL",
+        "BUTTON",
+        "TEXT",
+        "COMBO",
+        "DATETIME",
+        "SCALE",
+        "SLIDER",
+        "SPINNER",
+        "PROGRESS",
+        "LIST",
+        "TABLE",
+        "TAB_FOLDER",
+        "TAB_ITEM",
+        "SEPARATOR",
+        "CANVAS",
+        "LINK"
+      ]
+    },
+    "SwtLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "enum": ["NONE", "GRID", "ROW", "FILL", "STACK", "FORM"] },
+        "numColumns": { "$ref": "#/$defs/positiveInt" },
+        "equalWidth": { "type": "boolean" },
+        "horizontal": { "type": "boolean" },
+        "wrap": { "type": "boolean" },
+        "fill": { "type": "boolean" },
+        "marginLeft": { "$ref": "#/$defs/nonNegativeInt" },
+        "marginRight": { "$ref": "#/$defs/nonNegativeInt" },
+        "marginTop": { "$ref": "#/$defs/nonNegativeInt" },
+        "marginBottom": { "$ref": "#/$defs/nonNegativeInt" },
+        "horizontalSpacing": { "$ref": "#/$defs/nonNegativeInt" },
+        "verticalSpacing": { "$ref": "#/$defs/nonNegativeInt" },
+        "topControlIndex": { "$ref": "#/$defs/nullableInt" }
+      }
+    },
+    "SwtLayoutData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "enum": ["NONE", "GRID", "ROW", "FORM"] },
+        "horizontalAlignment": { "$ref": "#/$defs/nullableInt" },
+        "verticalAlignment": { "$ref": "#/$defs/nullableInt" },
+        "grabHorizontal": { "type": "boolean" },
+        "grabVertical": { "type": "boolean" },
+        "horizontalSpan": { "$ref": "#/$defs/positiveInt" },
+        "verticalSpan": { "$ref": "#/$defs/positiveInt" },
+        "widthHint": { "$ref": "#/$defs/nullableInt" },
+        "heightHint": { "$ref": "#/$defs/nullableInt" },
+        "exclude": { "type": "boolean" },
+        "width": { "$ref": "#/$defs/nullableInt" },
+        "height": { "$ref": "#/$defs/nullableInt" }
+      }
+    },
+    "SwtPageAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "imageUrl": { "$ref": "#/$defs/nullableString" },
+        "visible": { "type": "boolean" },
+        "enabled": { "type": "boolean" },
+        "inMenu": { "type": "boolean" },
+        "route": { "$ref": "#/$defs/nullableString" },
+        "eventId": { "$ref": "#/$defs/nullableString" },
+        "download": { "$ref": "#/$defs/nullableString" },
+        "toast": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "SwtNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/SwtKind" },
+        "id": { "$ref": "#/$defs/nullableString" },
+        "text": { "type": "string" },
+        "style": { "type": "integer" },
+        "message": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "visible": { "type": "boolean" },
+        "tooltip": { "$ref": "#/$defs/nullableString" },
+        "items": { "type": "array", "items": { "type": "string" } },
+        "selectedIndex": { "type": "integer" },
+        "selection": { "type": "boolean" },
+        "value": { "$ref": "#/$defs/nullableNumber" },
+        "minimum": { "$ref": "#/$defs/nullableNumber" },
+        "maximum": { "$ref": "#/$defs/nullableNumber" },
+        "increment": { "$ref": "#/$defs/nullableNumber" },
+        "digits": { "$ref": "#/$defs/nullableInt" },
+        "date": { "$ref": "#/$defs/nullableString" },
+        "imageUrl": { "$ref": "#/$defs/nullableString" },
+        "imageWidth": { "$ref": "#/$defs/nullableInt" },
+        "imageHeight": { "$ref": "#/$defs/nullableInt" },
+        "width": { "$ref": "#/$defs/nullableInt" },
+        "height": { "$ref": "#/$defs/nullableInt" },
+        "foreground": { "$ref": "#/$defs/nullableInt" },
+        "background": { "$ref": "#/$defs/nullableInt" },
+        "fontSize": { "$ref": "#/$defs/nullableInt" },
+        "bold": { "type": "boolean" },
+        "italic": { "type": "boolean" },
+        "layout": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/SwtLayout" }
+          ]
+        },
+        "layoutData": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/SwtLayoutData" }
+          ]
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "hasSelectionListener": { "type": "boolean" },
+        "hasModifyListener": { "type": "boolean" },
+        "columns": { "type": "array", "items": { "type": "string" } },
+        "rows": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "string" } }
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SwtNode" }
+        }
+      }
+    },
+    "SwtPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root"],
+      "properties": {
+        "title": { "type": "string" },
+        "subtitle": { "$ref": "#/$defs/nullableString" },
+        "route": { "type": "string" },
+        "root": { "$ref": "#/$defs/SwtNode" },
+        "actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SwtPageAction" }
+        }
+      }
+    }
+  }
+}

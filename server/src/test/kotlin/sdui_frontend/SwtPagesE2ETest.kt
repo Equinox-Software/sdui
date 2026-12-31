@@ -83,4 +83,15 @@ class SwtPagesE2ETest {
         val missing = client.get("/content/swt/does-not-exist")
         assertEquals(HttpStatusCode.NotFound, missing.status)
     }
+
+    @Test
+    fun `tabris ui schema is served as a draft 2020-12 schema`() = testApplication {
+        application { module(deps) }
+        val response = client.get("/schema/tabris-ui.schema.json")
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertTrue(response.contentType()?.toString().orEmpty().contains("application/schema+json"))
+        val body = response.bodyAsText()
+        assertTrue(body.contains("\"https://json-schema.org/draft/2020-12/schema\""), body.take(200))
+        assertTrue(body.contains("tabris/schema/tabris-ui.schema.json"))
+    }
 }

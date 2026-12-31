@@ -9,8 +9,8 @@ import kotlin.test.assertTrue
 class SwtPipelineTest {
     private fun exampleSourceDir(): File {
         val candidates = listOf(
-            File("../examples/swt-tabris/garden/src"),
-            File("examples/swt-tabris/garden/src"),
+            File("../tabris/examples/garden/src"),
+            File("tabris/examples/garden/src"),
         )
         return candidates.firstOrNull { it.isDirectory } ?: error("example source dir not found")
     }

@@ -1,6 +1,6 @@
 # SWT / Tabris backend UI → native device pipeline
 
-The server ships a headless **SWT/Tabris compatibility runtime** and a compiler
+The `tabris/` folder ships a headless **SWT/Tabris compatibility runtime** and a compiler
 that turns backend-defined SWT/Tabris widget trees into the same SDUI page JSON
 the native Compose client renders on Android, desktop, iOS and web. A backend
 can keep writing Java SWT/Tabris pages (`AbstractPage.createContent`, widgets,
@@ -18,12 +18,15 @@ instead of a web view or a Java desktop frame.
 
 | Stage | Code |
 | --- | --- |
-| Headless SWT/Tabris API | `server/src/main/kotlin/org/eclipse/swt/`, `.../com/eclipsesource/tabris/ui/`, `.../org/eclipse/osgi/util/NLS.kt` |
-| Neutral tree and reflection adapter | `server/src/main/kotlin/sdui_frontend/swtbridge/SwtModel.kt` |
-| Layout/widget compiler to SDUI | `server/src/main/kotlin/sdui_frontend/swtbridge/SwtToSdui.kt` |
-| Stateful request runtime (inputs + listeners) | `server/src/main/kotlin/sdui_frontend/swtbridge/SwtRuntime.kt` |
-| Java source / JSON CLI pipeline | `server/src/main/kotlin/sdui_frontend/swtbridge/SwtPipeline.kt`, `scripts/swt-tabris-pipeline.sh` |
-| Demo page, generated page store and routes | `server/src/main/kotlin/sdui_frontend/swtbridge/SwtPages.kt`, `/content/swt`, `/content/swt/{name}` |
+| Headless SWT/Tabris API | `tabris/src/jvm/kotlin/org/eclipse/swt/`, `.../com/eclipsesource/tabris/ui/`, `.../org/eclipse/osgi/util/NLS.kt` |
+| Neutral tree and reflection adapter | `tabris/src/jvm/kotlin/sdui_frontend/swtbridge/SwtModel.kt` |
+| Layout/widget compiler to SDUI | `tabris/src/jvm/kotlin/sdui_frontend/swtbridge/SwtToSdui.kt` |
+| Stateful request runtime (inputs + listeners) | `tabris/src/jvm/kotlin/sdui_frontend/swtbridge/SwtRuntime.kt` |
+| Java source / JSON CLI pipeline | `tabris/src/jvm/kotlin/sdui_frontend/swtbridge/SwtPipeline.kt`, `scripts/swt-tabris-pipeline.sh` |
+| Demo page, generated page store and routes | `tabris/src/jvm/kotlin/sdui_frontend/swtbridge/SwtPages.kt`, `/content/swt`, `/content/swt/{name}` |
+| JSON Schema 2020-12 contract | `tabris/schema/tabris-ui.schema.json` (`GET /schema/tabris-ui.schema.json`) |
+| Server Draft 2020-12 validator | `tabris/src/jvm/kotlin/nyx/tabris/schema/TabrisSchemaValidator.kt` (networknt) |
+| Shared/Android Draft 2020-12 validator | `tabris/src/commonMain/kotlin/nyx/tabris/schema/TabrisSchemaValidator.kt` (optimumcode, compiled into `client/shared`) |
 
 ## Quick start
 
@@ -31,13 +34,13 @@ Compile the example Tabris page and install the generated page into the server:
 
 ```bash
 ./scripts/swt-tabris-pipeline.sh \
-  --source examples/swt-tabris/garden/src \
-  --out server/src/main/resources/swt-pages \
+  --source tabris/examples/garden/src \
+  --out tabris/resources/swt-pages \
   --lang en
 # plant  swt/plant  Garden plants
 ```
 
-`examples/swt-tabris/garden/src/com/example/garden/PlantPage.java` is ordinary
+`tabris/examples/garden/src/com/example/garden/PlantPage.java` is ordinary
 Tabris/SWT Java: it extends `AbstractPage`, sets `GridLayout`, creates
 `Label`, `Text`, `Combo`, `Button`, `ProgressBar` widgets and loads texts with
 `Messages extends NLS` from `messages.properties` / `messages_de.properties`.
@@ -51,7 +54,7 @@ snapshot):
 ```
 
 Serve generated pages on the server:
-- Bundled pages live in `server/src/main/resources/swt-pages/<name>.json` and
+- Bundled pages live in `tabris/resources/swt-pages/<name>.json` and
   are served at `/content/swt/<name>` (the example is `/content/swt/plant`).
 - Point `SDUI_SWT_PAGES_DIR` at a directory of `<name>.json` files to serve
   freshly generated pages without rebuilding the server.
@@ -68,6 +71,26 @@ same page JSON can be rendered in the deterministic previews:
 ```bash
 python3 scripts/preview-ui.py --label swt --only swt --sizes 390x1600,1280x1000
 ```
+
+## JSON Schema 2020-12
+
+Tabris UI definitions are also a first-class JSON Schema Draft 2020-12
+contract (`tabris/schema/tabris-ui.schema.json`) covering `SwtPage`,
+`SwtNode`, layouts, layout data and page actions.
+
+- **Server:** `tabris/src/jvm/kotlin/...` is compiled into the server build and
+  `SwtPipeline.convertJson` calls `TabrisSchemaValidator.requireValid(text)`
+  (networknt `SpecVersion.V202012`) before parsing a tree JSON. The schema is
+  bundled into resources and served at `GET /schema/tabris-ui.schema.json`.
+- **Android app / shared client:** `client/shared` compiles
+  `tabris/src/commonMain/kotlin` and embeds the same schema through
+  `generateSduiSchemas`; `nyx.tabris.schema.TabrisSchemaValidator` uses
+  optimumcode `SchemaType.DRAFT_2020_12` on Android, desktop, iOS and web.
+  The Android app inherits it through `client/shared`, and every
+  Tabris-generated SDUI page is additionally validated against the embedded
+  Draft 2020-12 SDUI page schema by `SduiSchemaValidator` before rendering.
+
+The folder layout is documented in [tabris/README.md](../tabris/README.md).
 
 ## Three ways to feed it
 

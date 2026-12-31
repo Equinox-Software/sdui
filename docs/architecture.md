@@ -7,6 +7,7 @@ SDUI (server-driven UI) is a monorepo with three independent Gradle builds:
 | `client/` | Kotlin Multiplatform Compose client: `shared/` is the UI and protocol logic, `app/` the Android application | Android, desktop JVM, iOS, web (wasmJs) | unit + Robolectric + desktop + instrumented Android |
 | `server/` | Ktor server that turns backend data into SDUI page trees and serves auth, themes, schemas and live streams | JVM 21 (Vercel, Docker, multi-instance behind Caddy) | unit + Ktor `testApplication` E2E |
 | `backend/` | Ktor + MongoDB backend with JWT auth and profile storage | JVM 21 | unit + Ktor `testApplication` E2E |
+| `tabris/` | Shared Tabris/SWT backend-UI runtime, native bridge, Draft 2020-12 schema and validators (compiled into `server/` and `client/shared/`) | JVM server + KMP client | server tests + shared/Android tests |
 
 The wire format between `server` and `client` is defined by JSON Schema in
 [`schema/`](../schema); see [schema.md](schema.md). The client can also run on

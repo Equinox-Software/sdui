@@ -10,6 +10,7 @@ import org.eclipse.swt.widgets.Shell
 import sdui_frontend.plugins.pageJson
 import sdui_frontend.schema.SduiSchemaDocument
 import sdui_frontend.ui.component.AppComponent
+import nyx.tabris.schema.TabrisSchemaValidator
 import java.io.File
 import java.lang.reflect.Modifier
 import java.net.URLClassLoader
@@ -53,6 +54,7 @@ object SwtPipeline {
 
     fun convertJson(input: File, route: String? = null, title: String? = null): String {
         val text = input.readText()
+        TabrisSchemaValidator.requireValid(text)
         val element = lenient.parseToJsonElement(text)
         val obj = element as? kotlinx.serialization.json.JsonObject
         if (obj != null && "root" in obj) {
