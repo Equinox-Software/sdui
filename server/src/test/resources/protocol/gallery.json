@@ -3,14 +3,15 @@
     "type": "SCROLL_VERTICAL",
     "style": {
         "padding": [
+            12,
             16,
-            16,
-            16,
+            12,
             16
         ],
         "width": -1,
-        "spacing": 14
+        "spacing": 16
     },
+    "title": "Component gallery",
     "refreshSeconds": 60,
     "cacheSeconds": 300,
     "children": [
@@ -19,50 +20,84 @@
             "type": "BOX",
             "style": {
                 "padding": [
-                    24,
-                    24,
-                    24,
-                    24
+                    20,
+                    20,
+                    20,
+                    20
                 ],
-                "color": 4278217069,
+                "color": 4292407022,
                 "width": -1,
-                "corner": 24
+                "corner": 28
             },
             "children": [
                 {
-                    "id": "vertical-2",
-                    "type": "VERTICAL",
+                    "id": "horizontal-2",
+                    "type": "HORIZONTAL",
                     "style": {
-                        "spacing": 4
+                        "width": -1,
+                        "spacing": 14
                     },
                     "children": [
                         {
-                            "id": "text-3",
-                            "type": "TEXT",
+                            "id": "box-3",
+                            "type": "BOX",
                             "style": {
-                                "color": 4294967295,
-                                "fontSize": 27,
-                                "bold": true
+                                "color": 4278217069,
+                                "width": 54,
+                                "height": 54,
+                                "corner": 18,
+                                "center": true
                             },
-                            "data": "Component gallery",
-                            "children": []
+                            "children": [
+                                {
+                                    "id": "text-4",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4294967295,
+                                        "fontSize": 25
+                                    },
+                                    "data": "🎛️",
+                                    "children": []
+                                }
+                            ]
                         },
                         {
-                            "id": "text-4",
-                            "type": "TEXT",
+                            "id": "vertical-5",
+                            "type": "VERTICAL",
                             "style": {
-                                "color": 3657433087,
-                                "fontSize": 14
+                                "spacing": 4,
+                                "weight": 1.0
                             },
-                            "data": "Every widget the protocol offers, live from the server.",
-                            "children": []
+                            "children": [
+                                {
+                                    "id": "text-6",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4280032031,
+                                        "fontSize": 24,
+                                        "bold": true
+                                    },
+                                    "data": "Component gallery",
+                                    "children": []
+                                },
+                                {
+                                    "id": "text-7",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4284636017,
+                                        "fontSize": 13
+                                    },
+                                    "data": "Every widget the protocol offers, live from the server.",
+                                    "children": []
+                                }
+                            ]
                         }
                     ]
                 }
             ]
         },
         {
-            "id": "text-5",
+            "id": "text-8",
             "type": "TEXT",
             "style": {
                 "color": 4284636017,
@@ -72,24 +107,46 @@
             "children": []
         },
         {
-            "id": "text-6",
-            "type": "TEXT",
+            "id": "horizontal-9",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Inputs & validation",
-            "children": []
+            "children": [
+                {
+                    "id": "box-10",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-11",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Inputs & validation",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "vertical-7",
+            "id": "vertical-12",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -100,8 +157,8 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
@@ -120,13 +177,13 @@
                     "children": []
                 },
                 {
-                    "id": "badge-8",
+                    "id": "badge-13",
                     "type": "BADGE",
                     "data": "✨ SDUI",
                     "children": []
                 },
                 {
-                    "id": "text-9",
+                    "id": "text-14",
                     "type": "TEXT",
                     "style": {
                         "color": 4284636017,
@@ -136,7 +193,7 @@
                     "children": []
                 },
                 {
-                    "id": "text-10",
+                    "id": "text-15",
                     "type": "TEXT",
                     "style": {
                         "color": 4284895396,
@@ -167,7 +224,7 @@
                     "children": []
                 },
                 {
-                    "id": "text-11",
+                    "id": "text-16",
                     "type": "TEXT",
                     "style": {
                         "color": 4284895396,
@@ -181,24 +238,46 @@
             ]
         },
         {
-            "id": "text-12",
-            "type": "TEXT",
+            "id": "horizontal-17",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Toggles",
-            "children": []
+            "children": [
+                {
+                    "id": "box-18",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-19",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Toggles",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "vertical-13",
+            "id": "vertical-20",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -209,8 +288,8 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
@@ -228,7 +307,7 @@
                     "children": []
                 },
                 {
-                    "id": "text-14",
+                    "id": "text-21",
                     "type": "TEXT",
                     "style": {
                         "color": 4284636017,
@@ -238,13 +317,13 @@
                     "children": []
                 },
                 {
-                    "id": "conditional-15",
+                    "id": "conditional-22",
                     "type": "BOX",
                     "visibleWhen": "gallery-agree",
                     "visibleEquals": "true",
                     "children": [
                         {
-                            "id": "text-16",
+                            "id": "text-23",
                             "type": "TEXT",
                             "style": {
                                 "color": 4281236786,
@@ -259,24 +338,46 @@
             ]
         },
         {
-            "id": "text-17",
-            "type": "TEXT",
+            "id": "horizontal-24",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Choice, chips & slider",
-            "children": []
+            "children": [
+                {
+                    "id": "box-25",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-26",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Choice, chips & slider",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "vertical-18",
+            "id": "vertical-27",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -287,8 +388,8 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
@@ -343,7 +444,7 @@
             ]
         },
         {
-            "id": "vertical-19",
+            "id": "vertical-28",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -354,8 +455,8 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
@@ -375,7 +476,7 @@
                     "children": []
                 },
                 {
-                    "id": "text-20",
+                    "id": "text-29",
                     "type": "TEXT",
                     "style": {
                         "color": 4284895396,
@@ -389,24 +490,46 @@
             ]
         },
         {
-            "id": "text-21",
-            "type": "TEXT",
+            "id": "horizontal-30",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Composite: bulk editor",
-            "children": []
+            "children": [
+                {
+                    "id": "box-31",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-32",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Composite: bulk editor",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "text-22",
+            "id": "text-33",
             "type": "TEXT",
             "style": {
                 "color": 4284636017,
@@ -416,7 +539,7 @@
             "children": []
         },
         {
-            "id": "vertical-23",
+            "id": "vertical-34",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -427,12 +550,12 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "button-24",
+                    "id": "button-35",
                     "type": "BUTTON",
                     "action": {
                         "payload": {},
@@ -646,7 +769,7 @@
                     "style": {
                         "color": 4284895396,
                         "width": -1,
-                        "fontSize": 16,
+                        "fontSize": 15,
                         "bold": true,
                         "corner": 16
                     },
@@ -654,7 +777,7 @@
                     "children": []
                 },
                 {
-                    "id": "horizontal-25",
+                    "id": "horizontal-36",
                     "type": "HORIZONTAL",
                     "style": {
                         "width": -1,
@@ -662,7 +785,7 @@
                     },
                     "children": [
                         {
-                            "id": "text-26",
+                            "id": "text-37",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284895396,
@@ -673,7 +796,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-27",
+                            "id": "text-38",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284895396,
@@ -684,7 +807,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-28",
+                            "id": "text-39",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284895396,
@@ -699,24 +822,46 @@
             ]
         },
         {
-            "id": "text-29",
-            "type": "TEXT",
+            "id": "horizontal-40",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Media",
-            "children": []
+            "children": [
+                {
+                    "id": "box-41",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-42",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Media",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "vertical-30",
+            "id": "vertical-43",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -727,12 +872,12 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "text-31",
+                    "id": "text-44",
                     "type": "TEXT",
                     "style": {
                         "color": 4284636017,
@@ -751,19 +896,19 @@
                     "label": "Media",
                     "children": [
                         {
-                            "id": "swiper-image-32",
+                            "id": "swiper-image-45",
                             "type": "IMAGE",
                             "data": "https://picsum.photos/seed/gallery-1/900/600",
                             "children": []
                         },
                         {
-                            "id": "swiper-image-33",
+                            "id": "swiper-image-46",
                             "type": "IMAGE",
                             "data": "https://picsum.photos/seed/gallery-2/900/600",
                             "children": []
                         },
                         {
-                            "id": "swiper-image-34",
+                            "id": "swiper-image-47",
                             "type": "IMAGE",
                             "data": "https://picsum.photos/seed/gallery-3/900/600",
                             "children": []
@@ -773,7 +918,7 @@
             ]
         },
         {
-            "id": "vertical-35",
+            "id": "vertical-48",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -784,12 +929,12 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "text-36",
+                    "id": "text-49",
                     "type": "TEXT",
                     "style": {
                         "color": 4284636017,
@@ -799,7 +944,7 @@
                     "children": []
                 },
                 {
-                    "id": "image-37",
+                    "id": "image-50",
                     "type": "IMAGE_VIEWER",
                     "style": {
                         "width": -1,
@@ -811,24 +956,46 @@
             ]
         },
         {
-            "id": "text-38",
-            "type": "TEXT",
+            "id": "horizontal-51",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Signature",
-            "children": []
+            "children": [
+                {
+                    "id": "box-52",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-53",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Signature",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "vertical-39",
+            "id": "vertical-54",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -839,12 +1006,12 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "text-40",
+                    "id": "text-55",
                     "type": "TEXT",
                     "style": {
                         "color": 4284636017,
@@ -864,24 +1031,46 @@
             ]
         },
         {
-            "id": "text-41",
-            "type": "TEXT",
+            "id": "horizontal-56",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Horizontal strip",
-            "children": []
+            "children": [
+                {
+                    "id": "box-57",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-58",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Horizontal strip",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "vertical-42",
+            "id": "vertical-59",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -892,12 +1081,12 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "text-43",
+                    "id": "text-60",
                     "type": "TEXT",
                     "style": {
                         "color": 4284636017,
@@ -907,7 +1096,7 @@
                     "children": []
                 },
                 {
-                    "id": "scroll_horizontal-44",
+                    "id": "scroll_horizontal-61",
                     "type": "SCROLL_HORIZONTAL",
                     "style": {
                         "width": -1,
@@ -915,7 +1104,7 @@
                     },
                     "children": [
                         {
-                            "id": "box-45",
+                            "id": "box-62",
                             "type": "BOX",
                             "style": {
                                 "color": 4278217069,
@@ -926,7 +1115,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-46",
+                                    "id": "text-63",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -939,7 +1128,7 @@
                             ]
                         },
                         {
-                            "id": "box-47",
+                            "id": "box-64",
                             "type": "BOX",
                             "style": {
                                 "color": 4284895396,
@@ -950,7 +1139,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-48",
+                                    "id": "text-65",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -963,7 +1152,7 @@
                             ]
                         },
                         {
-                            "id": "box-49",
+                            "id": "box-66",
                             "type": "BOX",
                             "style": {
                                 "color": 4278217069,
@@ -974,7 +1163,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-50",
+                                    "id": "text-67",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -987,7 +1176,7 @@
                             ]
                         },
                         {
-                            "id": "box-51",
+                            "id": "box-68",
                             "type": "BOX",
                             "style": {
                                 "color": 4284895396,
@@ -998,7 +1187,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-52",
+                                    "id": "text-69",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -1011,7 +1200,7 @@
                             ]
                         },
                         {
-                            "id": "box-53",
+                            "id": "box-70",
                             "type": "BOX",
                             "style": {
                                 "color": 4278217069,
@@ -1022,7 +1211,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-54",
+                                    "id": "text-71",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -1035,7 +1224,7 @@
                             ]
                         },
                         {
-                            "id": "box-55",
+                            "id": "box-72",
                             "type": "BOX",
                             "style": {
                                 "color": 4284895396,
@@ -1046,7 +1235,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-56",
+                                    "id": "text-73",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -1059,7 +1248,7 @@
                             ]
                         },
                         {
-                            "id": "box-57",
+                            "id": "box-74",
                             "type": "BOX",
                             "style": {
                                 "color": 4278217069,
@@ -1070,7 +1259,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-58",
+                                    "id": "text-75",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -1083,7 +1272,7 @@
                             ]
                         },
                         {
-                            "id": "box-59",
+                            "id": "box-76",
                             "type": "BOX",
                             "style": {
                                 "color": 4284895396,
@@ -1094,7 +1283,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-60",
+                                    "id": "text-77",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -1107,7 +1296,7 @@
                             ]
                         },
                         {
-                            "id": "box-61",
+                            "id": "box-78",
                             "type": "BOX",
                             "style": {
                                 "color": 4278217069,
@@ -1118,7 +1307,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-62",
+                                    "id": "text-79",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -1131,7 +1320,7 @@
                             ]
                         },
                         {
-                            "id": "box-63",
+                            "id": "box-80",
                             "type": "BOX",
                             "style": {
                                 "color": 4284895396,
@@ -1142,7 +1331,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-64",
+                                    "id": "text-81",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -1155,7 +1344,7 @@
                             ]
                         },
                         {
-                            "id": "box-65",
+                            "id": "box-82",
                             "type": "BOX",
                             "style": {
                                 "color": 4278217069,
@@ -1166,7 +1355,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-66",
+                                    "id": "text-83",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -1179,7 +1368,7 @@
                             ]
                         },
                         {
-                            "id": "box-67",
+                            "id": "box-84",
                             "type": "BOX",
                             "style": {
                                 "color": 4284895396,
@@ -1190,7 +1379,7 @@
                             },
                             "children": [
                                 {
-                                    "id": "text-68",
+                                    "id": "text-85",
                                     "type": "TEXT",
                                     "style": {
                                         "color": 4294967295,
@@ -1207,24 +1396,46 @@
             ]
         },
         {
-            "id": "text-69",
-            "type": "TEXT",
+            "id": "horizontal-86",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Data display",
-            "children": []
+            "children": [
+                {
+                    "id": "box-87",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-88",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Data display",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "vertical-70",
+            "id": "vertical-89",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -1235,12 +1446,12 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "progress-71",
+                    "id": "progress-90",
                     "type": "PROGRESS",
                     "style": {
                         "width": -1
@@ -1249,7 +1460,7 @@
                     "children": []
                 },
                 {
-                    "id": "spacer-72",
+                    "id": "spacer-91",
                     "type": "SPACER",
                     "style": {
                         "height": 12
@@ -1258,7 +1469,7 @@
                     "children": []
                 },
                 {
-                    "id": "text-73",
+                    "id": "text-92",
                     "type": "TEXT",
                     "style": {
                         "color": 4280032031,
@@ -1269,7 +1480,7 @@
                     "children": []
                 },
                 {
-                    "id": "chart-74",
+                    "id": "chart-93",
                     "type": "CHART",
                     "style": {
                         "width": -1
@@ -1279,7 +1490,7 @@
                     "children": []
                 },
                 {
-                    "id": "text-75",
+                    "id": "text-94",
                     "type": "TEXT",
                     "style": {
                         "color": 4280032031,
@@ -1290,7 +1501,7 @@
                     "children": []
                 },
                 {
-                    "id": "chart-76",
+                    "id": "chart-95",
                     "type": "CHART",
                     "style": {
                         "width": -1
@@ -1300,7 +1511,7 @@
                     "children": []
                 },
                 {
-                    "id": "text-77",
+                    "id": "text-96",
                     "type": "TEXT",
                     "style": {
                         "color": 4280032031,
@@ -1311,7 +1522,7 @@
                     "children": []
                 },
                 {
-                    "id": "chart-78",
+                    "id": "chart-97",
                     "type": "CHART",
                     "style": {
                         "width": -1
@@ -1321,7 +1532,7 @@
                     "children": []
                 },
                 {
-                    "id": "text-79",
+                    "id": "text-98",
                     "type": "TEXT",
                     "style": {
                         "color": 4280032031,
@@ -1332,7 +1543,7 @@
                     "children": []
                 },
                 {
-                    "id": "chart-80",
+                    "id": "chart-99",
                     "type": "CHART",
                     "style": {
                         "width": -1
@@ -1344,7 +1555,7 @@
             ]
         },
         {
-            "id": "vertical-81",
+            "id": "vertical-100",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -1355,12 +1566,12 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "text-82",
+                    "id": "text-101",
                     "type": "TEXT",
                     "style": {
                         "color": 4280032031,
@@ -1371,7 +1582,7 @@
                     "children": []
                 },
                 {
-                    "id": "qr-83",
+                    "id": "qr-102",
                     "type": "QR_CODE",
                     "style": {
                         "width": 200,
@@ -1383,7 +1594,7 @@
             ]
         },
         {
-            "id": "vertical-84",
+            "id": "vertical-103",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -1394,12 +1605,12 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "text-85",
+                    "id": "text-104",
                     "type": "TEXT",
                     "style": {
                         "color": 4280032031,
@@ -1410,7 +1621,7 @@
                     "children": []
                 },
                 {
-                    "id": "map-86",
+                    "id": "map-105",
                     "type": "MAP_TRAIL",
                     "style": {
                         "width": -1
@@ -1421,24 +1632,46 @@
             ]
         },
         {
-            "id": "text-87",
-            "type": "TEXT",
+            "id": "horizontal-106",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Islands",
-            "children": []
+            "children": [
+                {
+                    "id": "box-107",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-108",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Islands",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "text-88",
+            "id": "text-109",
             "type": "TEXT",
             "style": {
                 "color": 4284636017,
@@ -1448,7 +1681,7 @@
             "children": []
         },
         {
-            "id": "island-89",
+            "id": "island-110",
             "type": "ISLAND",
             "style": {
                 "width": -1
@@ -1459,24 +1692,46 @@
             "children": []
         },
         {
-            "id": "text-90",
-            "type": "TEXT",
+            "id": "horizontal-111",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Drag board",
-            "children": []
+            "children": [
+                {
+                    "id": "box-112",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-113",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Drag board",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "text-91",
+            "id": "text-114",
             "type": "TEXT",
             "style": {
                 "color": 4284636017,
@@ -1486,7 +1741,7 @@
             "children": []
         },
         {
-            "id": "draggable-92",
+            "id": "draggable-115",
             "type": "DRAGGABLE",
             "style": {
                 "color": 4293451512,
@@ -1496,7 +1751,7 @@
             },
             "children": [
                 {
-                    "id": "box-93",
+                    "id": "box-116",
                     "type": "BOX",
                     "style": {
                         "color": 4284895396,
@@ -1507,7 +1762,7 @@
                     },
                     "children": [
                         {
-                            "id": "text-94",
+                            "id": "text-117",
                             "type": "TEXT",
                             "style": {
                                 "color": 4294967295,
@@ -1520,7 +1775,7 @@
                     ]
                 },
                 {
-                    "id": "box-95",
+                    "id": "box-118",
                     "type": "BOX",
                     "style": {
                         "color": 4278217069,
@@ -1531,7 +1786,7 @@
                     },
                     "children": [
                         {
-                            "id": "text-96",
+                            "id": "text-119",
                             "type": "TEXT",
                             "style": {
                                 "color": 4294967295,
@@ -1544,7 +1799,7 @@
                     ]
                 },
                 {
-                    "id": "box-97",
+                    "id": "box-120",
                     "type": "BOX",
                     "style": {
                         "color": 4287257088,
@@ -1555,7 +1810,7 @@
                     },
                     "children": [
                         {
-                            "id": "text-98",
+                            "id": "text-121",
                             "type": "TEXT",
                             "style": {
                                 "color": 4294967295,
@@ -1570,24 +1825,46 @@
             ]
         },
         {
-            "id": "text-99",
-            "type": "TEXT",
+            "id": "horizontal-122",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Data table",
-            "children": []
+            "children": [
+                {
+                    "id": "box-123",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-124",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Data table",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "text-100",
+            "id": "text-125",
             "type": "TEXT",
             "style": {
                 "color": 4284636017,
@@ -1597,7 +1874,7 @@
             "children": []
         },
         {
-            "id": "table-101",
+            "id": "table-126",
             "type": "TABLE",
             "style": {
                 "width": -1
@@ -1697,7 +1974,7 @@
             "children": []
         },
         {
-            "id": "text-102",
+            "id": "text-127",
             "type": "TEXT",
             "style": {
                 "color": 4284636017,
@@ -1708,24 +1985,46 @@
             "children": []
         },
         {
-            "id": "text-103",
-            "type": "TEXT",
+            "id": "horizontal-128",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Responsive grid",
-            "children": []
+            "children": [
+                {
+                    "id": "box-129",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-130",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Responsive grid",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "text-104",
+            "id": "text-131",
             "type": "TEXT",
             "style": {
                 "color": 4284636017,
@@ -1735,7 +2034,7 @@
             "children": []
         },
         {
-            "id": "grid-105",
+            "id": "grid-132",
             "type": "GRID",
             "style": {
                 "width": -1,
@@ -1744,7 +2043,7 @@
             "data": "2:3:4",
             "children": [
                 {
-                    "id": "vertical-106",
+                    "id": "vertical-133",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
@@ -1755,12 +2054,12 @@
                         ],
                         "color": 4294242298,
                         "width": -1,
-                        "corner": 16,
+                        "corner": 18,
                         "spacing": 6
                     },
                     "children": [
                         {
-                            "id": "text-107",
+                            "id": "text-134",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1770,7 +2069,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-108",
+                            "id": "text-135",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1783,7 +2082,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-109",
+                    "id": "vertical-136",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
@@ -1794,12 +2093,12 @@
                         ],
                         "color": 4294242298,
                         "width": -1,
-                        "corner": 16,
+                        "corner": 18,
                         "spacing": 6
                     },
                     "children": [
                         {
-                            "id": "text-110",
+                            "id": "text-137",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1809,7 +2108,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-111",
+                            "id": "text-138",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1822,7 +2121,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-112",
+                    "id": "vertical-139",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
@@ -1833,12 +2132,12 @@
                         ],
                         "color": 4294242298,
                         "width": -1,
-                        "corner": 16,
+                        "corner": 18,
                         "spacing": 6
                     },
                     "children": [
                         {
-                            "id": "text-113",
+                            "id": "text-140",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1848,7 +2147,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-114",
+                            "id": "text-141",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1861,7 +2160,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-115",
+                    "id": "vertical-142",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
@@ -1872,12 +2171,12 @@
                         ],
                         "color": 4294242298,
                         "width": -1,
-                        "corner": 16,
+                        "corner": 18,
                         "spacing": 6
                     },
                     "children": [
                         {
-                            "id": "text-116",
+                            "id": "text-143",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1887,7 +2186,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-117",
+                            "id": "text-144",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1900,7 +2199,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-118",
+                    "id": "vertical-145",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
@@ -1911,12 +2210,12 @@
                         ],
                         "color": 4294242298,
                         "width": -1,
-                        "corner": 16,
+                        "corner": 18,
                         "spacing": 6
                     },
                     "children": [
                         {
-                            "id": "text-119",
+                            "id": "text-146",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1926,7 +2225,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-120",
+                            "id": "text-147",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1939,7 +2238,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-121",
+                    "id": "vertical-148",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
@@ -1950,12 +2249,12 @@
                         ],
                         "color": 4294242298,
                         "width": -1,
-                        "corner": 16,
+                        "corner": 18,
                         "spacing": 6
                     },
                     "children": [
                         {
-                            "id": "text-122",
+                            "id": "text-149",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1965,7 +2264,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-123",
+                            "id": "text-150",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -1978,7 +2277,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-124",
+                    "id": "vertical-151",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
@@ -1989,12 +2288,12 @@
                         ],
                         "color": 4294242298,
                         "width": -1,
-                        "corner": 16,
+                        "corner": 18,
                         "spacing": 6
                     },
                     "children": [
                         {
-                            "id": "text-125",
+                            "id": "text-152",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -2004,7 +2303,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-126",
+                            "id": "text-153",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -2017,7 +2316,7 @@
                     ]
                 },
                 {
-                    "id": "vertical-127",
+                    "id": "vertical-154",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
@@ -2028,12 +2327,12 @@
                         ],
                         "color": 4294242298,
                         "width": -1,
-                        "corner": 16,
+                        "corner": 18,
                         "spacing": 6
                     },
                     "children": [
                         {
-                            "id": "text-128",
+                            "id": "text-155",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -2043,7 +2342,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-129",
+                            "id": "text-156",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -2058,24 +2357,46 @@
             ]
         },
         {
-            "id": "text-130",
-            "type": "TEXT",
+            "id": "horizontal-157",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Document photo",
-            "children": []
+            "children": [
+                {
+                    "id": "box-158",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-159",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Document photo",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "vertical-131",
+            "id": "vertical-160",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -2086,8 +2407,8 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
@@ -2111,24 +2432,46 @@
             ]
         },
         {
-            "id": "text-132",
-            "type": "TEXT",
+            "id": "horizontal-161",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "Dialogs, toasts & sheets",
-            "children": []
+            "children": [
+                {
+                    "id": "box-162",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4278217069,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-163",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Dialogs, toasts & sheets",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "vertical-133",
+            "id": "vertical-164",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -2139,12 +2482,12 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "button-134",
+                    "id": "button-165",
                     "type": "BUTTON",
                     "action": {
                         "payload": {},
@@ -2162,7 +2505,7 @@
                     "style": {
                         "color": 4284895396,
                         "width": -1,
-                        "fontSize": 16,
+                        "fontSize": 15,
                         "bold": true,
                         "corner": 16
                     },
@@ -2170,7 +2513,7 @@
                     "children": []
                 },
                 {
-                    "id": "button-135",
+                    "id": "button-166",
                     "type": "BUTTON",
                     "action": {
                         "payload": {},
@@ -2187,7 +2530,7 @@
                     "children": []
                 },
                 {
-                    "id": "button-136",
+                    "id": "button-167",
                     "type": "BUTTON",
                     "action": {
                         "payload": {},

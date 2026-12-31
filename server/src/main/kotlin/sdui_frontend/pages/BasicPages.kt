@@ -51,12 +51,14 @@ private fun UiScope.demoBlock(label: String, color: Long, modifier: SduiModifier
  * Layout basics: what Column, Row, Box, Grid and the scrolling primitives do,
  * each with a live example instead of abstract prose.
  */
-fun basicsPage(messages: Messages): AppComponent = LazyColumn(
-    Modifier.fillMaxWidth().padding(16).spacing(14),
-) {
-    hero(messages["basics.title"], messages["basics.subtitle"], color = C_BROWN)
+fun basicsPage(messages: Messages): AppComponent = pageRoot(title = messages["basics.title"]) {
+    pageHeader(
+        title = messages["basics.title"],
+        subtitle = messages["basics.subtitle"],
+        route = "b",
+    )
 
-    sectionTitle(messages["basics.column"])
+    sectionTitle(messages["basics.column"], C_BROWN)
     card {
         Text(messages["basics.columnHint"], Modifier.color(C_MUTED).fontSize(13))
         Column(Modifier.fillMaxWidth().spacing(8)) {
@@ -70,7 +72,7 @@ fun basicsPage(messages: Messages): AppComponent = LazyColumn(
         }
     }
 
-    sectionTitle(messages["basics.row"])
+    sectionTitle(messages["basics.row"], C_BROWN)
     card {
         Text(messages["basics.rowHint"], Modifier.color(C_MUTED).fontSize(13))
         Row(Modifier.fillMaxWidth().spacing(8)) {
@@ -80,7 +82,7 @@ fun basicsPage(messages: Messages): AppComponent = LazyColumn(
         }
     }
 
-    sectionTitle(messages["basics.box"])
+    sectionTitle(messages["basics.box"], C_BROWN)
     card {
         Text(messages["basics.boxHint"], Modifier.color(C_MUTED).fontSize(13))
         Box(Modifier.fillMaxWidth().height(140).color(C_GHOST).corner(16).center()) {
@@ -89,7 +91,7 @@ fun basicsPage(messages: Messages): AppComponent = LazyColumn(
         }
     }
 
-    sectionTitle(messages["basics.grid"])
+    sectionTitle(messages["basics.grid"], C_BROWN)
     Text(messages["basics.gridHint"], Modifier.color(C_MUTED).fontSize(13))
     Grid(
         phoneColumns = 2,
@@ -112,7 +114,7 @@ fun basicsPage(messages: Messages): AppComponent = LazyColumn(
         }
     }
 
-    sectionTitle(messages["basics.scroll"])
+    sectionTitle(messages["basics.scroll"], C_BROWN)
     card {
         Text(messages["basics.scrollHint"], Modifier.color(C_MUTED).fontSize(13))
         LazyRow(Modifier.fillMaxWidth().spacing(8)) {
@@ -129,13 +131,11 @@ fun basicsPage(messages: Messages): AppComponent = LazyColumn(
         }
     }
 
-    sectionTitle(messages["basics.nesting"])
+    sectionTitle(messages["basics.nesting"], C_BROWN)
     card {
         Text(messages["basics.nestingHint"], Modifier.color(C_MUTED).fontSize(13))
         Row(Modifier.fillMaxWidth().spacing(10)) {
-            Box(Modifier.width(48).height(48).color(C_ROSE).corner(24).center()) {
-                Text("Aa", Modifier.color(C_WHITE).fontSize(14).bold())
-            }
+            avatarTile("Aa", C_ROSE, size = 48)
             Column(Modifier.weight(1f).spacing(4)) {
                 Text(messages["basics.nestedTitle"], Modifier.color(C_INK).fontSize(15).bold())
                 Text(messages["basics.nestedSubtitle"], Modifier.color(C_MUTED).fontSize(12))
@@ -147,7 +147,7 @@ fun basicsPage(messages: Messages): AppComponent = LazyColumn(
         }
     }
 
-    sectionTitle(messages["basics.divider"])
+    sectionTitle(messages["basics.divider"], C_BROWN)
     card {
         Text(messages["basics.dividerHint"], Modifier.color(C_MUTED).fontSize(13))
         Text(messages["basics.aboveDivider"], Modifier.color(C_INK).fontSize(14))

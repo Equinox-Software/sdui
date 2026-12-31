@@ -24,12 +24,10 @@ import sdui_frontend.domain.DeliveryStatus
 import sdui_frontend.domain.ProductionStage
 import sdui_frontend.domain.PurchaseStatus
 import sdui_frontend.domain.ServiceStatus
-import sdui_frontend.domain.toEuro
 import sdui_frontend.i18n.Messages
 import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.component.Validation
 import sdui_frontend.ui.dsl.Column
-import sdui_frontend.ui.dsl.LazyColumn
 import sdui_frontend.ui.dsl.Modifier
 import sdui_frontend.ui.dsl.Row
 import sdui_frontend.ui.dsl.Text
@@ -38,7 +36,6 @@ import sdui_frontend.ui.dsl.carry
 import sdui_frontend.ui.viewport.ViewportBucket
 import sdui_frontend.ui.dsl.dialog
 import sdui_frontend.ui.dsl.navigate
-import sdui_frontend.ui.dsl.toast
 
 private fun purchaseStatusColor(status: PurchaseStatus): Long = when (status) {
     PurchaseStatus.OPEN -> C_AMBER
@@ -53,53 +50,62 @@ private fun serviceStatusColor(status: ServiceStatus): Long = when (status) {
     ServiceStatus.DONE -> C_SUCCESS
 }
 
-private fun deliveryStatusColorShared(status: DeliveryStatus): Long = when (status) {
-    DeliveryStatus.OPEN -> C_AMBER
-    DeliveryStatus.ON_THE_WAY -> C_BLUE
-    DeliveryStatus.DELIVERED -> C_SUCCESS
-}
-
 // --- Production / workshop ---
 
 fun productionView(messages: Messages, state: ProductionUiState): AppComponent {
     val orders = state.orders
-    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
-        hero(
+    return pageRoot(title = messages["index.production"]) {
+        pageHeader(
+            route = "production",
             title = messages["production.title"],
             subtitle = messages["production.subtitle"],
             badge = messages.format("production.openCount", orders.count { it.stage != ProductionStage.PACKED }),
-            color = C_SLATE,
         )
         sectionTitle(messages["production.pipeline"])
         card {
             BarChart(
-                orders.groupBy { it.stage }.map { (stage, group) ->
-                    messages["production.stage." + stage.name.lowercase()] to group.size.toFloat()
+                ProductionStage.entries.map { stage ->
+                    messages["production.stage." + stage.name.lowercase()] to
+                        orders.count { it.stage == stage }.toFloat()
                 },
                 Modifier.fillMaxWidth(),
             )
         }
-        orders.forEach { order ->
-            Column(
-                Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(6),
-                action = { navigate("production/detail", "id" to order.id) },
+        if (orders.isNotEmpty()) {
+            Grid(
+                phoneColumns = 1,
+                tabletColumns = 2,
+                expandedColumns = 3,
+                modifier = Modifier.fillMaxWidth().spacing(12),
             ) {
-                Row(Modifier.fillMaxWidth()) {
-                    Column(Modifier.weight(1f).spacing(6)) {
-                        Text(order.title, Modifier.color(C_INK).fontSize(16).bold())
-                        Text(
-                            "${order.id} · ${order.customer} · ${messages["production.due"]}: ${order.dueLabel}",
-                            Modifier.color(C_MUTED).fontSize(12),
-                        )
-                        Text(
-                            messages["production.stage." + order.stage.name.lowercase()] +
-                                (order.assignee.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
-                            Modifier.color(C_PRIMARY).fontSize(13).bold(),
-                        )
+                orders.forEach { order ->
+                    Column(
+                        Modifier.fillMaxWidth().color(C_CARD).corner(22).padding(16).spacing(8),
+                        action = { navigate("production/detail", "id" to order.id) },
+                    ) {
+                        Row(Modifier.fillMaxWidth().spacing(12)) {
+                            iconTile("🪚", C_SLATE)
+                            Column(Modifier.weight(1f).spacing(4)) {
+                                Text(order.title, Modifier.color(C_INK).fontSize(16).bold())
+                                Text(
+                                    "${order.id} · ${order.customer} · ${messages["production.due"]}: ${order.dueLabel}",
+                                    Modifier.color(C_MUTED).fontSize(12),
+                                )
+                            }
+                            Text("›", Modifier.padding(start = 4, top = 2).color(C_MUTED).fontSize(24).bold())
+                        }
+                        Row(Modifier.fillMaxWidth().spacing(8)) {
+                            statusPill(
+                                messages["production.stage." + order.stage.name.lowercase()],
+                                C_SLATE,
+                            )
+                            if (order.assignee.isNotBlank()) {
+                                pill(order.assignee, C_PRIMARY)
+                            }
+                        }
+                        Progress((order.progress.coerceIn(0, 100)) / 100f, Modifier.fillMaxWidth())
                     }
-                    Text("›", Modifier.padding(start = 8, top = 4).color(C_MUTED).fontSize(24).bold())
                 }
-                Progress((order.progress.coerceIn(0, 100)) / 100f, Modifier.fillMaxWidth())
             }
         }
     }
@@ -107,18 +113,27 @@ fun productionView(messages: Messages, state: ProductionUiState): AppComponent {
 
 fun workOrderDetailView(messages: Messages, state: WorkOrderDetailUiState): AppComponent {
     val order = state.order
-    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+    return pageRoot(title = messages["index.production"]) {
         if (order == null) {
-            hero(messages["production.missing"], color = C_SLATE)
+            pageHeader(route = "production", title = messages["production.title"])
+            emptyState(messages["production.missing"], icon = "🪚", accent = C_SLATE)
             ghostButton(messages["common.back"]) { navigate("production") }
-            return@LazyColumn
+            return@pageRoot
         }
-        hero(order.title, "${order.id} · ${order.sku}", color = C_SLATE)
+        val stageLabel = messages["production.stage." + order.stage.name.lowercase()]
+        pageHeader(
+            route = "production",
+            title = order.title,
+            subtitle = "${order.id} · ${order.sku}",
+            badge = stageLabel,
+        )
         card {
-            Text(
-                messages["production.stage." + order.stage.name.lowercase()],
-                Modifier.color(C_PRIMARY).fontSize(18).bold(),
-            )
+            Row(Modifier.fillMaxWidth().spacing(8)) {
+                statusPill(stageLabel, C_SLATE)
+                if (order.assignee.isNotBlank()) {
+                    pill(order.assignee, C_PRIMARY)
+                }
+            }
             Progress((order.progress.coerceIn(0, 100)) / 100f, Modifier.fillMaxWidth())
             Text(
                 "${messages["production.due"]}: ${order.dueLabel}" +
@@ -126,7 +141,6 @@ fun workOrderDetailView(messages: Messages, state: WorkOrderDetailUiState): AppC
                 Modifier.color(C_MUTED).fontSize(13),
             )
         }
-        // Stage pipeline at a glance.
         card {
             ProductionStage.entries.forEach { stage ->
                 val reached = stage.ordinal <= order.stage.ordinal
@@ -163,9 +177,7 @@ fun workOrderDetailView(messages: Messages, state: WorkOrderDetailUiState): AppC
                 navigate("production/detail", "id" to order.id, "advance" to "1")
             }
         } else {
-            Column(Modifier.fillMaxWidth().color(C_SUCCESS_BG).corner(18).padding(16)) {
-                Text("✅ " + messages["production.packed"], Modifier.color(C_SUCCESS).fontSize(15).bold())
-            }
+            noticeBanner("✅ " + messages["production.packed"], color = C_SUCCESS)
         }
         sectionTitle(messages["production.reportIssue"])
         card {
@@ -196,51 +208,66 @@ fun workOrderDetailView(messages: Messages, state: WorkOrderDetailUiState): AppC
 fun purchasingView(messages: Messages, state: PurchasingUiState): AppComponent {
     val orders = state.orders
     val suppliers = state.suppliers
-    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
-        hero(
+    return pageRoot(title = messages["index.purchasing"]) {
+        pageHeader(
+            route = "purchasing",
             title = messages["purchasing.title"],
             subtitle = messages["purchasing.subtitle"],
             badge = messages.format(
                 "purchasing.openCount",
                 orders.count { it.status != PurchaseStatus.RECEIVED },
             ),
-            color = C_PRIMARY_DARK,
         )
         sectionTitle(messages["purchasing.orders"])
-        orders.forEach { order ->
-            Column(
-                Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(4),
-                action = { navigate("purchasing/detail", "id" to order.id) },
+        if (orders.isNotEmpty()) {
+            Grid(
+                phoneColumns = 1,
+                tabletColumns = 2,
+                expandedColumns = 3,
+                modifier = Modifier.fillMaxWidth().spacing(12),
             ) {
-                Row(Modifier.fillMaxWidth()) {
-                    Column(Modifier.weight(1f).spacing(2)) {
-                        Text("${order.id} · ${order.supplierName}", Modifier.color(C_INK).fontSize(16).bold())
-                        Text(
-                            "${order.sku}: ${order.received}/${order.quantity} · ${order.dueLabel}",
-                            Modifier.color(C_MUTED).fontSize(12),
+                orders.forEach { order ->
+                    Column(
+                        Modifier.fillMaxWidth().color(C_CARD).corner(22).padding(16).spacing(8),
+                        action = { navigate("purchasing/detail", "id" to order.id) },
+                    ) {
+                        Row(Modifier.fillMaxWidth().spacing(12)) {
+                            iconTile("🧾", C_PRIMARY_DARK)
+                            Column(Modifier.weight(1f).spacing(4)) {
+                                Text("${order.id} · ${order.supplierName}", Modifier.color(C_INK).fontSize(16).bold())
+                                Text(
+                                    "${order.sku}: ${order.received}/${order.quantity} · ${order.dueLabel}",
+                                    Modifier.color(C_MUTED).fontSize(12),
+                                )
+                            }
+                            Text("›", Modifier.padding(start = 4, top = 2).color(C_MUTED).fontSize(24).bold())
+                        }
+                        statusPill(
+                            messages["purchasing.status." + order.status.name.lowercase()],
+                            purchaseStatusColor(order.status),
+                        )
+                        Progress(
+                            if (order.quantity > 0) order.received.toFloat() / order.quantity else 0f,
+                            Modifier.fillMaxWidth(),
                         )
                     }
-                    Text("›", Modifier.color(C_MUTED).fontSize(24).bold())
                 }
-                Text(
-                    messages["purchasing.status." + order.status.name.lowercase()],
-                    Modifier.color(purchaseStatusColor(order.status)).fontSize(13).bold(),
-                )
-                Progress(
-                    if (order.quantity > 0) order.received.toFloat() / order.quantity else 0f,
-                    Modifier.fillMaxWidth(),
-                )
             }
         }
         sectionTitle(messages["purchasing.suppliers"])
         suppliers.forEach { supplier ->
             card {
-                Text(supplier.name, Modifier.color(C_INK).fontSize(16).bold())
-                Text(
-                    "${supplier.city} · ${messages.format("purchasing.lead", supplier.leadDays)} · " +
-                        "★".repeat(supplier.rating.coerceIn(1, 5)),
-                    Modifier.color(C_MUTED).fontSize(13),
-                )
+                Row(Modifier.fillMaxWidth().spacing(12)) {
+                    iconTile("🏭", C_BROWN)
+                    Column(Modifier.weight(1f).spacing(4)) {
+                        Text(supplier.name, Modifier.color(C_INK).fontSize(16).bold())
+                        Text(
+                            "${supplier.city} · ${messages.format("purchasing.lead", supplier.leadDays)} · " +
+                                "★".repeat(supplier.rating.coerceIn(1, 5)),
+                            Modifier.color(C_MUTED).fontSize(13),
+                        )
+                    }
+                }
             }
         }
     }
@@ -249,19 +276,22 @@ fun purchasingView(messages: Messages, state: PurchasingUiState): AppComponent {
 fun purchaseOrderDetailView(messages: Messages, state: PurchaseOrderDetailUiState): AppComponent {
     val order = state.order
     val stockItem = state.stockItem
-    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+    return pageRoot(title = messages["index.purchasing"]) {
         if (order == null) {
-            hero(messages["purchasing.missing"], color = C_SLATE)
+            pageHeader(route = "purchasing", title = messages["purchasing.title"])
+            emptyState(messages["purchasing.missing"], icon = "🧾", accent = C_PRIMARY_DARK)
             ghostButton(messages["common.back"]) { navigate("purchasing") }
-            return@LazyColumn
+            return@pageRoot
         }
-        hero(
+        val statusLabel = messages["purchasing.status." + order.status.name.lowercase()]
+        pageHeader(
+            route = "purchasing",
             title = order.id,
             subtitle = "${order.supplierName} · ${order.sku}",
-            badge = messages["purchasing.status." + order.status.name.lowercase()],
-            color = C_PRIMARY_DARK,
+            badge = statusLabel,
         )
         card {
+            statusPill(statusLabel, purchaseStatusColor(order.status))
             Text(
                 "${messages["purchasing.received"]}: ${order.received}/${order.quantity}",
                 Modifier.color(C_INK).fontSize(16).bold(),
@@ -299,11 +329,12 @@ fun purchaseOrderDetailView(messages: Messages, state: PurchaseOrderDetailUiStat
             }
         }
         navRow(
-            icon = "🗄️",
-            title = messages["inventory.title"],
-            subtitle = order.sku,
-            route = "inventory/item",
-            payload = arrayOf("sku" to order.sku),
+            "🗄️",
+            messages["inventory.title"],
+            order.sku,
+            C_CARD,
+            "inventory/item",
+            "sku" to order.sku,
         )
         ghostButton(messages["common.back"]) { navigate("purchasing") }
     }
@@ -313,29 +344,52 @@ fun purchaseOrderDetailView(messages: Messages, state: PurchaseOrderDetailUiStat
 
 fun serviceView(messages: Messages, state: ServiceUiState): AppComponent {
     val tickets = state.tickets
-    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
-        hero(
+    return pageRoot(title = messages["index.service"]) {
+        pageHeader(
+            route = "service",
             title = messages["service.title"],
             subtitle = messages["service.subtitle"],
             badge = messages.format("service.openCount", tickets.count { it.status != ServiceStatus.DONE }),
-            color = C_TEAL,
         )
-        tickets.forEach { ticket ->
-            Column(
-                Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(4),
-                action = { navigate("service/detail", "id" to ticket.id) },
-            ) {
-                Text(ticket.title, Modifier.color(C_INK).fontSize(16).bold())
-                Text(
-                    "${ticket.id} · ${ticket.customerName} · ${ticket.priority}",
-                    Modifier.color(C_MUTED).fontSize(12),
-                )
-                Text(
-                    messages["service.status." + ticket.status.name.lowercase()] +
-                        (ticket.technician.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "") +
-                        (ticket.dueLabel.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
-                    Modifier.color(serviceStatusColor(ticket.status)).fontSize(13).bold(),
-                )
+        if (tickets.isEmpty()) {
+            emptyState(messages["service.missing"], icon = "🔧", accent = C_TEAL)
+            return@pageRoot
+        }
+        Grid(
+            phoneColumns = 1,
+            tabletColumns = 2,
+            expandedColumns = 3,
+            modifier = Modifier.fillMaxWidth().spacing(12),
+        ) {
+            tickets.forEach { ticket ->
+                Column(
+                    Modifier.fillMaxWidth().color(C_CARD).corner(22).padding(16).spacing(8),
+                    action = { navigate("service/detail", "id" to ticket.id) },
+                ) {
+                    Row(Modifier.fillMaxWidth().spacing(12)) {
+                        iconTile("🔧", C_TEAL)
+                        Column(Modifier.weight(1f).spacing(4)) {
+                            Text(ticket.title, Modifier.color(C_INK).fontSize(16).bold())
+                            Text(
+                                "${ticket.id} · ${ticket.customerName} · ${ticket.priority}",
+                                Modifier.color(C_MUTED).fontSize(12),
+                            )
+                        }
+                        Text("›", Modifier.padding(start = 4, top = 2).color(C_MUTED).fontSize(24).bold())
+                    }
+                    Row(Modifier.fillMaxWidth().spacing(8)) {
+                        statusPill(
+                            messages["service.status." + ticket.status.name.lowercase()],
+                            serviceStatusColor(ticket.status),
+                        )
+                        if (ticket.technician.isNotBlank()) {
+                            pill(ticket.technician, C_SLATE)
+                        }
+                    }
+                    if (ticket.dueLabel.isNotBlank()) {
+                        Text("🗓 ${ticket.dueLabel}", Modifier.color(C_MUTED).fontSize(12))
+                    }
+                }
             }
         }
     }
@@ -343,31 +397,35 @@ fun serviceView(messages: Messages, state: ServiceUiState): AppComponent {
 
 fun serviceDetailView(messages: Messages, state: ServiceDetailUiState): AppComponent {
     val ticket = state.ticket
-    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+    return pageRoot(title = messages["index.service"]) {
         if (ticket == null) {
-            hero(messages["service.missing"], color = C_SLATE)
+            pageHeader(route = "service", title = messages["service.title"])
+            emptyState(messages["service.missing"], icon = "🔧", accent = C_TEAL)
             ghostButton(messages["common.back"]) { navigate("service") }
-            return@LazyColumn
+            return@pageRoot
         }
-        hero(ticket.title, "${ticket.id} · ${ticket.customerName}", color = C_TEAL)
+        val statusLabel = messages["service.status." + ticket.status.name.lowercase()]
+        pageHeader(
+            route = "service",
+            title = ticket.title,
+            subtitle = "${ticket.id} · ${ticket.customerName}",
+            badge = statusLabel,
+        )
         card {
             Text(ticket.detail, Modifier.color(C_INK).fontSize(14))
             Divider()
-            Text(
-                messages["service.status." + ticket.status.name.lowercase()] +
-                    " · ${ticket.priority}",
-                Modifier.color(serviceStatusColor(ticket.status)).fontSize(14).bold(),
-            )
+            statusPill("$statusLabel · ${ticket.priority}", serviceStatusColor(ticket.status))
             if (ticket.parts.isNotEmpty()) {
                 Text(ticket.parts.joinToString(" · ") { "🔩 $it" }, Modifier.color(C_MUTED).fontSize(13))
             }
         }
         navRow(
-            icon = "🧑",
-            title = ticket.customerName,
-            subtitle = messages["customers.view"],
-            route = "customers/detail",
-            payload = arrayOf("id" to ticket.customerId),
+            "🧑",
+            ticket.customerName,
+            messages["customers.view"],
+            C_CARD,
+            "customers/detail",
+            "id" to ticket.customerId,
         )
         sectionTitle(messages["service.scheduleTitle"])
         card {
@@ -401,9 +459,7 @@ fun serviceDetailView(messages: Messages, state: ServiceDetailUiState): AppCompo
                 }
             }
             ServiceStatus.DONE -> {
-                Column(Modifier.fillMaxWidth().color(C_SUCCESS_BG).corner(18).padding(16)) {
-                    Text("✅ " + messages["service.doneNote"], Modifier.color(C_SUCCESS).fontSize(15).bold())
-                }
+                noticeBanner("✅ " + messages["service.doneNote"], color = C_SUCCESS)
             }
         }
         ghostButton(messages["common.back"]) { navigate("service") }
@@ -415,25 +471,28 @@ fun serviceDetailView(messages: Messages, state: ServiceDetailUiState): AppCompo
 fun deliveryDetailView(messages: Messages, state: DeliveryDetailUiState): AppComponent {
     val delivery = state.delivery
     val viewport = state.viewport
-    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
+    return pageRoot(title = messages["index.delivery"]) {
         if (delivery == null) {
-            hero(messages["delivery.missing"], color = C_SLATE)
+            pageHeader(route = "delivery", title = messages["delivery.title"])
+            emptyState(messages["delivery.missing"], icon = "🚚", accent = C_TEAL)
             ghostButton(messages["common.back"]) { navigate("delivery") }
-            return@LazyColumn
+            return@pageRoot
         }
-        hero(
+        val statusLabel = messages["delivery.status." + delivery.status.name.lowercase()]
+        val statusColor = deliveryStatusColor(delivery.status)
+        pageHeader(
+            route = "delivery",
             title = "${delivery.id} · ${delivery.customer}",
             subtitle = delivery.address,
-            badge = messages["delivery.status." + delivery.status.name.lowercase()],
-            color = C_TEAL,
+            badge = statusLabel,
+            accent = statusColor,
+            tint = tintFor(statusColor),
         )
         if (viewport == ViewportBucket.COMPACT) {
-            // Phones: info and items stacked in one column.
             deliveryInfoCard(messages, delivery)
             sectionTitle(messages["delivery.items"])
             deliveryItemsCard(messages, delivery)
         } else {
-            // Tablets/desktop: info and items side by side instead of one long scroll.
             Row(Modifier.fillMaxWidth().spacing(14)) {
                 Column(Modifier.weight(1f).spacing(14)) {
                     deliveryInfoCard(messages, delivery)
@@ -485,9 +544,7 @@ fun deliveryDetailView(messages: Messages, state: DeliveryDetailUiState): AppCom
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth().color(C_SUCCESS_BG).corner(18).padding(16)) {
-                Text("✅ " + messages["delivery.deliveredNote"], Modifier.color(C_SUCCESS).fontSize(15).bold())
-            }
+            noticeBanner("✅ " + messages["delivery.deliveredNote"], color = C_SUCCESS)
         }
         ghostButton(messages["common.back"]) { navigate("delivery") }
     }
@@ -495,15 +552,22 @@ fun deliveryDetailView(messages: Messages, state: DeliveryDetailUiState): AppCom
 
 private fun UiScope.deliveryInfoCard(messages: Messages, delivery: Delivery) {
     card {
-        Text("🕐 ${delivery.windowLabel}", Modifier.color(C_INK).fontSize(15).bold())
-        if (delivery.phone.isNotBlank()) {
-            Text("📞 ${delivery.phone}", Modifier.color(C_MUTED).fontSize(13))
-        }
-        if (delivery.driver.isNotBlank()) {
-            Text("🧑 ${delivery.driver}", Modifier.color(C_MUTED).fontSize(13))
-        }
-        if (delivery.assembly) {
-            Text("🔧 " + messages["delivery.assembly"], Modifier.color(C_TEAL).fontSize(14).bold())
+        Row(Modifier.fillMaxWidth().spacing(12)) {
+            iconTile("🕐", C_PRIMARY)
+            Column(Modifier.weight(1f).spacing(4)) {
+                if (delivery.windowLabel.isNotBlank()) {
+                    Text(delivery.windowLabel, Modifier.color(C_INK).fontSize(15).bold())
+                }
+                if (delivery.phone.isNotBlank()) {
+                    Text("📞 ${delivery.phone}", Modifier.color(C_MUTED).fontSize(13))
+                }
+                if (delivery.driver.isNotBlank()) {
+                    Text("🧑 ${delivery.driver}", Modifier.color(C_MUTED).fontSize(13))
+                }
+                if (delivery.assembly) {
+                    Text("🔧 " + messages["delivery.assembly"], Modifier.color(C_TEAL).fontSize(14).bold())
+                }
+            }
         }
     }
 }
@@ -513,7 +577,12 @@ private fun UiScope.deliveryItemsCard(messages: Messages, delivery: Delivery) {
         if (delivery.items.isEmpty()) {
             Text(messages["delivery.itemsEmpty"], Modifier.color(C_MUTED).fontSize(14))
         }
-        delivery.items.forEach { item -> Text("📦 $item", Modifier.color(C_INK).fontSize(14)) }
+        delivery.items.forEach { item ->
+            Row(Modifier.fillMaxWidth().spacing(10)) {
+                iconTile("📦", C_BROWN, size = 34, corner = 12)
+                Text(item, Modifier.weight(1f).color(C_INK).fontSize(14))
+            }
+        }
     }
 }
 
@@ -521,24 +590,33 @@ private fun UiScope.deliveryItemsCard(messages: Messages, delivery: Delivery) {
 
 fun agreementsView(messages: Messages, state: AgreementsUiState): AppComponent {
     val agreements = state.agreements
-    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(14)) {
-        hero(messages["contract.agreements"], messages["contract.agreementsSubtitle"], color = C_GREEN)
+    return pageRoot(title = messages["index.contract"]) {
+        pageHeader(
+            route = "contract",
+            title = messages["contract.agreements"],
+            subtitle = messages["contract.agreementsSubtitle"],
+        )
         if (agreements.isEmpty()) {
-            card { Text(messages["contract.noAgreements"], Modifier.color(C_MUTED).fontSize(14)) }
+            emptyState(messages["contract.noAgreements"], icon = "✍️", accent = C_GREEN)
         }
         agreements.forEach { agreement ->
-            Column(Modifier.fillMaxWidth().color(C_CARD).corner(18).padding(14).spacing(4)) {
-                Text(agreement.title, Modifier.color(C_INK).fontSize(16).bold())
-                Text("${agreement.signer} · ${agreement.dateLabel}", Modifier.color(C_MUTED).fontSize(13))
-                Text(
-                    if (agreement.signed) "✅ " + messages["contract.signed"] else "✍️ " + messages["contract.pending"],
-                    Modifier.color(if (agreement.signed) C_SUCCESS else C_AMBER).fontSize(13).bold(),
-                )
+            val statusColor = if (agreement.signed) C_SUCCESS else C_AMBER
+            card {
+                Row(Modifier.fillMaxWidth().spacing(12)) {
+                    avatarTile(initials(agreement.signer), if (agreement.signed) C_GREEN else C_AMBER)
+                    Column(Modifier.weight(1f).spacing(4)) {
+                        Text(agreement.title, Modifier.color(C_INK).fontSize(16).bold())
+                        Text("${agreement.signer} · ${agreement.dateLabel}", Modifier.color(C_MUTED).fontSize(13))
+                        statusPill(
+                            if (agreement.signed) messages["contract.signed"] else messages["contract.pending"],
+                            statusColor,
+                        )
+                    }
+                }
                 if (!agreement.signed) {
-                    Button(
-                        messages["contract.signNow"],
-                        Modifier.fillMaxWidth().color(C_GREEN).corner(14).fontSize(15).bold().padding(top = 6),
-                    ) { navigate("contract") }
+                    accentButton(messages["contract.signNow"], Modifier.fillMaxWidth(), C_GREEN) {
+                        navigate("contract")
+                    }
                 }
             }
         }

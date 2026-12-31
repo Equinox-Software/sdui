@@ -4,6 +4,24 @@ How to preview and verify the client UI without a human looking at the screen.
 For the browser-based projects the T3 preview tools are used; for the native
 client the equivalents are the Android emulator and the iOS Simulator.
 
+## Server pages without an emulator (offscreen previews)
+
+`scripts/preview-ui.py` starts a fresh server distribution, logs in, fetches
+the real page JSON for every demo page (plus key state variants) and renders
+deterministic screenshots for phone (`390x1600`) and desktop (`1280x1000`)
+through `PagePreviewScreenshotTest`:
+
+```bash
+cd server && ./gradlew installDist
+cd .. && python3 scripts/preview-ui.py --label after --sizes 390x1600,1280x1000
+# page JSON: /tmp/opencode/ui-preview/after/pages
+# screenshots: /tmp/opencode/ui-preview/after/screens
+```
+
+Use different `--label`s (`before`, `after`) to compare visual changes; pass
+`--base http://127.0.0.1:PORT` to reuse a running server, or `--only name1,name2`
+to render a subset. The test itself is skipped unless `SDUI_PREVIEW_INPUT` is set.
+
 ## Android
 
 ### On this host (Linux, no KVM)

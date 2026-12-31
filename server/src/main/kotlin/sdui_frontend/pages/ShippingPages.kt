@@ -8,8 +8,8 @@ import sdui_frontend.mvvm.PageInput
 import sdui_frontend.ui.component.AppComponent
 import sdui_frontend.ui.component.Validation
 import sdui_frontend.ui.dsl.Column
-import sdui_frontend.ui.dsl.LazyColumn
 import sdui_frontend.ui.dsl.Modifier
+import sdui_frontend.ui.dsl.Row
 import sdui_frontend.ui.dsl.Text
 import sdui_frontend.ui.dsl.carry
 import sdui_frontend.ui.dsl.navigate
@@ -17,24 +17,26 @@ import sdui_frontend.viewmodel.ShippingUiState
 import sdui_frontend.viewmodel.ShippingViewModel
 
 fun shippingView(messages: Messages, state: ShippingUiState): AppComponent =
-    LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(12)) {
-        hero(messages["ship.title"], messages["ship.subtitle"], color = C_BROWN)
+    pageRoot(title = messages["ship.title"]) {
+        pageHeader(
+            title = messages["ship.title"],
+            subtitle = messages["ship.subtitle"],
+            route = "warehouse",
+        )
 
         state.created?.let { shipment ->
-            Column(Modifier.fillMaxWidth().color(C_SUCCESS_BG).corner(16).padding(14).spacing(4)) {
-                Text(messages.format("ship.created", shipment.id), Modifier.color(C_SUCCESS).fontSize(16).bold())
+            noticeBanner(messages.format("ship.created", shipment.id), C_SUCCESS, "✓")
+            card {
                 Text(messages.format("ship.tracking", shipment.tracking), Modifier.color(C_INK).fontSize(14))
                 Text(messages.format("ship.price", shipment.priceCents.toEuro()), Modifier.color(C_INK).fontSize(14))
+                QrCode(shipment.tracking, Modifier.fillMaxWidth().height(180))
             }
-            card { QrCode(shipment.tracking, Modifier.fillMaxWidth().height(180)) }
         }
         state.error?.let { error ->
-            Column(Modifier.fillMaxWidth().color(0xFFF9DEDC).corner(16).padding(14)) {
-                Text(messages.format("ship.error", error), Modifier.color(0xFFB3261E).fontSize(14).bold())
-            }
+            noticeBanner(messages.format("ship.error", error), C_ERROR, "⚠")
         }
 
-        sectionTitle(messages["ship.new"])
+        sectionTitle(messages["ship.new"], accent = C_BROWN)
         card {
             Dropdown(
                 key = "ship-customer",
@@ -74,41 +76,56 @@ fun shippingView(messages: Messages, state: ShippingUiState): AppComponent =
             }
         }
 
-        sectionTitle(messages["ship.boxes"])
+        sectionTitle(messages["ship.boxes"], accent = C_BROWN)
         state.boxes.forEach { box ->
             card {
-                Text("📦 ${box.code} · ${box.label}", Modifier.color(C_INK).fontSize(15).bold())
-                Text(
-                    messages.format("ship.boxInfo", box.maxWeightKg, box.priceCents.toEuro()),
-                    Modifier.color(C_MUTED).fontSize(13),
-                )
+                Row(Modifier.fillMaxWidth().spacing(12)) {
+                    iconTile("📦", C_BROWN)
+                    Column(Modifier.weight(1f).spacing(2)) {
+                        Text("${box.code} · ${box.label}", Modifier.color(C_INK).fontSize(15).bold())
+                        Text(
+                            messages.format("ship.boxInfo", box.maxWeightKg, box.priceCents.toEuro()),
+                            Modifier.color(C_MUTED).fontSize(13),
+                        )
+                    }
+                }
             }
         }
 
-        sectionTitle(messages["ship.providers"])
+        sectionTitle(messages["ship.providers"], accent = C_BROWN)
         state.providers.forEach { provider ->
             card {
-                Text("🚚 ${provider.id} · ${provider.name}", Modifier.color(C_INK).fontSize(15).bold())
-                Text(
-                    messages["ship.type." + provider.type.name.lowercase()] + " · " +
-                        provider.priceCents.toEuro() + " · " + "★".repeat(provider.rating),
-                    Modifier.color(C_MUTED).fontSize(13),
-                )
+                Row(Modifier.fillMaxWidth().spacing(12)) {
+                    iconTile("🚚", C_TEAL)
+                    Column(Modifier.weight(1f).spacing(2)) {
+                        Text("${provider.id} · ${provider.name}", Modifier.color(C_INK).fontSize(15).bold())
+                        Text(
+                            messages["ship.type." + provider.type.name.lowercase()] + " · " +
+                                provider.priceCents.toEuro() + " · " + "★".repeat(provider.rating),
+                            Modifier.color(C_MUTED).fontSize(13),
+                        )
+                    }
+                }
             }
         }
 
-        sectionTitle(messages["ship.history"])
+        sectionTitle(messages["ship.history"], accent = C_BROWN)
         if (state.shipments.isEmpty()) {
-            card { Text(messages["ship.none"], Modifier.color(C_MUTED).fontSize(14)) }
+            emptyState(messages["ship.none"], "📦", C_BROWN)
         }
         state.shipments.forEach { shipment ->
             card {
-                Text("${shipment.id} · ${shipment.customerName}", Modifier.color(C_INK).fontSize(15).bold())
-                Text(
-                    "${shipment.tracking} · ${shipment.boxCode} · ${shipment.priceCents.toEuro()}",
-                    Modifier.color(C_MUTED).fontSize(13),
-                )
-                Text(shipment.items.joinToString(", "), Modifier.color(C_MUTED).fontSize(12))
+                Row(Modifier.fillMaxWidth().spacing(12)) {
+                    iconTile("🚚", C_TEAL)
+                    Column(Modifier.weight(1f).spacing(2)) {
+                        Text("${shipment.id} · ${shipment.customerName}", Modifier.color(C_INK).fontSize(15).bold())
+                        Text(
+                            "${shipment.tracking} · ${shipment.boxCode} · ${shipment.priceCents.toEuro()}",
+                            Modifier.color(C_MUTED).fontSize(13),
+                        )
+                        Text(shipment.items.joinToString(", "), Modifier.color(C_MUTED).fontSize(12))
+                    }
+                }
             }
         }
     }

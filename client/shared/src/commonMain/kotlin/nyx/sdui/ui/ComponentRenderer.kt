@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import nyx.sdui.util.onColor
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -36,6 +37,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -846,7 +848,8 @@ private fun ChipGroupComponent(component: Component, actions: ComponentActions, 
     Row(
         modifier
             .applyStyle(component.style, useBackground = false)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { option ->
@@ -981,7 +984,7 @@ private fun EditTextComponent(component: Component, actions: ComponentActions, m
     // request (resultKey = field id), so the scan fills this field via page data.
     val scanAction = component.action?.takeIf { it.request?.capability == Capability.BARCODE_SCANNER }
 
-    TextField(
+    OutlinedTextField(
         value = text,
         onValueChange = {
             text = it
@@ -999,6 +1002,7 @@ private fun EditTextComponent(component: Component, actions: ComponentActions, m
                 }
             }
         },
+        shape = RoundedCornerShape(16.dp),
         singleLine = true,
     )
 }
@@ -1100,14 +1104,28 @@ private fun DropdownComponent(component: Component, actions: ComponentActions, m
     }
 
     Box(modifier.applyStyle(component.style, useBackground = false)) {
-        TextButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                when {
-                    component.label != null && selected.isEmpty() -> "${component.label} ▾"
-                    selected.isNotEmpty() -> "$selected ▾"
-                    else -> "Select ▾"
-                },
-                modifier = Modifier.weight(1f),
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                component.label?.let { label ->
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    if (selected.isNotEmpty()) "$selected ▾" else "Select ▾",
+                )
+            }
+            Icon(
+                androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -1146,7 +1164,12 @@ private fun DateComponent(component: Component, actions: ComponentActions, modif
     }
 
     Column(modifier.applyStyle(component.style, useBackground = false)) {
-        TextButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = { showPicker = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        ) {
             Text(
                 (component.label?.let { "$it: " }.orEmpty()) +
                     value.ifEmpty { "Pick a date" },

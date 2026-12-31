@@ -44,33 +44,41 @@ class TicketsViewModel(private val api: BackendApi) : PageViewModel<TicketsUiSta
 ## 2. Write the View
 
 Put it next to the other pages (`server/.../pages/ExamplePages.kt` or
-`BasicPages.kt`). Reuse the design helpers there (`hero`, `card`, `sectionTitle`,
-`primaryButton`, `ghostButton`) so new pages look like the existing ones, and
-the shared `UiScope` building blocks - those *are* the reusable (fully custom)
-View components of this layer.
+`BasicPages.kt`). Reuse the shared design system in
+`server/.../pages/DesignSystem.kt` (`pageRoot`, `pageHeader`, `sectionTitle`,
+`card`, `pill`, `iconTile`, `primaryButton`, `ghostButton`, `navRow`, …) so new
+pages look like the existing ones, and the shared `UiScope` building blocks -
+those *are* the reusable (fully custom) View components of this layer.
 
 ```kotlin
 fun ticketsView(messages: Messages, state: TicketsUiState): AppComponent {
     val tickets = state.tickets
-    return LazyColumn(Modifier.fillMaxWidth().padding(16).spacing(12)) {
-        hero(messages["tickets.title"], messages["tickets.subtitle"])
+    return pageRoot(title = messages["tickets.title"], cacheSeconds = 300) {
+        pageHeader(
+            route = "tickets",
+            title = messages["tickets.title"],
+            subtitle = messages["tickets.subtitle"],
+        )
         tickets.forEach { ticket ->
-            Row(
-                Modifier.fillMaxWidth().color(C_CARD).corner(20).padding(16),
-                action = { navigate("tickets/detail", "id" to ticket.id) },
-            ) {
-                Column(Modifier.weight(1f).spacing(2)) {
-                    Text(ticket.title, Modifier.color(C_INK).fontSize(16).bold())
-                    Text(ticket.status, Modifier.color(C_MUTED).fontSize(13))
+            card {
+                Row(
+                    Modifier.fillMaxWidth().spacing(12),
+                    action = { navigate("tickets/detail", "id" to ticket.id) },
+                ) {
+                    iconTile("🎫", C_PRIMARY)
+                    Column(Modifier.weight(1f).spacing(2)) {
+                        Text(ticket.title, Modifier.color(C_INK).fontSize(16).bold())
+                        statusPill(ticket.status, C_PRIMARY)
+                    }
+                    Text("›", Modifier.color(C_MUTED).fontSize(24).bold())
                 }
-                Text("›", Modifier.color(C_MUTED).fontSize(24).bold())
             }
         }
         Checkbox("tickets-open-only", messages["tickets.openOnly"])
-    Conditional(key = "tickets-open-only", equals = "true") {
-        Text(messages["tickets.filtered"], Modifier.color(C_MUTED).fontSize(13))
-    }
-    }.live("/events/tickets").pageMeta(title = messages["tickets.title"], cacheSeconds = 300)
+        Conditional(key = "tickets-open-only", equals = "true") {
+            Text(messages["tickets.filtered"], Modifier.color(C_MUTED).fontSize(13))
+        }
+    }.live("/events/tickets")
 }
 ```
 
@@ -102,7 +110,7 @@ DSL essentials:
   (`ComponentRegistry.registerCustom("name") { … }`, see the client docs/code),
   and shows an "update the app" placeholder otherwise - no protocol change
   needed to add a new widget kind. On the server side, prefer reusable
-  `UiScope` helpers (`hero`, `card`, `navRow`, …) as your custom components
+  `UiScope` helpers (`pageHeader`, `card`, `navRow`, …) as your custom components
   and keep their inputs in the UiState.
 
 ## Responsive pages and licenses

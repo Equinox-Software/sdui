@@ -34,6 +34,8 @@ import nyx.sdui.screens.SmallLoadingIndicator
 import nyx.sdui.screens.ServerSelectionScreen
 import nyx.sdui.screens.SignInScreen
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -89,6 +91,10 @@ fun SduiApp(
     }
 
     SduiTheme(darkTheme = darkTheme, serverTheme = serverTheme) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
     when (val current = state) {
         UiState.Loading -> LoadingScreen()
 
@@ -195,9 +201,9 @@ fun SduiApp(
             }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 // Measure the window: the size class goes to the server (which may
-                // restructure the page), and page content is capped at the expanded
-                // breakpoint so it stays readable instead of stretching edge to
-                // edge on tablets, desktop windows and wide web views.
+                // restructure the page), and page content is capped at a comfortable
+                // reading width so expanded grids have room without stretching edge
+                // to edge on desktop windows and wide web views.
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val bucket = ViewportBucket.fromWidthDp(maxWidth.value)
                     LaunchedEffect(bucket) { viewModel.setViewport(bucket) }
@@ -224,7 +230,7 @@ fun SduiApp(
                             Column(
                                 Modifier
                                     .align(Alignment.TopCenter)
-                                    .widthIn(max = 840.dp)
+                                    .widthIn(max = 1200.dp)
                                     .fillMaxHeight(),
                             ) {
                                 if (current.offlineShowingCache) {
@@ -348,6 +354,7 @@ fun SduiApp(
     }
 
     notice?.let { AppNoticeDialog(it, onDismiss = viewModel::dismissNotice) }
+    }
     }
 }
 

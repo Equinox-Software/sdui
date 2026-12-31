@@ -3,81 +3,138 @@
     "type": "SCROLL_VERTICAL",
     "style": {
         "padding": [
+            12,
             16,
-            16,
-            16,
+            12,
             16
         ],
         "width": -1,
-        "spacing": 14
+        "spacing": 16
     },
+    "title": "Image loading",
     "children": [
         {
             "id": "box-1",
             "type": "BOX",
             "style": {
                 "padding": [
-                    24,
-                    24,
-                    24,
-                    24
+                    20,
+                    20,
+                    20,
+                    20
                 ],
-                "color": 4282735204,
+                "color": 4293258480,
                 "width": -1,
-                "corner": 24
+                "corner": 28
             },
             "children": [
                 {
-                    "id": "vertical-2",
-                    "type": "VERTICAL",
+                    "id": "horizontal-2",
+                    "type": "HORIZONTAL",
                     "style": {
-                        "spacing": 4
+                        "width": -1,
+                        "spacing": 14
                     },
                     "children": [
                         {
-                            "id": "text-3",
-                            "type": "TEXT",
+                            "id": "box-3",
+                            "type": "BOX",
                             "style": {
-                                "color": 4294967295,
-                                "fontSize": 27,
-                                "bold": true
+                                "color": 4282735204,
+                                "width": 54,
+                                "height": 54,
+                                "corner": 18,
+                                "center": true
                             },
-                            "data": "Image loading",
-                            "children": []
+                            "children": [
+                                {
+                                    "id": "text-4",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4294967295,
+                                        "fontSize": 25
+                                    },
+                                    "data": "🖼️",
+                                    "children": []
+                                }
+                            ]
                         },
                         {
-                            "id": "text-4",
-                            "type": "TEXT",
+                            "id": "vertical-5",
+                            "type": "VERTICAL",
                             "style": {
-                                "color": 3657433087,
-                                "fontSize": 14
+                                "spacing": 4,
+                                "weight": 1.0
                             },
-                            "data": "Fetched once, cached, reused.",
-                            "children": []
+                            "children": [
+                                {
+                                    "id": "text-6",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4280032031,
+                                        "fontSize": 24,
+                                        "bold": true
+                                    },
+                                    "data": "Image loading",
+                                    "children": []
+                                },
+                                {
+                                    "id": "text-7",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4284636017,
+                                        "fontSize": 13
+                                    },
+                                    "data": "Fetched once, cached, reused.",
+                                    "children": []
+                                }
+                            ]
                         }
                     ]
                 }
             ]
         },
         {
-            "id": "text-5",
-            "type": "TEXT",
+            "id": "horizontal-8",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
                     0,
-                    14,
+                    2,
                     0,
-                    4
+                    0
                 ],
-                "color": 4280032031,
-                "fontSize": 19,
-                "bold": true
+                "width": -1,
+                "spacing": 10
             },
-            "data": "A scrolling strip",
-            "children": []
+            "children": [
+                {
+                    "id": "box-9",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4282735204,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-10",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "A scrolling strip",
+                    "children": []
+                }
+            ]
         },
         {
-            "id": "scroll_horizontal-6",
+            "id": "scroll_horizontal-11",
             "type": "SCROLL_HORIZONTAL",
             "style": {
                 "width": -1,
@@ -85,14 +142,14 @@
             },
             "children": [
                 {
-                    "id": "vertical-7",
+                    "id": "vertical-12",
                     "type": "VERTICAL",
                     "style": {
                         "spacing": 4
                     },
                     "children": [
                         {
-                            "id": "image-8",
+                            "id": "image-13",
                             "type": "IMAGE",
                             "style": {
                                 "width": 180,
@@ -103,7 +160,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-9",
+                            "id": "text-14",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -115,14 +172,14 @@
                     ]
                 },
                 {
-                    "id": "vertical-10",
+                    "id": "vertical-15",
                     "type": "VERTICAL",
                     "style": {
                         "spacing": 4
                     },
                     "children": [
                         {
-                            "id": "image-11",
+                            "id": "image-16",
                             "type": "IMAGE",
                             "style": {
                                 "width": 180,
@@ -133,7 +190,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-12",
+                            "id": "text-17",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -145,14 +202,14 @@
                     ]
                 },
                 {
-                    "id": "vertical-13",
+                    "id": "vertical-18",
                     "type": "VERTICAL",
                     "style": {
                         "spacing": 4
                     },
                     "children": [
                         {
-                            "id": "image-14",
+                            "id": "image-19",
                             "type": "IMAGE",
                             "style": {
                                 "width": 180,
@@ -163,7 +220,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-15",
+                            "id": "text-20",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -175,14 +232,14 @@
                     ]
                 },
                 {
-                    "id": "vertical-16",
+                    "id": "vertical-21",
                     "type": "VERTICAL",
                     "style": {
                         "spacing": 4
                     },
                     "children": [
                         {
-                            "id": "image-17",
+                            "id": "image-22",
                             "type": "IMAGE",
                             "style": {
                                 "width": 180,
@@ -193,7 +250,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-18",
+                            "id": "text-23",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -205,14 +262,14 @@
                     ]
                 },
                 {
-                    "id": "vertical-19",
+                    "id": "vertical-24",
                     "type": "VERTICAL",
                     "style": {
                         "spacing": 4
                     },
                     "children": [
                         {
-                            "id": "image-20",
+                            "id": "image-25",
                             "type": "IMAGE",
                             "style": {
                                 "width": 180,
@@ -223,7 +280,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-21",
+                            "id": "text-26",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -235,14 +292,14 @@
                     ]
                 },
                 {
-                    "id": "vertical-22",
+                    "id": "vertical-27",
                     "type": "VERTICAL",
                     "style": {
                         "spacing": 4
                     },
                     "children": [
                         {
-                            "id": "image-23",
+                            "id": "image-28",
                             "type": "IMAGE",
                             "style": {
                                 "width": 180,
@@ -253,7 +310,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-24",
+                            "id": "text-29",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -265,14 +322,14 @@
                     ]
                 },
                 {
-                    "id": "vertical-25",
+                    "id": "vertical-30",
                     "type": "VERTICAL",
                     "style": {
                         "spacing": 4
                     },
                     "children": [
                         {
-                            "id": "image-26",
+                            "id": "image-31",
                             "type": "IMAGE",
                             "style": {
                                 "width": 180,
@@ -283,7 +340,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-27",
+                            "id": "text-32",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -295,14 +352,14 @@
                     ]
                 },
                 {
-                    "id": "vertical-28",
+                    "id": "vertical-33",
                     "type": "VERTICAL",
                     "style": {
                         "spacing": 4
                     },
                     "children": [
                         {
-                            "id": "image-29",
+                            "id": "image-34",
                             "type": "IMAGE",
                             "style": {
                                 "width": 180,
@@ -313,7 +370,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-30",
+                            "id": "text-35",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -327,47 +384,46 @@
             ]
         },
         {
-            "id": "vertical-31",
-            "type": "VERTICAL",
+            "id": "horizontal-36",
+            "type": "HORIZONTAL",
             "style": {
                 "padding": [
-                    16,
-                    16,
-                    16,
-                    16
+                    0,
+                    2,
+                    0,
+                    0
                 ],
-                "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "text-32",
-                    "type": "TEXT",
+                    "id": "box-37",
+                    "type": "BOX",
                     "style": {
-                        "color": 4280032031,
-                        "fontSize": 15,
-                        "bold": true
+                        "color": 4282735204,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
                     },
-                    "data": "Small icon",
                     "children": []
                 },
                 {
-                    "id": "image-33",
-                    "type": "IMAGE",
+                    "id": "text-38",
+                    "type": "TEXT",
                     "style": {
-                        "width": 48,
-                        "height": 48,
-                        "corner": 12
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
                     },
-                    "data": "https://picsum.photos/seed/icon/48/48",
+                    "data": "Small icon",
                     "children": []
                 }
             ]
         },
         {
-            "id": "vertical-34",
+            "id": "vertical-39",
             "type": "VERTICAL",
             "style": {
                 "padding": [
@@ -378,12 +434,125 @@
                 ],
                 "color": 4294242298,
                 "width": -1,
-                "corner": 20,
-                "spacing": 8
+                "corner": 22,
+                "spacing": 10
             },
             "children": [
                 {
-                    "id": "text-35",
+                    "id": "horizontal-40",
+                    "type": "HORIZONTAL",
+                    "style": {
+                        "width": -1,
+                        "spacing": 12
+                    },
+                    "children": [
+                        {
+                            "id": "box-41",
+                            "type": "BOX",
+                            "style": {
+                                "color": 4293258480,
+                                "width": 44,
+                                "height": 44,
+                                "corner": 14,
+                                "center": true
+                            },
+                            "children": [
+                                {
+                                    "id": "text-42",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4282735204,
+                                        "fontSize": 22
+                                    },
+                                    "data": "📷",
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "text-43",
+                            "type": "TEXT",
+                            "style": {
+                                "color": 4280032031,
+                                "fontSize": 15,
+                                "bold": true,
+                                "weight": 1.0
+                            },
+                            "data": "Small icon",
+                            "children": []
+                        },
+                        {
+                            "id": "image-44",
+                            "type": "IMAGE",
+                            "style": {
+                                "width": 48,
+                                "height": 48,
+                                "corner": 12
+                            },
+                            "data": "https://picsum.photos/seed/icon/48/48",
+                            "children": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "horizontal-45",
+            "type": "HORIZONTAL",
+            "style": {
+                "padding": [
+                    0,
+                    2,
+                    0,
+                    0
+                ],
+                "width": -1,
+                "spacing": 10
+            },
+            "children": [
+                {
+                    "id": "box-46",
+                    "type": "BOX",
+                    "style": {
+                        "color": 4282735204,
+                        "width": 4,
+                        "height": 16,
+                        "corner": 2
+                    },
+                    "children": []
+                },
+                {
+                    "id": "text-47",
+                    "type": "TEXT",
+                    "style": {
+                        "color": 4280032031,
+                        "fontSize": 18,
+                        "bold": true,
+                        "weight": 1.0
+                    },
+                    "data": "Large image",
+                    "children": []
+                }
+            ]
+        },
+        {
+            "id": "vertical-48",
+            "type": "VERTICAL",
+            "style": {
+                "padding": [
+                    16,
+                    16,
+                    16,
+                    16
+                ],
+                "color": 4294242298,
+                "width": -1,
+                "corner": 22,
+                "spacing": 10
+            },
+            "children": [
+                {
+                    "id": "text-49",
                     "type": "TEXT",
                     "style": {
                         "color": 4280032031,
@@ -394,7 +563,7 @@
                     "children": []
                 },
                 {
-                    "id": "image-36",
+                    "id": "image-50",
                     "type": "IMAGE",
                     "style": {
                         "width": -1,

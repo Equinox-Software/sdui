@@ -3,64 +3,99 @@
     "type": "SCROLL_VERTICAL",
     "style": {
         "padding": [
+            12,
             16,
-            16,
-            16,
+            12,
             16
         ],
         "width": -1,
-        "spacing": 12
+        "spacing": 16
     },
+    "title": "Hardware capabilities",
     "children": [
         {
             "id": "box-1",
             "type": "BOX",
             "style": {
                 "padding": [
-                    24,
-                    24,
-                    24,
-                    24
+                    20,
+                    20,
+                    20,
+                    20
                 ],
-                "color": 4281867890,
+                "color": 4293386232,
                 "width": -1,
-                "corner": 24
+                "corner": 28
             },
             "children": [
                 {
-                    "id": "vertical-2",
-                    "type": "VERTICAL",
+                    "id": "horizontal-2",
+                    "type": "HORIZONTAL",
                     "style": {
-                        "spacing": 4
+                        "width": -1,
+                        "spacing": 14
                     },
                     "children": [
                         {
-                            "id": "text-3",
-                            "type": "TEXT",
+                            "id": "box-3",
+                            "type": "BOX",
                             "style": {
-                                "color": 4294967295,
-                                "fontSize": 27,
-                                "bold": true
+                                "color": 4281867890,
+                                "width": 54,
+                                "height": 54,
+                                "corner": 18,
+                                "center": true
                             },
-                            "data": "Request a hardware capability from this client:",
-                            "children": []
+                            "children": [
+                                {
+                                    "id": "text-4",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4294967295,
+                                        "fontSize": 25
+                                    },
+                                    "data": "📟",
+                                    "children": []
+                                }
+                            ]
                         },
                         {
-                            "id": "text-4",
-                            "type": "TEXT",
+                            "id": "vertical-5",
+                            "type": "VERTICAL",
                             "style": {
-                                "color": 3657433087,
-                                "fontSize": 14
+                                "spacing": 4,
+                                "weight": 1.0
                             },
-                            "data": "Hardware this device can offer the server.",
-                            "children": []
+                            "children": [
+                                {
+                                    "id": "text-6",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4280032031,
+                                        "fontSize": 24,
+                                        "bold": true
+                                    },
+                                    "data": "Request a hardware capability from this client:",
+                                    "children": []
+                                },
+                                {
+                                    "id": "text-7",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4284636017,
+                                        "fontSize": 13
+                                    },
+                                    "data": "Hardware this device can offer the server.",
+                                    "children": []
+                                }
+                            ]
                         }
                     ]
                 }
             ]
         },
         {
-            "id": "horizontal-5",
+            "id": "horizontal-8",
             "type": "HORIZONTAL",
             "action": {
                 "payload": {},
@@ -73,10 +108,10 @@
             },
             "style": {
                 "padding": [
-                    16,
-                    16,
-                    16,
-                    16
+                    14,
+                    14,
+                    14,
+                    14
                 ],
                 "color": 4294242298,
                 "width": -1,
@@ -84,22 +119,22 @@
             },
             "children": [
                 {
-                    "id": "box-6",
+                    "id": "box-9",
                     "type": "BOX",
                     "style": {
-                        "color": 4278217069,
-                        "width": 52,
-                        "height": 52,
+                        "color": 4292407022,
+                        "width": 50,
+                        "height": 50,
                         "corner": 16,
                         "center": true
                     },
                     "children": [
                         {
-                            "id": "text-7",
+                            "id": "text-10",
                             "type": "TEXT",
                             "style": {
-                                "color": 4294967295,
-                                "fontSize": 24
+                                "color": 4278217069,
+                                "fontSize": 22
                             },
                             "data": "📶",
                             "children": []
@@ -107,11 +142,11 @@
                     ]
                 },
                 {
-                    "id": "vertical-8",
+                    "id": "vertical-11",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
-                            16,
+                            14,
                             0,
                             0,
                             0
@@ -121,7 +156,7 @@
                     },
                     "children": [
                         {
-                            "id": "text-9",
+                            "id": "text-12",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -132,7 +167,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-10",
+                            "id": "text-13",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -144,17 +179,17 @@
                     ]
                 },
                 {
-                    "id": "text-11",
+                    "id": "text-14",
                     "type": "TEXT",
                     "style": {
                         "padding": [
-                            10,
-                            6,
+                            8,
+                            4,
                             0,
                             0
                         ],
                         "color": 4284636017,
-                        "fontSize": 28,
+                        "fontSize": 24,
                         "bold": true
                     },
                     "data": "›",
@@ -163,7 +198,7 @@
             ]
         },
         {
-            "id": "horizontal-12",
+            "id": "horizontal-15",
             "type": "HORIZONTAL",
             "action": {
                 "payload": {},
@@ -176,10 +211,10 @@
             },
             "style": {
                 "padding": [
-                    16,
-                    16,
-                    16,
-                    16
+                    14,
+                    14,
+                    14,
+                    14
                 ],
                 "color": 4294242298,
                 "width": -1,
@@ -187,22 +222,22 @@
             },
             "children": [
                 {
-                    "id": "box-13",
+                    "id": "box-16",
                     "type": "BOX",
                     "style": {
-                        "color": 4279592384,
-                        "width": 52,
-                        "height": 52,
+                        "color": 4292733689,
+                        "width": 50,
+                        "height": 50,
                         "corner": 16,
                         "center": true
                     },
                     "children": [
                         {
-                            "id": "text-14",
+                            "id": "text-17",
                             "type": "TEXT",
                             "style": {
-                                "color": 4294967295,
-                                "fontSize": 24
+                                "color": 4279592384,
+                                "fontSize": 22
                             },
                             "data": "🔵",
                             "children": []
@@ -210,11 +245,11 @@
                     ]
                 },
                 {
-                    "id": "vertical-15",
+                    "id": "vertical-18",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
-                            16,
+                            14,
                             0,
                             0,
                             0
@@ -224,7 +259,7 @@
                     },
                     "children": [
                         {
-                            "id": "text-16",
+                            "id": "text-19",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -235,7 +270,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-17",
+                            "id": "text-20",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -247,17 +282,17 @@
                     ]
                 },
                 {
-                    "id": "text-18",
+                    "id": "text-21",
                     "type": "TEXT",
                     "style": {
                         "padding": [
-                            10,
-                            6,
+                            8,
+                            4,
                             0,
                             0
                         ],
                         "color": 4284636017,
-                        "fontSize": 28,
+                        "fontSize": 24,
                         "bold": true
                     },
                     "data": "›",
@@ -266,7 +301,7 @@
             ]
         },
         {
-            "id": "horizontal-19",
+            "id": "horizontal-22",
             "type": "HORIZONTAL",
             "action": {
                 "payload": {},
@@ -279,10 +314,10 @@
             },
             "style": {
                 "padding": [
-                    16,
-                    16,
-                    16,
-                    16
+                    14,
+                    14,
+                    14,
+                    14
                 ],
                 "color": 4294242298,
                 "width": -1,
@@ -290,22 +325,22 @@
             },
             "children": [
                 {
-                    "id": "box-20",
+                    "id": "box-23",
                     "type": "BOX",
                     "style": {
-                        "color": 4286403168,
-                        "width": 52,
-                        "height": 52,
+                        "color": 4294370282,
+                        "width": 50,
+                        "height": 50,
                         "corner": 16,
                         "center": true
                     },
                     "children": [
                         {
-                            "id": "text-21",
+                            "id": "text-24",
                             "type": "TEXT",
                             "style": {
-                                "color": 4294967295,
-                                "fontSize": 24
+                                "color": 4286403168,
+                                "fontSize": 22
                             },
                             "data": "📍",
                             "children": []
@@ -313,11 +348,11 @@
                     ]
                 },
                 {
-                    "id": "vertical-22",
+                    "id": "vertical-25",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
-                            16,
+                            14,
                             0,
                             0,
                             0
@@ -327,7 +362,7 @@
                     },
                     "children": [
                         {
-                            "id": "text-23",
+                            "id": "text-26",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -338,7 +373,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-24",
+                            "id": "text-27",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -350,17 +385,17 @@
                     ]
                 },
                 {
-                    "id": "text-25",
+                    "id": "text-28",
                     "type": "TEXT",
                     "style": {
                         "padding": [
-                            10,
-                            6,
+                            8,
+                            4,
                             0,
                             0
                         ],
                         "color": 4284636017,
-                        "fontSize": 28,
+                        "fontSize": 24,
                         "bold": true
                     },
                     "data": "›",
@@ -369,7 +404,7 @@
             ]
         },
         {
-            "id": "horizontal-26",
+            "id": "horizontal-29",
             "type": "HORIZONTAL",
             "action": {
                 "payload": {},
@@ -382,10 +417,10 @@
             },
             "style": {
                 "padding": [
-                    16,
-                    16,
-                    16,
-                    16
+                    14,
+                    14,
+                    14,
+                    14
                 ],
                 "color": 4294242298,
                 "width": -1,
@@ -393,22 +428,22 @@
             },
             "children": [
                 {
-                    "id": "box-27",
+                    "id": "box-30",
                     "type": "BOX",
                     "style": {
-                        "color": 4282735204,
-                        "width": 52,
-                        "height": 52,
+                        "color": 4293258480,
+                        "width": 50,
+                        "height": 50,
                         "corner": 16,
                         "center": true
                     },
                     "children": [
                         {
-                            "id": "text-28",
+                            "id": "text-31",
                             "type": "TEXT",
                             "style": {
-                                "color": 4294967295,
-                                "fontSize": 24
+                                "color": 4282735204,
+                                "fontSize": 22
                             },
                             "data": "📷",
                             "children": []
@@ -416,11 +451,11 @@
                     ]
                 },
                 {
-                    "id": "vertical-29",
+                    "id": "vertical-32",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
-                            16,
+                            14,
                             0,
                             0,
                             0
@@ -430,7 +465,7 @@
                     },
                     "children": [
                         {
-                            "id": "text-30",
+                            "id": "text-33",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -441,7 +476,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-31",
+                            "id": "text-34",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -453,17 +488,17 @@
                     ]
                 },
                 {
-                    "id": "text-32",
+                    "id": "text-35",
                     "type": "TEXT",
                     "style": {
                         "padding": [
-                            10,
-                            6,
+                            8,
+                            4,
                             0,
                             0
                         ],
                         "color": 4284636017,
-                        "fontSize": 28,
+                        "fontSize": 24,
                         "bold": true
                     },
                     "data": "›",
@@ -472,7 +507,7 @@
             ]
         },
         {
-            "id": "horizontal-33",
+            "id": "horizontal-36",
             "type": "HORIZONTAL",
             "action": {
                 "payload": {},
@@ -485,10 +520,10 @@
             },
             "style": {
                 "padding": [
-                    16,
-                    16,
-                    16,
-                    16
+                    14,
+                    14,
+                    14,
+                    14
                 ],
                 "color": 4294242298,
                 "width": -1,
@@ -496,22 +531,22 @@
             },
             "children": [
                 {
-                    "id": "box-34",
+                    "id": "box-37",
                     "type": "BOX",
                     "style": {
-                        "color": 4284895396,
-                        "width": 52,
-                        "height": 52,
+                        "color": 4293780986,
+                        "width": 50,
+                        "height": 50,
                         "corner": 16,
                         "center": true
                     },
                     "children": [
                         {
-                            "id": "text-35",
+                            "id": "text-38",
                             "type": "TEXT",
                             "style": {
-                                "color": 4294967295,
-                                "fontSize": 24
+                                "color": 4284895396,
+                                "fontSize": 22
                             },
                             "data": "🔲",
                             "children": []
@@ -519,11 +554,11 @@
                     ]
                 },
                 {
-                    "id": "vertical-36",
+                    "id": "vertical-39",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
-                            16,
+                            14,
                             0,
                             0,
                             0
@@ -533,7 +568,7 @@
                     },
                     "children": [
                         {
-                            "id": "text-37",
+                            "id": "text-40",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -544,7 +579,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-38",
+                            "id": "text-41",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -556,17 +591,17 @@
                     ]
                 },
                 {
-                    "id": "text-39",
+                    "id": "text-42",
                     "type": "TEXT",
                     "style": {
                         "padding": [
-                            10,
-                            6,
+                            8,
+                            4,
                             0,
                             0
                         ],
                         "color": 4284636017,
-                        "fontSize": 28,
+                        "fontSize": 24,
                         "bold": true
                     },
                     "data": "›",
@@ -575,7 +610,7 @@
             ]
         },
         {
-            "id": "horizontal-40",
+            "id": "horizontal-43",
             "type": "HORIZONTAL",
             "action": {
                 "payload": {},
@@ -588,10 +623,10 @@
             },
             "style": {
                 "padding": [
-                    16,
-                    16,
-                    16,
-                    16
+                    14,
+                    14,
+                    14,
+                    14
                 ],
                 "color": 4294242298,
                 "width": -1,
@@ -599,22 +634,22 @@
             },
             "children": [
                 {
-                    "id": "box-41",
+                    "id": "box-44",
                     "type": "BOX",
                     "style": {
-                        "color": 4281228878,
-                        "width": 52,
-                        "height": 52,
+                        "color": 4293194471,
+                        "width": 50,
+                        "height": 50,
                         "corner": 16,
                         "center": true
                     },
                     "children": [
                         {
-                            "id": "text-42",
+                            "id": "text-45",
                             "type": "TEXT",
                             "style": {
-                                "color": 4294967295,
-                                "fontSize": 24
+                                "color": 4281228878,
+                                "fontSize": 22
                             },
                             "data": "💳",
                             "children": []
@@ -622,11 +657,11 @@
                     ]
                 },
                 {
-                    "id": "vertical-43",
+                    "id": "vertical-46",
                     "type": "VERTICAL",
                     "style": {
                         "padding": [
-                            16,
+                            14,
                             0,
                             0,
                             0
@@ -636,7 +671,7 @@
                     },
                     "children": [
                         {
-                            "id": "text-44",
+                            "id": "text-47",
                             "type": "TEXT",
                             "style": {
                                 "color": 4280032031,
@@ -647,7 +682,7 @@
                             "children": []
                         },
                         {
-                            "id": "text-45",
+                            "id": "text-48",
                             "type": "TEXT",
                             "style": {
                                 "color": 4284636017,
@@ -659,17 +694,17 @@
                     ]
                 },
                 {
-                    "id": "text-46",
+                    "id": "text-49",
                     "type": "TEXT",
                     "style": {
                         "padding": [
-                            10,
-                            6,
+                            8,
+                            4,
                             0,
                             0
                         ],
                         "color": 4284636017,
-                        "fontSize": 28,
+                        "fontSize": 24,
                         "bold": true
                     },
                     "data": "›",
