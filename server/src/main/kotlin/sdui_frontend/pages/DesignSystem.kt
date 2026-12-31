@@ -99,6 +99,7 @@ internal val appStyles = mapOf(
     "gallery" to AppStyle("🎛️", C_TEAL, C_TEAL_BG, "index.gallery.desc"),
     "notifications" to AppStyle("🔔", C_ROSE, C_ROSE_BG, "index.notifications.desc"),
     "b" to AppStyle("🧩", C_BROWN, C_BROWN_BG, "index.basics.desc"),
+    "swt" to AppStyle("🔌", C_PRIMARY_DARK, C_PRIMARY_DARK_TINT, "index.swt.desc"),
     "info" to AppStyle("📇", C_GREEN, C_GREEN_BG, "index.info.desc"),
 )
 
@@ -106,7 +107,7 @@ internal val appStyles = mapOf(
 internal val appGroups: List<Pair<String, List<String>>> = listOf(
     "index.group.sales" to listOf("pos", "revenue", "customers", "contract"),
     "index.group.operations" to listOf("inventory", "warehouse", "production", "purchasing", "delivery", "service"),
-    "index.group.system" to listOf("inhouse", "notifications", "images", "capabilities", "gallery", "b", "info"),
+    "index.group.system" to listOf("inhouse", "notifications", "images", "capabilities", "gallery", "b", "swt", "info"),
 )
 
 internal fun styleFor(route: String?): AppStyle =

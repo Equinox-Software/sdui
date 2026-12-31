@@ -109,6 +109,8 @@ import sdui_frontend.pages.serviceDetailView
 import sdui_frontend.pages.serviceView
 import sdui_frontend.pages.storageView
 import sdui_frontend.pages.warehouseView
+import sdui_frontend.swtbridge.SwtDemoPage
+import sdui_frontend.swtbridge.SwtPageStore
 import sdui_frontend.pages.workOrderDetailView
 import sdui_frontend.viewmodel.AgreementsViewModel
 import sdui_frontend.viewmodel.CartViewModel
@@ -334,6 +336,19 @@ fun Application.configureRouting(
                 }
             }
             getOrPost("gallery") { call.respondCached(pageGallery.forLanguage(call.language())) }
+            val swtDemo = SwtDemoPage()
+            getOrPost("swt") {
+                call.respondPage(swtDemo.render(call.messages(), call.pageInput()))
+            }
+            getOrPost("swt/{name}") {
+                val name = call.parameters["name"].orEmpty()
+                val json = SwtPageStore.loadValidated(name)
+                if (json == null) {
+                    call.respond(HttpStatusCode.NotFound, BackendError(HttpStatusCode.NotFound, call.messages()["swt.sampleMissing"]))
+                } else {
+                    call.respondText(json, ContentType.Application.Json)
+                }
+            }
             getOrPost("notifications") {
                 call.respondPageCached(pageRenderer) {
                     notificationsView(call.messages(), notificationsViewModel.uiState(call.pageInput(), call.pageContext()))

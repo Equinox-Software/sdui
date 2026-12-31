@@ -40,6 +40,7 @@ val SDUI_APPS = listOf(
     SduiApp("capabilities", "index.capabilities", setOf("admin", "user")),
     SduiApp("gallery", "index.gallery", setOf("admin", "user")),
     SduiApp("b", "index.basics", setOf("admin", "user")),
+    SduiApp("swt", "index.swt", setOf("admin", "user")),
 )
 
 /** All modules that require a paid license (every app is its own module). */

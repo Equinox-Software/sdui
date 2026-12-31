@@ -68,6 +68,8 @@ PAGES = [
     ("images", "/content/images", {}),
     ("capabilities", "/content/capabilities", {}),
     ("gallery", "/content/gallery", {}),
+    ("swt", "/content/swt", {}),
+    ("swt-plant", "/content/swt/plant", {}),
     ("island", "/content/island/demo", {}),
     ("e", "/content/e", {"abTpuT": "Hello preview"}),
     ("legacy-a", "/content/a", {}),

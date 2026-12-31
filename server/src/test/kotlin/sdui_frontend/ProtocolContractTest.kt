@@ -9,6 +9,7 @@ import sdui_frontend.i18n.Messages
 import sdui_frontend.pages.agreementsPage
 import sdui_frontend.pages.appsFor
 import sdui_frontend.pages.capabilitiesPage
+import sdui_frontend.mvvm.PageInput
 import sdui_frontend.pages.cartPage
 import sdui_frontend.pages.checkoutPage
 import sdui_frontend.pages.contractPage
@@ -63,6 +64,7 @@ class ProtocolContractTest {
         "warehouse/pallet", "warehouse/storage", "revenue", "revenue/invoice", "revenue/export",
         "inventory", "inventory/item", "customers", "customers/detail", "production",
         "production/detail", "purchasing", "purchasing/detail", "service", "service/detail", "island/demo",
+        "swt", "swt/plant",
     )
 
     /** Routes fetched as file downloads (POST contract PDF, GET CSV export). */
@@ -173,6 +175,11 @@ class ProtocolContractTest {
         pages["service-open"] = serviceDetailPage(messages, serviceApi, "ST-501")
         pages["service-done"] = serviceDetailPage(messages, serviceApi, "ST-504")
         pages["service-missing"] = serviceDetailPage(messages, serviceApi, null)
+        pages["swt"] = sdui_frontend.swtbridge.SwtDemoPage().render(messages, PageInput.Empty)
+        pages["swt/plant"] = kotlinx.serialization.json.Json.decodeFromString(
+            AppComponent.serializer(),
+            sdui_frontend.swtbridge.SwtPageStore.loadValidated("plant") ?: error("missing bundled swt/plant page"),
+        )
 
         pages
     }

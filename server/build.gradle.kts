@@ -87,6 +87,13 @@ tasks.register("stage") {
     dependsOn("installDist")
 }
 
+tasks.register<JavaExec>("swtPipeline") {
+    group = "application"
+    description = "Compile SWT/Tabris Java pages or convert SWT UI JSON to SDUI page JSON"
+    mainClass.set("sdui_frontend.swtbridge.SwtPipelineKt")
+    classpath = sourceSets["main"].runtimeClasspath
+}
+
 tasks.processResources {
     // The protocol schemas live at the repository root (schema/) so the
     // client and backend share the same files; bundle them in the server JAR.

@@ -76,6 +76,7 @@ class AllPagesE2ETest {
             "index", "images", "capabilities", "gallery", "contract", "contract/list",
             "notifications", "pos", "delivery", "inhouse", "warehouse", "warehouse/receive",
             "revenue", "inventory", "customers", "production", "purchasing", "service",
+            "swt", "swt/plant",
         )
         routes.forEach { route ->
             val response = client.get("/content/$route")

@@ -9,6 +9,11 @@ delivery, delivery tracking, inhouse team tasks, warehouse inventory with pallet
 put-away into storage locations (Stellplatz), image loading, layout basics and hardware
 capabilities.
 
+The server also includes an SWT/Tabris backend-UI pipeline: Java/Tabris pages
+(and SWT widget trees) are compiled into the same SDUI JSON and rendered
+natively by the client. See [docs/swt-tabris-pipeline.md](docs/swt-tabris-pipeline.md);
+try the `/content/swt` demo or the generated `/content/swt/plant` sample.
+
 The example pages get their data from a `BackendApi`. The Vercel deployment uses
 `MockBackendApi` (in-memory demo data for POS, delivery, inhouse and warehouse); when
 `BACKEND_HOST` is set, `HttpBackendApi` talks to a real backend over HTTP instead.

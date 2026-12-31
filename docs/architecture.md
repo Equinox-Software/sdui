@@ -210,6 +210,9 @@ deployment points `BACKEND_HOST` at `backend/`.
 
 - **New page**: add a ViewModel + View + one route, then tests, snapshots and
   schema validation — see [adding-a-page.md](adding-a-page.md).
+- **SWT/Tabris backend UI**: compile Java/Tabris `AbstractPage` classes or SWT
+  widget trees into native SDUI pages with the headless runtime and bridge —
+  see [swt-tabris-pipeline.md](swt-tabris-pipeline.md).
 - **New protocol field/component**: update `schema/sdui-page.schema.json` and
   the server DSL/model; the server tests, snapshots, backend tests and client
   embedded schema all enforce the contract ([schema.md](schema.md)).

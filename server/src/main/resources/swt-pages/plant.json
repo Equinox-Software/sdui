@@ -1,0 +1,188 @@
+{
+    "id": "scroll_vertical-0",
+    "type": "SCROLL_VERTICAL",
+    "style": {
+        "padding": [
+            12,
+            16,
+            12,
+            16
+        ],
+        "width": -1,
+        "spacing": 16
+    },
+    "title": "Garden plants",
+    "children": [
+        {
+            "id": "box-1",
+            "type": "BOX",
+            "style": {
+                "padding": [
+                    20,
+                    20,
+                    20,
+                    20
+                ],
+                "color": 4293386232,
+                "width": -1,
+                "corner": 28
+            },
+            "children": [
+                {
+                    "id": "horizontal-2",
+                    "type": "HORIZONTAL",
+                    "style": {
+                        "width": -1,
+                        "spacing": 14
+                    },
+                    "children": [
+                        {
+                            "id": "box-3",
+                            "type": "BOX",
+                            "style": {
+                                "color": 4281867890,
+                                "width": 54,
+                                "height": 54,
+                                "corner": 18,
+                                "center": true
+                            },
+                            "children": [
+                                {
+                                    "id": "text-4",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4294967295,
+                                        "fontSize": 25
+                                    },
+                                    "data": "🔌",
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "vertical-5",
+                            "type": "VERTICAL",
+                            "style": {
+                                "spacing": 4,
+                                "weight": 1.0
+                            },
+                            "children": [
+                                {
+                                    "id": "text-6",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4280032031,
+                                        "fontSize": 24,
+                                        "bold": true
+                                    },
+                                    "data": "Garden plants",
+                                    "children": []
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "vertical-7",
+            "type": "VERTICAL",
+            "style": {
+                "width": -1,
+                "spacing": 8
+            },
+            "children": [
+                {
+                    "id": "swt-text-0-1",
+                    "type": "EDIT_TEXT",
+                    "style": {
+                        "width": -1
+                    },
+                    "data": "",
+                    "label": "Plant 1",
+                    "children": []
+                },
+                {
+                    "id": "swt-text-0-3",
+                    "type": "EDIT_TEXT",
+                    "style": {
+                        "width": -1
+                    },
+                    "data": "",
+                    "label": "Plant 2",
+                    "children": []
+                },
+                {
+                    "id": "swt-text-0-5",
+                    "type": "EDIT_TEXT",
+                    "style": {
+                        "width": -1
+                    },
+                    "data": "",
+                    "label": "Plant 3",
+                    "children": []
+                },
+                {
+                    "id": "swt-combo-0-7",
+                    "type": "DROPDOWN",
+                    "style": {
+                        "width": -1
+                    },
+                    "data": "Medium",
+                    "label": "Pot size",
+                    "options": [
+                        "Small",
+                        "Medium",
+                        "Large"
+                    ],
+                    "children": []
+                },
+                {
+                    "id": "swt-button-0-8",
+                    "type": "CHECKBOX",
+                    "style": {
+                        "width": -1
+                    },
+                    "data": "true",
+                    "label": "Remind me tomorrow",
+                    "children": []
+                },
+                {
+                    "id": "progress-8",
+                    "type": "PROGRESS",
+                    "style": {
+                        "width": -1
+                    },
+                    "data": "0.3",
+                    "children": []
+                },
+                {
+                    "id": "button-9",
+                    "type": "BUTTON",
+                    "action": {
+                        "navigate": "swt/plant",
+                        "keys": [
+                            "swt-text-0-1",
+                            "swt-text-0-3",
+                            "swt-text-0-5",
+                            "swt-combo-0-7",
+                            "swt-button-0-8"
+                        ],
+                        "payload": {
+                            "__swt_event": "swt-0-10"
+                        }
+                    },
+                    "style": {
+                        "color": 4284895396,
+                        "width": -1,
+                        "fontSize": 14,
+                        "bold": true,
+                        "corner": 16
+                    },
+                    "data": "Water plants",
+                    "children": []
+                }
+            ]
+        }
+    ]
+}

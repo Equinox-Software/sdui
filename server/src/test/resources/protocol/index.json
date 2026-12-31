@@ -1535,6 +1535,72 @@
                             "children": []
                         }
                     ]
+                },
+                {
+                    "id": "vertical-119",
+                    "type": "VERTICAL",
+                    "action": {
+                        "navigate": "swt",
+                        "payload": {}
+                    },
+                    "style": {
+                        "padding": [
+                            14,
+                            14,
+                            14,
+                            14
+                        ],
+                        "color": 4294242298,
+                        "width": -1,
+                        "corner": 20,
+                        "spacing": 8
+                    },
+                    "children": [
+                        {
+                            "id": "box-120",
+                            "type": "BOX",
+                            "style": {
+                                "color": 4293386232,
+                                "width": 48,
+                                "height": 48,
+                                "corner": 16,
+                                "center": true
+                            },
+                            "children": [
+                                {
+                                    "id": "text-121",
+                                    "type": "TEXT",
+                                    "style": {
+                                        "color": 4281867890,
+                                        "fontSize": 22
+                                    },
+                                    "data": "🔌",
+                                    "children": []
+                                }
+                            ]
+                        },
+                        {
+                            "id": "text-122",
+                            "type": "TEXT",
+                            "style": {
+                                "color": 4280032031,
+                                "fontSize": 16,
+                                "bold": true
+                            },
+                            "data": "SWT / Tabris bridge",
+                            "children": []
+                        },
+                        {
+                            "id": "text-123",
+                            "type": "TEXT",
+                            "style": {
+                                "color": 4284636017,
+                                "fontSize": 12
+                            },
+                            "data": "Backend SWT/Tabris pages rendered natively",
+                            "children": []
+                        }
+                    ]
                 }
             ]
         }
